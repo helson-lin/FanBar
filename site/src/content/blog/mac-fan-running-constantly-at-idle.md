@@ -3,7 +3,7 @@ title: "Mac Fan Running Constantly at Idle? How to Tell Normal From a Problem"
 description: "Is your Mac fan running all the time, even when idle? Learn which Macs keep their fans spinning by design, how to compare the current speed with the fan's minimum, and what to check when it's genuinely too high."
 answer: "It depends on the Mac. Intel Macs and many desktop Macs keep their fans turning slowly all the time, so that part is normal. It's a problem when the speed at idle is well above the fan's own minimum — then look for background work, a warm environment, or a fan app that left a raised speed in place."
 publishedOn: "2026-10-15"
-updatedOn: "2026-10-15"
+updatedOn: "2026-10-28"
 keywords:
   - mac fan running constantly
   - mac fan running at idle
@@ -69,6 +69,8 @@ FanBar is designed not to leave anything behind. It hands control back to macOS 
 ### 4. A sensor or hardware fault
 
 If the fan stays high after a restart, in a cool room, with nothing in Activity Monitor and no fan apps running, the Mac may be reacting to a faulty temperature reading or a failing fan. Run **Apple Diagnostics**. On Apple Silicon, shut down, press and hold the power button until startup options appear, then press Command-D. On Intel, hold D during startup. Book a repair if it reports a problem or if you hear grinding or clicking.
+
+If the fan is loud while you're actually working rather than at idle, that's a different question; see [why your MacBook fan is so loud](/blog/why-is-my-macbook-fan-so-loud).
 
 ## Want it quieter at idle anyway?
 

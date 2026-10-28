@@ -84,7 +84,8 @@ export interface Dictionary {
     badge: string;
     heading: string;
     body: string;
-    items: { question: string; answer: string }[];
+    /** `link` is optional and rendered after the answer; it is not part of the FAQPage schema text. */
+    items: { question: string; answer: string; link?: { href: string; label: string } }[];
   };
   finalCta: {
     badge: string;
@@ -321,6 +322,12 @@ const en: Dictionary = {
         question: "What cooling modes does FanBar offer?",
         answer:
           "Six: Automatic (macOS control), a fixed target RPM, and the Silent, Balanced, Performance, and Extreme preset curves. Each preset has its own editable temperature-to-RPM curve and can be pinned to the menu-bar panel; presets can auto-restore Automatic after 15 minutes, 30 minutes, or one hour.",
+      },
+      {
+        question: "Why is my MacBook fan so loud?",
+        answer:
+          "A loud fan means your Mac is moving heat, usually from an app or background task using a lot of CPU or GPU, a warm room, or blocked vents. Open Activity Monitor, sort by % CPU, and deal with whatever is at the top. A fan control app can smooth how the fans ramp up, but it can't make a busy chip produce less heat.",
+        link: { href: "/blog/why-is-my-macbook-fan-so-loud", label: "Read the full troubleshooting guide" },
       },
       {
         question: "What happens if manual fan control fails or the app quits?",

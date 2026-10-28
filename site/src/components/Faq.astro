@@ -31,7 +31,15 @@ const { dict } = Astro.props;
               aria-hidden="true"
             />
           </summary>
-          <p class="pb-5 pr-10 text-sm leading-relaxed text-muted-foreground">{item.answer}</p>
+          <p class="pb-5 pr-10 text-sm leading-relaxed text-muted-foreground">
+            {item.answer}
+            {item.link && (
+              <>
+                {" "}
+                <a href={item.link.href} class="font-medium text-accent underline-offset-4 hover:underline">{item.link.label}</a>
+              </>
+            )}
+          </p>
         </details>
       ))}
     </div>
