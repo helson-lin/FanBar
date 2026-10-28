@@ -3,6 +3,7 @@
 
 import { defaultLocale, locales, type Dictionary, type Locale } from "./i18n";
 import { github, getScreenshotAssets, releases } from "./links";
+import releaseSnapshot from "../data/releases.json";
 
 export const siteUrl = "https://getfanbar.com";
 export const siteName = "FanBar";
@@ -53,6 +54,9 @@ export function languageAlternates(
 
 const gplLicense = "https://www.gnu.org/licenses/gpl-3.0.html";
 
+// Newest release drives the freshness signals (softwareVersion, dateModified).
+const latestRelease = [...releaseSnapshot.releases].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))[0];
+
 export function structuredData(locale: Locale, dict: Dictionary) {
   const url = LOCALE_URLS[locale];
   const publisherId = `${siteUrl}/#publisher`;
@@ -93,6 +97,7 @@ export function structuredData(locale: Locale, dict: Dictionary) {
         inLanguage: HTML_LANG[locale],
         isPartOf: { "@id": `${siteUrl}/#website` },
         about: { "@id": appId },
+        ...(latestRelease && { dateModified: latestRelease.publishedAt }),
       },
       {
         "@type": "SoftwareApplication",
@@ -104,6 +109,11 @@ export function structuredData(locale: Locale, dict: Dictionary) {
         operatingSystem: "macOS 11 Big Sur or later",
         description: dict.meta.description,
         url,
+        ...(latestRelease && {
+          softwareVersion: latestRelease.version,
+          dateModified: latestRelease.publishedAt,
+          releaseNotes: `${siteUrl}/releases/${latestRelease.version}`,
+        }),
         downloadUrl: releases,
         softwareHelp: `${github}#readme`,
         license: gplLicense,
