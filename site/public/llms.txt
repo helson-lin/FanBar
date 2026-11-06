@@ -10,6 +10,7 @@ Key interpretation notes:
 - Manual fan control is optional and requires explicit approval of FanBar's signed privileged helper. Monitoring does not require enabling manual control.
 - Hardware sensor availability varies by Mac. Targets are bounded by the fan limits reported by the hardware, and FanBar attempts to restore macOS automatic control when manual control ends or fails.
 - FanBar is free, GPL-3.0-licensed, requires no account, and supports English, Simplified Chinese, Traditional Chinese, Japanese, Russian, and French.
+- From version 0.7.0, FanBar includes the `fanbar` command-line tool (status, temperatures, presets, fixed RPM, return to Automatic, JSON output) and Raycast Script Commands, both set up from Settings → General → Command Line & Automation. Commands go through the running app and use the same approved helper and safety limits.
 
 ## Product overview
 
@@ -41,6 +42,7 @@ Key interpretation notes:
 
 ## Agent access and API discovery
 
+- [Full site text](https://getfanbar.com/llms-full.txt): The complete English product, safety, compatibility, comparison, and API pages, every blog post, and recent release notes in one plain-text file.
 - The HTML product, safety, comparison, compatibility, and API documentation URLs return Markdown when requested with `Accept: text/markdown`.
 - [RFC 9727 API catalog](https://getfanbar.com/.well-known/api-catalog): Linkset JSON catalog for automated API discovery.
 - [OpenAPI 3.1 description](https://getfanbar.com/openapi.json): Machine-readable API operations and response schemas.
@@ -57,6 +59,7 @@ Key interpretation notes:
 - [English README](https://github.com/helson-lin/FanBar/blob/main/README.md): Features, requirements, usage, architecture, safety notes, and build instructions.
 - [简体中文 README](https://github.com/helson-lin/FanBar/blob/main/README.zh-CN.md): 中文功能说明、系统要求、使用方式、架构与安全提示。
 - [繁體中文 README](https://github.com/helson-lin/FanBar/blob/main/README.zh-TW.md), [日本語 README](https://github.com/helson-lin/FanBar/blob/main/README.ja.md), [Русский README](https://github.com/helson-lin/FanBar/blob/main/README.ru.md), [README en français](https://github.com/helson-lin/FanBar/blob/main/README.fr.md): The same documentation in the app's other interface languages.
+- [Command-line tool and Raycast reference](https://github.com/helson-lin/FanBar/blob/main/docs/cli.md): `fanbar` commands, options, exit codes, installing on PATH, and the Raycast integrations.
 
 ## Optional
 

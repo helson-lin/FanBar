@@ -1,0 +1,417 @@
+---
+// Hero: a faithful slice of a macOS desktop, light or dark with the system. FanBar's status
+// item sits in the menu bar with its popover open, and the Cooling settings
+// window is open behind it. The status item's reading and spinning icon
+// follow the app's own rules (MenuBarDisplay / MenuBarIconAnimator).
+import { ArrowRight, Download, Pause, Play } from "lucide-astro";
+import Eyebrow from "./Eyebrow.astro";
+import DownloadPicker from "./DownloadPicker.astro";
+import { darkMedia, github, getHeroScreenshot, getScreenshotAssets, screenshotSrcSet } from "@/lib/links";
+import type { Dictionary, Locale } from "@/lib/i18n";
+import { releasesPath } from "@/lib/releases";
+import { HTML_LANG } from "@/lib/seo";
+
+interface Props {
+  locale: Locale;
+  dict: Dictionary;
+}
+
+const { locale, dict } = Astro.props;
+const popover = getHeroScreenshot(locale);
+const cooling = getScreenshotAssets(locale).cooling;
+
+// Both screenshots are 2x captures, so one scale keeps their true proportions:
+// the popover is drawn at --pop px wide and the window at the same ratio.
+const windowRatio = cooling.width / popover.width;
+
+// The screenshots are localized, so the menu bar around them is too:
+// Finder's menu titles as macOS shows them in each language.
+const menuTitles: Record<Locale, string[]> = {
+  en: ["Finder", "File", "Edit", "View", "Go", "Window", "Help"],
+  zh: ["访达", "文件", "编辑", "显示", "前往", "窗口", "帮助"],
+  "zh-tw": ["Finder", "檔案", "編輯", "顯示方式", "前往", "視窗", "輔助說明"],
+  ja: ["Finder", "ファイル", "編集", "表示", "移動", "ウインドウ", "ヘルプ"],
+  ru: ["Finder", "Файл", "Правка", "Вид", "Переход", "Окно", "Справка"],
+  fr: ["Finder", "Fichier", "Édition", "Présentation", "Aller", "Fenêtre", "Aide"],
+};
+const menuVisibility = ["font-semibold", "hidden sm:inline", "hidden sm:inline", "hidden md:inline", "hidden md:inline", "hidden lg:inline", "hidden lg:inline"];
+
+// The headline is two beats ("See the heat. / Steer the fans."). Each half
+// wraps as a unit, and CJK full-width punctuation already carries its own space.
+const titleGap = /[\u3000-\u303f\uff00-\uffef]$/.test(dict.hero.titleLead) ? "" : " ";
+
+// Initial readings; the script keeps them moving with the visitor's clock.
+const lang = HTML_LANG[locale];
+const start = { temp: 73, rpm: 2100 };
+const rpmText = new Intl.NumberFormat(lang).format(start.rpm);
+const now = new Date();
+const dateText = new Intl.DateTimeFormat(lang, { weekday: "short", month: "short", day: "numeric" }).format(now);
+const timeText = new Intl.DateTimeFormat(lang, { hour: "numeric", minute: "2-digit" }).format(now);
+
+// Ringed menu-bar glyph (MenuBarIconStyle.ringed) on its 17-unit grid.
+const blades = "M1.6 0L1.783 -0.13L1.954 -0.286L2.111 -0.468L2.251 -0.674L2.372 -0.902L2.47 -1.152L2.543 -1.419L2.59 -1.703L2.608 -2.001L2.596 -2.31L2.552 -2.627L2.475 -2.949L2.364 -3.273L2.218 -3.596L2.037 -3.914L1.822 -4.224L1.572 -4.522L1.288 -4.805L0.97 -5.07L0.621 -5.314L0.242 -5.532L-0.167 -5.723L-0.601 -5.882L-1.059 -6.007L-1.059 -6.007L0.532 -5.782L1.916 -5.172L3 -4.281L3.741 -3.233L4.145 -2.15L4.254 -1.132L4.138 -0.246L3.87 0.471L3.522 1.012L3.151 1.388L2.798 1.622L2.49 1.744L2.24 1.778L2.049 1.746L1.915 1.667L1.83 1.551L1.782 1.406L1.761 1.238L1.754 1.05L1.751 0.848L1.74 0.634L1.715 0.417L1.669 0.203L1.6 0ZM-0.8 -1.386L-1.004 -1.479L-1.225 -1.549L-1.461 -1.594L-1.709 -1.613L-1.967 -1.603L-2.232 -1.563L-2.501 -1.493L-2.77 -1.391L-3.037 -1.258L-3.299 -1.093L-3.551 -0.896L-3.792 -0.669L-4.017 -0.41L-4.223 -0.123L-4.408 0.192L-4.569 0.534L-4.702 0.9L-4.805 1.288L-4.876 1.695L-4.912 2.119L-4.912 2.557L-4.873 3.005L-4.793 3.461L-4.673 3.921L-4.673 3.921L-5.274 2.43L-5.437 0.926L-5.207 -0.458L-4.671 -1.624L-3.935 -2.514L-3.107 -3.119L-2.282 -3.46L-1.527 -3.587L-0.885 -3.556L-0.374 -3.422L0.006 -3.234L0.265 -3.028L0.42 -2.828L0.488 -2.648L0.486 -2.492L0.428 -2.36L0.326 -2.246L0.191 -2.144L0.033 -2.044L-0.141 -1.94L-0.321 -1.825L-0.496 -1.694L-0.659 -1.547L-0.8 -1.386ZM-0.8 1.386L-0.779 1.609L-0.729 1.835L-0.65 2.062L-0.542 2.287L-0.404 2.505L-0.237 2.715L-0.042 2.912L0.18 3.095L0.429 3.259L0.703 3.403L0.999 3.524L1.317 3.618L1.653 3.684L2.005 3.719L2.371 3.721L2.747 3.69L3.13 3.622L3.518 3.518L3.906 3.376L4.291 3.195L4.67 2.975L5.039 2.717L5.394 2.421L5.732 2.086L5.732 2.086L4.741 3.352L3.521 4.246L2.207 4.739L0.929 4.857L-0.21 4.665L-1.147 4.25L-1.856 3.706L-2.343 3.116L-2.637 2.544L-2.777 2.035L-2.804 1.612L-2.755 1.285L-2.659 1.051L-2.537 0.902L-2.401 0.825L-2.258 0.809L-2.109 0.84L-1.952 0.906L-1.787 0.994L-1.609 1.092L-1.42 1.19L-1.219 1.277L-1.01 1.344L-0.8 1.386Z";
+---
+
+<section class="overflow-hidden">
+  <div class="mx-auto flex max-w-5xl flex-col items-center px-6 pt-10 text-center sm:px-8 sm:pt-16">
+    <Eyebrow>{dict.hero.badge}</Eyebrow>
+
+    <h1 class="mt-5 font-display text-[2.4rem] leading-[1.06] tracking-[-0.02em] [word-break:auto-phrase] sm:text-[2.6rem] md:text-[3.4rem]">
+      <span class="inline-block">{dict.hero.titleLead}</span>{titleGap}<span class="gradient-text inline-block">{dict.hero.titleHighlight}</span>
+    </h1>
+
+    <p class="mt-4 max-w-3xl text-base leading-relaxed text-muted-foreground sm:text-[17px]">
+      {dict.hero.subtitle}
+    </p>
+
+    <div class="mt-7 flex flex-wrap justify-center gap-3">
+      <DownloadPicker
+        locale={locale}
+        location="hero"
+        class="group inline-flex h-12 items-center gap-2 rounded-[10px] bg-accent-fill px-6 text-[15px] font-medium text-white transition-[color,background-color,border-color,scale] duration-150 ease-out hover:bg-accent-fill-hover active:scale-[0.98]"
+      >
+        {dict.hero.primaryCta}
+        <Download class="h-4 w-4" aria-hidden="true" />
+      </DownloadPicker>
+      <a
+        href={github}
+        target="_blank"
+        rel="noopener noreferrer"
+        data-track-event="view-source"
+        data-track-location="hero"
+        data-track-locale={locale}
+        class="inline-flex h-12 items-center rounded-[10px] border border-border bg-card px-6 text-[15px] font-medium transition-[color,background-color,border-color,scale] duration-150 ease-out hover:border-foreground active:scale-[0.98]"
+      >
+        {dict.hero.secondaryCta}
+      </a>
+    </div>
+
+    <div class="mt-2 flex flex-wrap justify-center gap-x-6">
+      <a
+        href={releasesPath(locale === "zh" ? "zh" : "en")}
+        data-track-event="view-release-notes"
+        data-track-location="hero"
+        data-track-locale={locale}
+        class="group inline-flex min-h-11 items-center gap-2 text-sm font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:text-accent"
+      >
+        {dict.footer.releases}
+        <ArrowRight class="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+      </a>
+    </div>
+  </div>
+
+  <!-- Desktop scene -->
+  <div class="mx-auto mt-8 max-w-[1180px] px-3 sm:px-6 md:mt-10">
+    <div data-desktop data-lang={lang} class="desktop relative overflow-hidden rounded-t-[18px] sm:rounded-t-[22px]" style={`--window-ratio:${windowRatio}`}>
+      <!-- Menu bar -->
+      <div class="menubar relative z-30 flex h-[26px] items-center justify-between px-3 text-[13px] sm:px-4">
+        <div class="flex items-center gap-[18px]" aria-hidden="true">
+          <svg viewBox="0 0 14 17" class="h-[15px] w-[13px]" fill="currentColor"><path d="M11.6 9c0-2.1 1.7-3.1 1.8-3.2-1-1.4-2.5-1.6-3-1.7-1.3-.1-2.5.8-3.1.8-.7 0-1.7-.8-2.7-.7C3.2 4.2 1.9 5 1.2 6.3c-1.5 2.6-.4 6.4 1.1 8.5.7 1 1.5 2.2 2.6 2.1 1-.1 1.4-.7 2.7-.7 1.2 0 1.6.7 2.7.6 1.1 0 1.8-1 2.5-2.1.8-1.2 1.1-2.3 1.1-2.4 0 0-2.3-.9-2.3-3.3zM9.6 2.8c.6-.7 1-1.7.9-2.8-.9 0-1.9.6-2.6 1.3-.6.6-1.1 1.7-.9 2.7 1 .1 2-.5 2.6-1.2z"/></svg>
+          {menuTitles[locale].map((title, index) => (
+            <span class={menuVisibility[index]}>{title}</span>
+          ))}
+        </div>
+        <div class="flex items-center gap-[14px] sm:gap-4">
+          <svg viewBox="0 0 18 13" class="h-[12px] w-[16px]" fill="currentColor" aria-hidden="true"><path d="M9 12.6 6.6 10a3.4 3.4 0 0 1 4.8 0zM3.9 7.3l1.5 1.6a5.1 5.1 0 0 1 7.2 0l1.5-1.6a7.3 7.3 0 0 0-10.2 0zM1.2 4.5l1.5 1.6a8.9 8.9 0 0 1 12.6 0l1.5-1.6a11.1 11.1 0 0 0-15.6 0z"/></svg>
+          <svg viewBox="0 0 27 13" class="h-[12px] w-[25px]" fill="none" aria-hidden="true"><rect x=".5" y=".5" width="22.5" height="12" rx="3.6" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="16" height="9" rx="2.1" fill="currentColor"/><path d="M24.6 4.4v4.2c.8-.3 1.4-1.1 1.4-2.1s-.6-1.8-1.4-2.1z" fill="currentColor" opacity=".4"/></svg>
+
+          <span class="status-item relative flex h-[22px] items-center gap-1 rounded-[5px] px-[7px]">
+            <svg viewBox="-8.5 -8.5 17 17" class="h-[17px] w-[17px]" fill="currentColor" aria-hidden="true">
+              <g data-glyph>
+                <circle r="7.3" fill="none" stroke="currentColor" stroke-width="1.5" />
+                <path d={blades} />
+                <circle r="2.3" />
+              </g>
+            </svg>
+            <span class="status-text text-[12px] font-medium" aria-hidden="true"><span data-roll="temp">{start.temp}</span>° · <span data-roll="rpm">{rpmText}</span></span>
+
+            <div class="popover pointer-events-none absolute top-[calc(100%+2px)] left-1/2 z-20">
+              <picture>
+                <source type="image/avif" media={darkMedia} srcset={popover.dark.avifSrcSet} sizes={popover.sizes} />
+                <source type="image/webp" media={darkMedia} srcset={popover.dark.webpSrcSet} sizes={popover.sizes} />
+                <source type="image/avif" srcset={popover.avifSrcSet} sizes={popover.sizes} />
+                <img
+                  src={popover.src}
+                  srcset={popover.webpSrcSet}
+                  sizes={popover.sizes}
+                  alt={dict.screenshots.items.popover.alt}
+                  width={popover.width}
+                  height={popover.height}
+                  loading="eager"
+                  decoding="async"
+                  fetchpriority="high"
+                  class="block w-full"
+                />
+              </picture>
+            </div>
+          </span>
+
+          <span data-clock class="whitespace-nowrap" aria-hidden="true"><span class="hidden sm:inline">{dateText}&nbsp;&nbsp;</span>{timeText}</span>
+        </div>
+      </div>
+
+      <!-- Settings window behind the popover -->
+      <picture>
+        <!-- Shown from lg up only, at the 410px popover scale (see .settings-window). -->
+        <source media={darkMedia} srcset={screenshotSrcSet("cooling", cooling.dark.src, cooling.width)} sizes={`${Math.ceil(410 * windowRatio)}px`} />
+        <img
+        src={cooling.src}
+        srcset={screenshotSrcSet("cooling", cooling.src, cooling.width)}
+        sizes={`${Math.ceil(410 * windowRatio)}px`}
+        alt={dict.screenshots.items.cooling.alt}
+        width={cooling.width}
+        height={cooling.height}
+        loading="lazy"
+        decoding="async"
+        class="settings-window pointer-events-none absolute z-10 hidden lg:block"
+        />
+      </picture>
+
+      <!-- The screen dissolves into the page instead of ending on a hard crop. -->
+      <div class="pointer-events-none absolute inset-x-0 bottom-0 z-40 h-[34%] bg-gradient-to-b from-transparent to-background"></div>
+    </div>
+
+    <!-- The menu-bar reading and icon keep moving, so they can be paused (WCAG 2.2.2). -->
+    <div class="relative z-50 -mt-12 flex justify-end px-2 sm:px-4">
+      <button
+        type="button"
+        data-motion-toggle
+        data-label-pause={dict.a11y.pauseAnimation}
+        data-label-play={dict.a11y.playAnimation}
+        hidden
+        class="inline-flex min-h-9 items-center gap-2 rounded-full border border-border bg-card/90 px-3.5 text-[13px] font-medium text-muted-foreground backdrop-blur transition-colors hover:text-foreground"
+      >
+        <Pause class="motion-icon-pause h-3.5 w-3.5" aria-hidden="true" />
+        <Play class="motion-icon-play hidden h-3.5 w-3.5" aria-hidden="true" />
+        <span data-motion-label>{dict.a11y.pauseAnimation}</span>
+      </button>
+    </div>
+  </div>
+</section>
+
+<style>
+  .desktop {
+    --pop: 300px;
+    height: 430px;
+    background:
+      radial-gradient(70% 60% at 20% 0%, var(--wallpaper-highlight), transparent 70%),
+      var(--wallpaper);
+    box-shadow: inset 0 0 0 1px var(--hairline);
+  }
+  @media (min-width: 640px) {
+    .desktop { --pop: 360px; height: 540px; }
+  }
+  @media (min-width: 1024px) {
+    .desktop { --pop: 410px; height: 640px; }
+  }
+
+  .menubar {
+    color: var(--menubar-fg);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-inter);
+    background: var(--menubar-bg);
+    -webkit-backdrop-filter: blur(30px) saturate(1.6);
+    backdrop-filter: blur(30px) saturate(1.6);
+    box-shadow: 0 0.5px 0 var(--menubar-edge);
+  }
+
+  .status-item {
+    background: var(--menubar-selected);
+  }
+  .status-text {
+    font-variant-numeric: tabular-nums;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-inter);
+  }
+
+  .popover {
+    width: var(--pop);
+    transform: translateX(-50%);
+    transform-origin: 50% 0;
+  }
+  .popover img,
+  .settings-window {
+    filter: drop-shadow(0 18px 36px var(--window-shadow));
+  }
+
+  /* Same scale as the popover; screenshot margins hold the window shadow. */
+  .settings-window {
+    width: calc(var(--pop) * var(--window-ratio));
+    left: 4%;
+    top: 46px;
+  }
+
+  /* The popover opens the way macOS shows it, a quick scale-and-fade from the
+     status item, once the scene is on screen. Without JS it is simply open. */
+  @media (prefers-reduced-motion: no-preference) {
+    .popover {
+      transition: opacity 240ms var(--ease-out), transform 320ms var(--ease-out);
+    }
+    :global(.js) .desktop:not(.is-open) .popover {
+      opacity: 0;
+      transform: translateX(-50%) scale(0.96);
+    }
+    :global(.js) .desktop:not(.is-open) .status-item {
+      background: transparent;
+    }
+  }
+
+  :global(.roll-digit) {
+    display: inline-block;
+    height: 1.2em;
+    overflow: hidden;
+    vertical-align: bottom;
+  }
+  :global(.roll-col) {
+    display: flex;
+    flex-direction: column;
+    transition: transform 500ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  :global(.roll-col > span) {
+    height: 1.2em;
+    line-height: 1.2em;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :global(.roll-col) { transition: none; }
+  }
+</style>
+
+<script>
+  const root = document.querySelector<HTMLElement>("[data-desktop]");
+
+  if (root) {
+    const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const lang = root.dataset.lang || "en";
+    const number = new Intl.NumberFormat(lang);
+    const dateFormat = new Intl.DateTimeFormat(lang, { weekday: "short", month: "short", day: "numeric" });
+    const timeFormat = new Intl.DateTimeFormat(lang, { hour: "numeric", minute: "2-digit" });
+
+    // --- Rolling digits ---------------------------------------------------
+    const rollers = new Map<string, HTMLElement>();
+    root.querySelectorAll<HTMLElement>("[data-roll]").forEach((el) => {
+      rollers.set(el.dataset.roll!, el);
+      build(el, el.textContent ?? "");
+    });
+
+    function build(el: HTMLElement, text: string) {
+      el.textContent = "";
+      el.dataset.text = text;
+      for (const ch of text) {
+        if (/\d/.test(ch)) {
+          const digit = document.createElement("span");
+          digit.className = "roll-digit";
+          const col = document.createElement("span");
+          col.className = "roll-col";
+          for (let i = 0; i < 10; i++) {
+            const s = document.createElement("span");
+            s.textContent = String(i);
+            col.append(s);
+          }
+          col.style.transform = `translateY(${-Number(ch) * 1.2}em)`;
+          digit.append(col);
+          el.append(digit);
+        } else {
+          el.append(document.createTextNode(ch));
+        }
+      }
+    }
+
+    function set(key: string, text: string) {
+      const el = rollers.get(key);
+      if (!el) return;
+      if ((el.dataset.text ?? "").length !== text.length) return build(el, text);
+      el.dataset.text = text;
+      const cols = el.querySelectorAll<HTMLElement>(".roll-col");
+      let i = 0;
+      for (const ch of text) {
+        if (!/\d/.test(ch)) continue;
+        const col = cols[i++];
+        if (col) col.style.transform = `translateY(${-Number(ch) * 1.2}em)`;
+      }
+    }
+
+    // --- Readings: CPU highest temperature · average RPM, every 2 s --------
+    let temp = 73;
+    let target = 73;
+    let rpm = 2100;
+
+    function tick() {
+      if (Math.random() < 0.25) target = 72 + Math.round(Math.random() * 3);
+      temp += Math.sign(target - temp);
+      rpm = Math.round(2100 + (temp - 73) * 55 + (Math.random() - 0.5) * 16);
+      set("temp", String(temp));
+      set("rpm", number.format(rpm));
+    }
+
+    // --- Spinning glyph, same mapping as MenuBarIconAnimator ----------------
+    const glyph = root.querySelector<SVGGElement>("[data-glyph]");
+    const velocity = () => Math.min(Math.max(rpm / 5000, 0.18), 1.15) * 360;
+    let angle = 0;
+    let last = 0;
+    let frame = 0;
+
+    function spin(now: number) {
+      const dt = last ? Math.min((now - last) / 1000, 0.1) : 0;
+      last = now;
+      angle = (angle + velocity() * dt) % 360;
+      // AppKit turns counter-clockwise for positive angles; SVG's y axis is flipped.
+      glyph?.setAttribute("transform", `rotate(${(-angle).toFixed(2)})`);
+      frame = requestAnimationFrame(spin);
+    }
+
+    // --- Clock --------------------------------------------------------------
+    const clock = root.querySelector<HTMLElement>("[data-clock]");
+    function updateClock() {
+      if (!clock) return;
+      const now = new Date();
+      const date = clock.firstElementChild;
+      if (date) date.textContent = `${dateFormat.format(now)}\u00a0\u00a0`;
+      clock.lastChild!.textContent = timeFormat.format(now);
+    }
+    // Set once: a ticking clock would be one more thing that updates on its own.
+    updateClock();
+
+    // Readings and spin run only while the scene is on screen and not paused.
+    // With Reduce Motion the scene stays still and there is nothing to pause.
+    let timer = 0;
+    let visible = false;
+    let paused = false;
+    const start = () => {
+      if (timer || paused || !visible || reduceMotion) return;
+      timer = window.setInterval(tick, 2000);
+      last = 0;
+      frame = requestAnimationFrame(spin);
+    };
+    const stop = () => {
+      clearInterval(timer);
+      timer = 0;
+      cancelAnimationFrame(frame);
+    };
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      visible ? start() : stop();
+    }).observe(root);
+
+    const toggle = root.parentElement?.querySelector<HTMLButtonElement>("[data-motion-toggle]");
+    if (toggle && !reduceMotion) {
+      const label = toggle.querySelector<HTMLElement>("[data-motion-label]");
+      toggle.hidden = false;
+      toggle.addEventListener("click", () => {
+        paused = !paused;
+        paused ? stop() : start();
+        if (label) label.textContent = (paused ? toggle.dataset.labelPlay : toggle.dataset.labelPause) ?? "";
+        toggle.querySelector(".motion-icon-pause")?.classList.toggle("hidden", paused);
+        toggle.querySelector(".motion-icon-play")?.classList.toggle("hidden", !paused);
+      });
+    }
+
+    // Open the popover once a good part of the scene is visible.
+    const opener = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        window.setTimeout(() => root.classList.add("is-open"), 250);
+        opener.disconnect();
+      },
+      { threshold: 0.3 },
+    );
+    opener.observe(root);
+  }
+</script>

@@ -1,0 +1,195 @@
+---
+// Three feature stories, each a zoomed-in slice of the real interface with
+// the highlights it proves, then the remaining highlights in one row.
+// All copy comes from the existing `highlights` and `screenshots` keys.
+import {
+  Activity,
+  BellRing,
+  ChartLine,
+  Fan,
+  FileSpreadsheet,
+  Gauge,
+  Languages,
+  LayoutGrid,
+  ShieldCheck,
+  SlidersHorizontal,
+  SquareTerminal,
+  Thermometer,
+  Waypoints,
+} from "lucide-astro";
+import SectionHeading from "./SectionHeading.astro";
+import { darkMedia, getScreenshotAssets, highlightIcons, screenshotSrcSet, type HighlightKey, type ScreenshotKey } from "@/lib/links";
+import type { Dictionary, Locale } from "@/lib/i18n";
+
+interface Props {
+  locale: Locale;
+  dict: Dictionary;
+}
+
+const { locale, dict } = Astro.props;
+const assets = getScreenshotAssets(locale);
+
+const iconComponents = {
+  activity: Activity,
+  layoutGrid: LayoutGrid,
+  activityChart: ChartLine,
+  fan: Fan,
+  gauge: Gauge,
+  fileSpreadsheet: FileSpreadsheet,
+  slidersHorizontal: SlidersHorizontal,
+  waypoints: Waypoints,
+  thermometer: Thermometer,
+  bellRing: BellRing,
+  shieldCheck: ShieldCheck,
+  languages: Languages,
+  terminal: SquareTerminal,
+};
+
+/**
+ * Which part of a screenshot a story shows, in the screenshot's own pixels:
+ * the window's horizontal extent (x0–x1) fills the panel minus a gutter, and
+ * row y0 sits `top` (fraction of panel width) below the panel's top edge.
+ * Whatever falls below the panel is cropped.
+ */
+interface Crop {
+  x0: number;
+  x1: number;
+  y0: number;
+  top: number;
+}
+
+interface Story {
+  shot: ScreenshotKey;
+  crop: Crop;
+  highlights: HighlightKey[];
+}
+
+const stories: Story[] = [
+  // Popover: header, both fans, the mode switch and the start of the load grid.
+  { shot: "popover", crop: { x0: 60, x1: 820, y0: 40, top: 0.06 }, highlights: ["live", "modes", "resources"] },
+  // Cooling settings: the curve card, entering from the panel's top edge.
+  { shot: "cooling", crop: { x0: 100, x1: 1244, y0: 560, top: 0 }, highlights: ["curves", "source", "alerts"] },
+  // Appearance settings: menu-bar preview, icon picker and display options.
+  { shot: "menubar", crop: { x0: 100, x1: 1244, y0: 60, top: 0.04 }, highlights: ["status", "icons", "widget"] },
+];
+const extras: HighlightKey[] = ["safe", "automation", "log", "language"];
+
+const PANEL_ASPECT = 5 / 4;
+const GUTTER = 0.06;
+
+function cropStyle(shot: ScreenshotKey, crop: Crop) {
+  const { width, height } = assets[shot];
+  const scale = (1 - 2 * GUTTER) / (crop.x1 - crop.x0); // panel widths per source px
+  const imgWidth = width * scale;
+  const left = GUTTER - crop.x0 * scale;
+  const top = (crop.top - crop.y0 * scale) * PANEL_ASPECT; // as a fraction of panel height
+  const pct = (n: number) => `${(n * 100).toFixed(3)}%`;
+  return `width:${pct(imgWidth)};left:${pct(left)};top:${pct(top)};aspect-ratio:${width}/${height}`;
+}
+
+/**
+ * Rendered width of a story screenshot, for `sizes`. The panel sits in the
+ * wider (1.15fr) column from md up, and the image is `imgWidth` panel widths
+ * wide. Mirrors the section's padding (px-6, sm:px-8), md:gap-16 and max-w-6xl.
+ */
+function shotSizes(shot: ScreenshotKey, crop: Crop) {
+  const ratio = (assets[shot].width * (1 - 2 * GUTTER)) / (crop.x1 - crop.x0);
+  const column = 1.15 / 2;
+  const r = (n: number) => Number(n.toFixed(3));
+  return [
+    `(min-width: 1152px) ${Math.ceil((1088 - 64) * column * ratio)}px`,
+    `(min-width: 768px) calc((100vw - 128px) * ${r(column * ratio)})`,
+    `(min-width: 640px) calc((100vw - 64px) * ${r(ratio)})`,
+    `calc((100vw - 48px) * ${r(ratio)})`,
+  ].join(", ");
+}
+---
+
+<section id="highlights" class="mx-auto max-w-6xl px-6 pt-24 pb-8 sm:px-8 md:pt-32">
+  <SectionHeading heading={dict.highlights.heading} />
+
+  <div class="mt-16 flex flex-col gap-20 md:mt-20 md:gap-28">
+    {stories.map((story, index) => {
+      const item = dict.screenshots.items[story.shot];
+      const asset = assets[story.shot];
+      const flip = index % 2 === 1;
+      const sizes = shotSizes(story.shot, story.crop);
+      return (
+        <article
+          id={index === 0 ? "screenshots" : undefined}
+          class:list={[
+            "grid items-center gap-10 md:gap-16",
+            flip ? "md:grid-cols-[1.15fr_0.85fr]" : "md:grid-cols-[0.85fr_1.15fr]",
+          ]}
+        >
+          <div class:list={["reveal", flip && "md:order-last"]}>
+            <p class="font-mono text-[13px] text-muted-foreground">{String(index + 1).padStart(2, "0")}</p>
+            <h3 class="mt-3 font-display text-[1.75rem] leading-[1.2] tracking-[-0.01em] md:text-[2rem]">{item.title}</h3>
+            <p class="mt-3 text-[17px] leading-relaxed text-muted-foreground text-pretty">{item.description}</p>
+
+            <ul class="mt-8 divide-y divide-border border-y border-border">
+              {story.highlights.map((key) => {
+                const Icon = iconComponents[highlightIcons[key]];
+                const highlight = dict.highlights.items[key];
+                return (
+                  <li class="flex gap-4 py-4">
+                    <Icon class="mt-0.5 h-[18px] w-[18px] shrink-0 text-accent" stroke-width={1.8} aria-hidden="true" />
+                    <div>
+                      <h4 class="text-[15px] font-semibold tracking-[-0.01em]">{highlight.title}</h4>
+                      <p class="mt-1 text-sm leading-relaxed text-muted-foreground">{highlight.description}</p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+
+          <figure class="reveal story-panel relative -order-1 aspect-[5/4] overflow-hidden rounded-[20px] md:order-none">
+            <picture>
+              <source media={darkMedia} srcset={screenshotSrcSet(story.shot, asset.dark.src, asset.width)} sizes={sizes} />
+              <img
+                src={asset.src}
+                srcset={screenshotSrcSet(story.shot, asset.src, asset.width)}
+                sizes={sizes}
+                alt={item.alt}
+                width={asset.width}
+                height={asset.height}
+                loading="lazy"
+                decoding="async"
+                class="story-shot absolute max-w-none"
+                style={cropStyle(story.shot, story.crop)}
+              />
+            </picture>
+          </figure>
+        </article>
+      );
+    })}
+  </div>
+
+  <ul class="reveal reveal-stagger mt-24 grid gap-8 border-t border-border pt-10 sm:grid-cols-2 md:mt-28 lg:grid-cols-4">
+    {extras.map((key) => {
+      const Icon = iconComponents[highlightIcons[key]];
+      const highlight = dict.highlights.items[key];
+      return (
+        <li>
+          <Icon class="h-[18px] w-[18px] text-accent" stroke-width={1.8} aria-hidden="true" />
+          <h3 class="mt-3 text-[15px] font-semibold tracking-[-0.01em]">{highlight.title}</h3>
+          <p class="mt-1 text-sm leading-relaxed text-muted-foreground">{highlight.description}</p>
+        </li>
+      );
+    })}
+  </ul>
+</section>
+
+<style>
+  .story-panel {
+    background: var(--wallpaper-soft);
+    box-shadow: inset 0 0 0 1px var(--hairline);
+  }
+
+  /* The screenshots carry macOS's own window shadow; this only lifts them a touch. */
+  .story-shot {
+    height: auto;
+    filter: drop-shadow(0 12px 24px var(--shot-shadow));
+  }
+</style>

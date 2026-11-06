@@ -2,7 +2,6 @@
 import { AlertTriangle, ArrowRight, CheckCircle2, ExternalLink, FlaskConical } from "lucide-astro";
 import Footer from "@/components/Footer.astro";
 import Nav from "@/components/Nav.astro";
-import SectionLabel from "@/components/SectionLabel.astro";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import {
   compatibilityFaq,
@@ -56,7 +55,7 @@ const description =
 >
   <Nav locale={locale} dict={dict} />
 
-  <main>
+  <main id="main">
     <article>
       <header class="mx-auto max-w-5xl px-6 pt-14 pb-16 sm:px-8 md:pt-20 md:pb-20">
         <nav aria-label="Breadcrumb" class="text-sm text-muted-foreground">
@@ -68,8 +67,7 @@ const description =
         </nav>
 
         <div class="mt-10 max-w-4xl">
-          <SectionLabel>Compatibility evidence</SectionLabel>
-          <h1 class="mt-6 font-display text-[2.65rem] leading-[1.08] tracking-[-0.02em] sm:text-5xl md:text-[3.5rem]">
+          <h1 class="font-display text-[2.65rem] leading-[1.08] tracking-[-0.02em] sm:text-5xl md:text-[3.5rem]">
             Which Macs work with FanBar? <span class="gradient-text">Here is what we can prove.</span>
           </h1>
           <p class="mt-6 max-w-3xl text-lg leading-relaxed text-muted-foreground">
@@ -79,8 +77,7 @@ const description =
           </p>
 
           <div class="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-xs uppercase tracking-[0.08em] text-muted-foreground">
-            <span>Updated <time datetime={compatibilityUpdated}>October 11, 2026</time></span>
-            <span aria-hidden="true">·</span>
+            <span>Updated <time datetime={compatibilityUpdated}>October 24, 2026</time></span>
             <a href={compatibilityMarkdownUrl} class="underline decoration-border underline-offset-4 hover:text-foreground">Read as Markdown</a>
           </div>
         </div>
@@ -102,8 +99,8 @@ const description =
               <h2 class="font-semibold">Community-reported devices</h2>
             </div>
             <p class="mt-3 text-sm leading-relaxed text-muted-foreground">
-              {compatibilityReports.length} public reports currently provide useful but incomplete
-              evidence. Each row links to the original GitHub issue and states what was not tested.
+              {compatibilityReports.length} community reports currently provide useful but incomplete
+              evidence. Each row links to its original GitHub issue when one is public, and states what was not tested.
             </p>
           </div>
         </aside>
@@ -111,8 +108,7 @@ const description =
 
       <section class="border-y border-border bg-card">
         <div class="mx-auto max-w-5xl px-6 py-16 sm:px-8 md:py-20">
-          <SectionLabel>Public evidence</SectionLabel>
-          <div class="mt-4 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div class="max-w-2xl">
               <h2 class="font-display text-3xl tracking-[-0.01em]">Community compatibility reports</h2>
               <p class="mt-3 text-[15px] leading-relaxed text-muted-foreground">
@@ -164,15 +160,19 @@ const description =
                       <p class="leading-relaxed text-muted-foreground">{report.limits}</p>
                     </td>
                     <td class="w-[14%] px-5 py-5 align-top">
-                      <a
-                        href={report.source}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="inline-flex items-center gap-1.5 font-medium text-foreground underline decoration-border underline-offset-4 hover:text-accent"
-                      >
-                        GitHub issue
-                        <ExternalLink class="h-3.5 w-3.5" aria-hidden="true" />
-                      </a>
+                      {report.source ? (
+                        <a
+                          href={report.source}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="inline-flex items-center gap-1.5 font-medium text-foreground underline decoration-border underline-offset-4 hover:text-accent"
+                        >
+                          GitHub issue
+                          <ExternalLink class="h-3.5 w-3.5" aria-hidden="true" />
+                        </a>
+                      ) : (
+                        <span class="font-medium text-foreground">Private report</span>
+                      )}
                       <time class="mt-2 block text-xs text-muted-foreground">{report.date}</time>
                     </td>
                   </tr>
@@ -184,7 +184,7 @@ const description =
           <div class="mt-5 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-relaxed text-amber-950">
             <AlertTriangle class="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
             <p>
-              <strong>Not listed does not mean unsupported.</strong> It means we do not yet have a source-linked report with enough detail to publish.
+              <strong>Not listed does not mean unsupported.</strong> It means we do not yet have a report with enough detail to publish.
             </p>
           </div>
 
@@ -208,8 +208,7 @@ const description =
       <section class="mx-auto max-w-5xl px-6 py-16 sm:px-8 md:py-20">
         <div class="grid gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
           <div>
-            <SectionLabel>Test method</SectionLabel>
-            <h2 class="mt-4 font-display text-3xl tracking-[-0.01em]">What counts as verified</h2>
+            <h2 class="font-display text-3xl tracking-[-0.01em]">What counts as verified</h2>
             <p class="mt-4 text-[15px] leading-relaxed text-muted-foreground">
               A launch screenshot alone is not enough. Maintainer verification requires an exact device,
               OS, FanBar build, test date, and a pass or fail result for every relevant behavior.
@@ -231,8 +230,7 @@ const description =
         <div class="mx-auto max-w-5xl px-6 py-16 sm:px-8 md:py-20">
           <div class="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
             <div>
-              <SectionLabel>FAQ</SectionLabel>
-              <h2 class="mt-4 font-display text-3xl tracking-[-0.01em]">Compatibility, permissions, and safety</h2>
+              <h2 class="font-display text-3xl tracking-[-0.01em]">Compatibility, permissions, and safety</h2>
             </div>
 
             <div class="divide-y divide-border border-y border-border">
@@ -251,9 +249,8 @@ const description =
       </section>
 
       <section class="mx-auto max-w-5xl px-6 py-16 sm:px-8 md:py-20">
-        <div class="rounded-2xl bg-[#0d172b] px-6 py-10 text-white sm:px-10 sm:py-12">
-          <p class="font-mono text-xs uppercase tracking-[0.12em] text-white/60">Try FanBar</p>
-          <div class="mt-4 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+        <div class="rounded-2xl bg-surface-inverse px-6 py-10 text-white sm:px-10 sm:py-12">
+          <div class="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
             <div class="max-w-2xl">
               <h2 class="font-display text-3xl leading-tight">Use Automatic first. Enable manual control only when you need it.</h2>
               <p class="mt-3 text-[15px] leading-relaxed text-white/70">Free, open source, notarized, and available as a DMG or through Homebrew.</p>

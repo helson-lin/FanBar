@@ -2,6 +2,131 @@
   "repository": "helson-lin/FanBar",
   "releases": [
     {
+      "tag": "v0.8.0",
+      "version": "0.8.0",
+      "name": "FanBar 0.8.0",
+      "publishedAt": "2026-11-02T09:02:03Z",
+      "url": "https://github.com/helson-lin/FanBar/releases/tag/v0.8.0",
+      "body": "### 新功能 / New Features\n\n- **自定义面板的监控模块** — 设置 → 外观 → 菜单栏面板，可以选择面板中部显示哪些模块（CPU、内存、GPU、启动盘）、按什么顺序排列。直接拖动预览或列表里的模块即可调整位置，用 ＋ / － 添加或移除，也可以右键或按 ⌥⌘↑ / ⌥⌘↓ 移动。模块数量为奇数时，最后一个占满整行；一个都不添加时，面板不再显示这一区域，整体更矮。默认仍是原来的 4 个模块，升级后面板不变 (#134)\n  **Choose the panel's monitoring modules** — in Settings → Appearance → Menu Bar Panel, pick which modules the middle of the panel shows (CPU, Memory, GPU, Startup disk) and in what order. Drag a module in the preview or the list to move it, add or remove modules with + / −, or move them from the context menu or with ⌥⌘↑ / ⌥⌘↓. With an odd number of modules the last one spans its row; with none, the panel drops that area and gets shorter. The default is still the original four, so the panel looks the same after updating (#134)\n\n- **查看占用 CPU 最多的应用** — 点按面板中的 CPU 格子，下方会列出占用 CPU 最多的 5 个应用，同一应用的辅助进程合并计算（例如浏览器的网页进程）。点一行打开活动监视器，右键可在访达中显示。只有展开时才会统计进程，收起或关闭面板即停止 (#135)\n  **See which apps use the most CPU** — click the CPU cell in the panel to list the five apps using the most CPU beneath it, with each app's helper processes counted together (a browser's web content processes, for example). Click a row to open Activity Monitor, or Control-click to show the app in Finder. Processes are only measured while the list is open; collapsing it or closing the panel stops it (#135)\n\n- **启动盘显示 SSD 温度** — 展开磁盘详情时，内置启动盘一行会显示 SSD 温度；接近上限时才变色提醒 (#134)\n  **SSD temperature on the startup disk** — the internal startup disk's row in the disk details now shows the SSD temperature, and only changes color as it nears its limits (#134)\n\n- **温控曲线可以跟随电池温度** — 散热 → 温度来源新增「电池」，只在有电池的 Mac 上提供 (#134)\n  **Fan curves can follow the battery temperature** — Cooling → Temperature source now offers Battery on Macs that have one (#134)\n\n### 改进 / Improvements\n\n- **资源偏高时只用颜色提示** — CPU、GPU、内存负载偏高或磁盘空间偏低时，面板只把对应的进度条和核心柱变成橙色，不再额外写「偏高」「空间偏低」，让还不需要处理的状态不显得像警报。达到「很高」或「空间不足」时仍会写出文字。VoiceOver 两档都会读出状态\n  **Elevated resource levels are shown by color alone** — when CPU, GPU or memory load is elevated or disk space runs low, the panel turns that resource's bars orange without adding \"High\" or \"Space low\", so a state that needs no action doesn't read like an alarm. \"Very high\" and \"Almost full\" are still spelled out, and VoiceOver announces both levels\n\n### 注意 / Notes\n\n- 应用列表的百分比按单核计算，与活动监视器一致，多核满载时可超过 100%。系统进程（如 kernel_task、WindowServer）需要管理员权限才能读取，因此列表只统计当前用户的进程。\n  App percentages use Activity Monitor's scale, where one full core is 100%, so a busy app can exceed 100%. System processes such as kernel_task and WindowServer need administrator access to read, so the list covers the current user's processes only.\n- 温控曲线只按所选的温度来源调速。选择「电池」或「SSD」时，风扇不会因 CPU 变热而加速。\n  A fan curve follows only its selected temperature source. With Battery or SSD selected, the fans don't speed up because the CPU gets hot.\n\n### 支持 / Support\n\n- 感谢你使用 FanBar。它由我在业余时间独立开发，签名证书等费用也是自费。如果觉得好用，可以[请我喝杯咖啡](https://checkout.dodopayments.com/buy/pdt_0NqThcy5f4slzzZQspCty?quantity=1)，你的支持是持续更新的动力。\n  Thanks for using FanBar. I build it in my spare time and pay for things like the signing certificate myself. If you find it useful, you can [buy me a coffee](https://checkout.dodopayments.com/buy/pdt_0NqThcy5f4slzzZQspCty?quantity=1). Your support keeps the updates coming.\n\n### 安装 / Install\n\n- Apple Silicon → `FanBar-v0.8.0-arm64.dmg`\n- Intel → `FanBar-v0.8.0-x86_64.dmg`\n- Universal → `FanBar-0.8.0.dmg`\n- 校验和见对应的 `.sha256` 文件 / SHA256 checksums in corresponding `.sha256` files\n\n**Full Changelog**: https://github.com/helson-lin/FanBar/compare/v0.7.3...v0.8.0",
+      "assets": [
+        {
+          "name": "FanBar-0.8.0.dmg",
+          "size": 18943070,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.8.0/FanBar-0.8.0.dmg"
+        },
+        {
+          "name": "FanBar-v0.8.0-arm64.dmg",
+          "size": 15747136,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.8.0/FanBar-v0.8.0-arm64.dmg"
+        },
+        {
+          "name": "FanBar-v0.8.0-x86_64.dmg",
+          "size": 15826829,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.8.0/FanBar-v0.8.0-x86_64.dmg"
+        }
+      ]
+    },
+    {
+      "tag": "v0.7.3",
+      "version": "0.7.3",
+      "name": "FanBar 0.7.3",
+      "publishedAt": "2026-10-31T12:43:55Z",
+      "url": "https://github.com/helson-lin/FanBar/releases/tag/v0.7.3",
+      "body": "### 修复 / Fixes\n\n- **SMC 暂时拒绝风扇写入时自动恢复** — 睡眠唤醒后，SMC 有时会在几分钟内拒绝切换风扇模式。0.7.2 在连续失败 5 次后就把风扇交回 macOS，提示\"需要重启 Mac\"，并且不再尝试，用户只能手动切回原来的模式。现在风扇仍会先交回 macOS，随后 FanBar 在后台按 30 秒、1 分钟、2 分钟、之后每 5 分钟的间隔重试原来的模式，最长 1 小时；写入成功后自动重新开启。重试失败不会弹出错误提示，期间手动切换任何模式都会取消重试。只有 1 小时后仍被拒绝，才会建议重启 Mac (#131, #114)\n  **Recovers on its own when the SMC refuses fan writes for a while** — after sleep and wake, the SMC sometimes refuses to switch fan modes for a few minutes. In 0.7.2, after five failures in a row FanBar handed the fans to macOS, said a restart was needed, and stopped trying, so you had to switch back by hand. The fans still go back to macOS first, but FanBar now retries your mode in the background after 30 seconds, 1 minute, 2 minutes and then every 5 minutes, for up to an hour, and turns it back on once a write gets through. Failed retries show no error, and picking any mode yourself cancels them. A restart is suggested only if the SMC is still refusing after an hour (#131, #114)\n\n### 改进 / Improvements\n\n- **支持入口更低调** — 面板中的「支持」按钮不再是醒目的实心按钮，不会盖过授权控制服务这类真正需要处理的操作。设置「通用」页底部的链接合并为一行 (#123)\n  **A quieter support prompt** — the panel's Support button is no longer a bold filled button, so it no longer outranks actions that fix something, such as authorizing the control service. The links at the bottom of Settings → General now share one line (#123)\n\n### 支持 / Support\n\n- 感谢你使用 FanBar。它由我在业余时间独立开发，签名证书等费用也是自费。如果觉得好用，可以[请我喝杯咖啡](https://checkout.dodopayments.com/buy/pdt_0NqThcy5f4slzzZQspCty?quantity=1)，你的支持是持续更新的动力。\n  Thanks for using FanBar. I build it in my spare time and pay for things like the signing certificate myself. If you find it useful, you can [buy me a coffee](https://checkout.dodopayments.com/buy/pdt_0NqThcy5f4slzzZQspCty?quantity=1). Your support keeps the updates coming.\n\n### 安装 / Install\n\n- Apple Silicon → `FanBar-v0.7.3-arm64.dmg`\n- Intel → `FanBar-v0.7.3-x86_64.dmg`\n- Universal → `FanBar-0.7.3.dmg`\n- 校验和见对应的 `.sha256` 文件 / SHA256 checksums in corresponding `.sha256` files\n\n**Full Changelog**: https://github.com/helson-lin/FanBar/compare/v0.7.2...v0.7.3",
+      "assets": [
+        {
+          "name": "FanBar-0.7.3.dmg",
+          "size": 18644721,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.7.3/FanBar-0.7.3.dmg"
+        },
+        {
+          "name": "FanBar-v0.7.3-arm64.dmg",
+          "size": 15592668,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.7.3/FanBar-v0.7.3-arm64.dmg"
+        },
+        {
+          "name": "FanBar-v0.7.3-x86_64.dmg",
+          "size": 15674885,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.7.3/FanBar-v0.7.3-x86_64.dmg"
+        }
+      ]
+    },
+    {
+      "tag": "v0.7.2",
+      "version": "0.7.2",
+      "name": "FanBar 0.7.2",
+      "publishedAt": "2026-10-27T07:01:12Z",
+      "url": "https://github.com/helson-lin/FanBar/releases/tag/v0.7.2",
+      "body": "### 新功能 / New Features\n\n- **温度标题旁显示整机功耗** — 面板的「温度」标题后显示 Mac 当前的整机功耗（如「整机功耗 38 W」），与温度一起每 2 秒刷新。读数来自 SMC `PSTR`；不提供该键的 Mac（部分台式机和 Intel 机型）不显示。异常或过期的读数会被隐藏，不会显示猜测值 (#120, #76)\n  **Whole-system power beside the Temperature heading** — the panel's Temperature heading now shows how much power the Mac draws (for example *Power 38 W*), refreshed with the temperatures every 2 s. The reading comes from SMC `PSTR`; Macs without that key (some desktops and Intel models) show nothing. Implausible or stale readings are hidden rather than guessed (#120, #76)\n\n### 修复 / Fixes\n\n- **菜单栏图标旋转时内存占用大幅下降** — 0.7.1 中，旋转图标用来遮住静止图标的滤镜会让 Core Image 在内存中载入约 180 MB 的内核数据。现在改用不需要 Core Image 上下文的滤镜，效果相同。在 Mac mini M4 上，FanBar 的内存占用（活动监视器中的「内存」）从约 270 MB 降到约 90 MB (#121, #63)\n  **Much lower memory use while the menu bar icon spins** — in 0.7.1, the filter that hides the still icon under the spinning one made Core Image load about 180 MB of kernel data into memory. It now uses a filter that needs no Core Image context and looks the same. On a Mac mini M4, FanBar's memory (the *Memory* column in Activity Monitor) drops from about 270 MB to about 90 MB (#121, #63)\n\n### 支持 / Support\n\n- 感谢你使用 FanBar。它由我在业余时间独立开发，签名证书等费用也是自费。如果觉得好用，可以[请我喝杯咖啡](https://checkout.dodopayments.com/buy/pdt_0NqThcy5f4slzzZQspCty?quantity=1)，你的支持是持续更新的动力。\n  Thanks for using FanBar. I build it in my spare time and pay for things like the signing certificate myself. If you find it useful, you can [buy me a coffee](https://checkout.dodopayments.com/buy/pdt_0NqThcy5f4slzzZQspCty?quantity=1). Your support keeps the updates coming.\n\n### 安装 / Install\n\n- Apple Silicon → `FanBar-v0.7.2-arm64.dmg`\n- Intel → `FanBar-v0.7.2-x86_64.dmg`\n- Universal → `FanBar-0.7.2.dmg`\n- 校验和见对应的 `.sha256` 文件 / SHA256 checksums in corresponding `.sha256` files\n\n**Full Changelog**: https://github.com/helson-lin/FanBar/compare/v0.7.1...v0.7.2",
+      "assets": [
+        {
+          "name": "FanBar-0.7.2.dmg",
+          "size": 18616181,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.7.2/FanBar-0.7.2.dmg"
+        },
+        {
+          "name": "FanBar-v0.7.2-arm64.dmg",
+          "size": 15578737,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.7.2/FanBar-v0.7.2-arm64.dmg"
+        },
+        {
+          "name": "FanBar-v0.7.2-x86_64.dmg",
+          "size": 15647037,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.7.2/FanBar-v0.7.2-x86_64.dmg"
+        }
+      ]
+    },
+    {
+      "tag": "v0.7.1",
+      "version": "0.7.1",
+      "name": "FanBar 0.7.1",
+      "publishedAt": "2026-10-24T09:49:34Z",
+      "url": "https://github.com/helson-lin/FanBar/releases/tag/v0.7.1",
+      "body": "### 新功能 / New Features\n\n- **面板说明 FanBar 何时、为何把风扇交还 macOS** — 定时结束，或 30 秒拿不到可用温度时，模式条下方会说明原因，并提供「重新开启」。定时会话结束前 1 分钟会提醒，可直接「延长」。面板关闭时改为系统通知（「保持」「一直保持」「重新开启」），可在设置 → 通知 →「控制交回 macOS 前提醒」中关闭 (#113)\n  **The panel explains when and why FanBar hands the fans back to macOS** — when a timer ends, or no usable temperature arrives for 30 s, the panel says so under the mode strip and offers *Turn on again*. A timed session warns one minute before it ends, with *Extend*. With the panel closed these become notifications (*Keep*, *Keep on*, *Turn on again*); turn them off in Settings → Notifications → *Remind before handing back to macOS* (#113)\n\n- **切换失败时说清楚现状和下一步** — 失败提示分为四部分：发生了什么、现在由谁控制风扇（只有留下手动转速时才显示红色）、一个恢复操作，以及可复制的原始错误。没有风扇模式键的 Mac 会停用模式条并说明原因 (#113)\n  **Failed switches say where things stand and what to do** — a failure now reads as what happened, who is driving the fans (red only when a manual speed is left behind), one recovery action, and the raw error behind an info button that copies it. On a Mac whose SMC has no fan mode key, the mode strip is disabled with the reason (#113)\n\n- **兼容性报告附带失败原因** — 控制测试失败时，报告会带上失败类型（如解锁超时、SMC 拒绝写入、回读未确认），不含任何错误文本。上传时可选附带诊断日志，默认关闭，仅管理员可见 (#112)\n  **Compatibility reports say why a control check failed** — a failed check now carries the failure type (unlock timeout, SMC write rejected, readback not confirmed, and so on), never error text. You can optionally attach diagnostic logs when uploading; this is off by default and visible only to administrators (#112)\n\n### 修复 / Fixes\n\n- **睡眠前先交还风扇，SMC 持续拒绝写入时停止重试** — 部分 M3 Pro 机型在合盖休眠和多次暗唤醒后，SMC 会拒绝所有风扇写入直到重启 (#114)。现在控制服务在系统睡眠前把风扇交还 macOS，睡眠期间不再接管，唤醒后自动恢复你的模式。若 SMC 连续 5 次拒绝写入，FanBar 会停止重试、交还 macOS，并提示需要重启 Mac，不再每 11 秒无限重试。曲线写入失败后也不会再卡在 0–5% 的输出。如果你遇到过这个问题，欢迎在 #114 反馈新版本的表现\n  **Fans go back to macOS before sleep, and FanBar stops when the SMC keeps refusing writes** — on some M3 Pro Macs, lid-closed sleep followed by dark wakes left the SMC refusing every fan write until restart (#114). The control service now hands the fans back to macOS before the Mac sleeps, does not take them again while asleep, and your mode is restored on wake. If the SMC refuses five writes in a row, FanBar stops retrying, hands back to macOS and tells you a restart is needed, instead of retrying every 11 s forever. A failed curve write no longer leaves the curve stuck at 0–5% output. If you have seen this problem, please report how this version behaves in #114\n\n- **切换界面语言后全部界面同步更新** — 修复子视图、系统选择器、窗口标题和保留的操作结果仍显示上一种语言的问题 (#111)\n  **Every view follows an interface language change** — fixed child views, native pickers, window titles and retained operation results staying in the previous language (#111)\n\n- **菜单栏图标旋转更省电** — Apple Silicon 上改用 Core Animation 旋转图标。在双显示器的 Mac mini M4 上，3,000 RPM 时 FanBar 的 CPU 占用从约 10% 降到约 1.8%。Intel 机型每秒最多刷新 4 帧 (#113)\n  **The spinning menu bar icon uses far less CPU** — on Apple silicon the icon now turns with Core Animation. On a Mac mini M4 with two displays at 3,000 RPM, FanBar's CPU use drops from about 10% to about 1.8%. Intel Macs cap the animation at 4 frames a second (#113)\n\n- **诊断导出不再误报控制服务不可用** — 大量写入失败后，导出的诊断仍会保留控制服务状态 (#117)\n  **Diagnostic exports no longer report the control service as unavailable** — the service status survives a burst of failed writes (#117)\n\n### 注意 / Notes\n\n- 保持的手动模式（包括 `fanbar --hold`）在 Mac 睡眠期间不再控制风扇，由 macOS 接管，唤醒后自动恢复\n  A held manual mode (including `fanbar --hold`) no longer drives the fans while the Mac sleeps; macOS takes over and your mode is restored on wake\n\n- 升级后 FanBar 会自动重新注册风扇控制服务。如果系统提示，请在「系统设置 → 通用 → 登录项与扩展」中重新允许 FanBar\n  After updating, FanBar re-registers its fan-control service automatically. If macOS asks, allow FanBar again in System Settings → General → Login Items & Extensions\n\n### 致谢 / Thanks\n\n- 感谢 @Estelle00 详细报告 #114 并提交 #115\n  Thanks to @Estelle00 for the detailed report in #114 and for #115\n\n### 安装 / Install\n\n- Apple Silicon → `FanBar-v0.7.1-arm64.dmg`\n- Intel → `FanBar-v0.7.1-x86_64.dmg`\n- Universal → `FanBar-0.7.1.dmg`\n- 校验和见对应的 `.sha256` 文件 / SHA256 checksums in corresponding `.sha256` files\n\n**Full Changelog**: https://github.com/helson-lin/FanBar/compare/v0.7.0...v0.7.1",
+      "assets": [
+        {
+          "name": "FanBar-0.7.1.dmg",
+          "size": 18569361,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.7.1/FanBar-0.7.1.dmg"
+        },
+        {
+          "name": "FanBar-v0.7.1-arm64.dmg",
+          "size": 15544276,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.7.1/FanBar-v0.7.1-arm64.dmg"
+        },
+        {
+          "name": "FanBar-v0.7.1-x86_64.dmg",
+          "size": 15615179,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.7.1/FanBar-v0.7.1-x86_64.dmg"
+        }
+      ]
+    },
+    {
+      "tag": "v0.7.0",
+      "version": "0.7.0",
+      "name": "FanBar 0.7.0",
+      "publishedAt": "2026-10-21T07:21:58Z",
+      "url": "https://github.com/helson-lin/FanBar/releases/tag/v0.7.0",
+      "body": "### 新功能 / New Features\n\n- **`fanbar` 命令行工具** — 在终端或脚本里查看状态、切换预设、设置固定转速或交还给 macOS：`fanbar status`、`fanbar preset set performance`、`fanbar mode fixed 3000`、`fanbar mode auto`。加 `--hold` 可让新模式一直保持到你改掉，不加时沿用设置里的自动恢复时间；`--json` 输出机器可读结果。FanBar 未运行时命令会在后台打开它。命令通过 FanBar 执行，只有当前用户能使用 (#107)\n  **`fanbar` command-line tool** — read the status, switch presets, set a fixed speed or hand the fans back to macOS from Terminal or a script: `fanbar status`, `fanbar preset set performance`, `fanbar mode fixed 3000`, `fanbar mode auto`. `--hold` keeps the new mode until you change it; without it the Settings restore timer applies. `--json` prints machine-readable results. If FanBar isn't running, the command opens it in the background. Commands go through FanBar and only the current user can use them (#107)\n\n- **在设置中一键安装命令行工具** — 设置 → 通用 → 命令行与自动化 → 命令行工具，点「安装…」即可把 `fanbar` 放到 `/usr/local/bin`，需要时只请求一次管理员密码。若终端会先找到别处的 `fanbar`，或 `/usr/local/bin` 不在 PATH 中，这一行会直接说明 (#107, #108)\n  **Install the command-line tool from Settings** — Settings → General → Command Line & Automation → Command-line tool → Install… puts `fanbar` in `/usr/local/bin`, asking for an administrator password only when needed. The row tells you if your shell would find another `fanbar` first, or if `/usr/local/bin` isn't on your PATH (#107, #108)\n\n- **Raycast 脚本命令** — 在 Raycast 中切换预设、设置固定转速、交还 macOS，并在根搜索里直接看到 CPU、GPU、SSD 温度。设置 → 通用 → 命令行与自动化 → Raycast，点「在 Raycast 中设置…」后，在 Raycast 中添加一次脚本目录即可；脚本会随 FanBar 更新，你改过的脚本不会被覆盖 (#107)\n  **Raycast Script Commands** — switch presets, set a fixed speed, hand back to macOS, and see CPU, GPU and SSD temperatures right in Raycast's root search. In Settings → General → Command Line & Automation → Raycast, click Set Up in Raycast…, then add the script folder once in Raycast. The scripts update with FanBar, and scripts you edited are left as they are (#107)\n\n### 修复 / Fixes\n\n- **切换语言后，命令行与自动化区块同步更新** — 修复标题、说明和 CLI / Raycast 按钮残留上一种语言的问题。此次重新发布的内部构建号为 32，旧版 0.7.0 用户也可通过自动更新升级。\n  **Command Line & Automation follows language changes** — fixed section headings, descriptions and CLI / Raycast buttons retaining the previous language. This replacement release uses build 32 so users of the earlier 0.7.0 can update automatically.\n\n- **菜单面板标题和核心标签不再被截断** — 标题状态行改为「风扇正常 · macOS 控制 · CPU 65°」，放不下时在最后一段前换行；CPU 区的性能核 / 能效核标签按整格宽度排版，不再显示为「Performanc…」，也不再缩到 11pt 以下 (#105)\n  **Panel header and core labels no longer truncate** — the header reads \"Fans normal · macOS in control · CPU 65°\" and breaks before its last part when a language doesn't fit; the CPU cell's performance / efficiency core labels use the full cell width instead of showing \"Performanc…\", and never shrink below 11pt (#105)\n\n- **手动模式下的过热提示标题完整显示** — 恢复倒计时放不下时会换到提示下一行，不再把「CPU 平均温度偏高」等标题挤成省略号 (#106)\n  **Alert titles stay whole in manual mode** — when the restore countdown doesn't fit beside an alert, it moves to the next line instead of truncating titles such as \"CPU average is running warm\" (#106)\n\n### 注意 / Notes\n\n- `fanbar` 需要 FanBar 正在运行（命令会自动打开它），切换模式前需已批准风扇控制服务。完整用法见 [docs/cli.md](https://github.com/helson-lin/FanBar/blob/main/docs/cli.md)\n  `fanbar` works through the running FanBar (commands open it if needed), and switching modes needs the approved fan-control service. Full usage: [docs/cli.md](https://github.com/helson-lin/FanBar/blob/main/docs/cli.md)\n\n- 升级后 FanBar 会自动重新注册风扇控制服务。如果系统提示，请在「系统设置 → 通用 → 登录项与扩展」中重新允许 FanBar\n  After updating, FanBar re-registers its fan-control service automatically. If macOS asks, allow FanBar again in System Settings → General → Login Items & Extensions\n\n### 安装 / Install\n\n- Apple Silicon → `FanBar-v0.7.0-arm64.dmg`\n- Intel → `FanBar-v0.7.0-x86_64.dmg`\n- Universal → `FanBar-0.7.0.dmg`\n- 校验和见对应的 `.sha256` 文件 / SHA256 checksums in corresponding `.sha256` files\n\n**Full Changelog**: https://github.com/helson-lin/FanBar/compare/v0.6.3...v0.7.0",
+      "assets": [
+        {
+          "name": "FanBar-0.7.0.dmg",
+          "size": 18122516,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.7.0/FanBar-0.7.0.dmg"
+        },
+        {
+          "name": "FanBar-v0.7.0-arm64.dmg",
+          "size": 15322852,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.7.0/FanBar-v0.7.0-arm64.dmg"
+        },
+        {
+          "name": "FanBar-v0.7.0-x86_64.dmg",
+          "size": 15391557,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.7.0/FanBar-v0.7.0-x86_64.dmg"
+        }
+      ]
+    },
+    {
       "tag": "v0.6.3",
       "version": "0.6.3",
       "name": "FanBar 0.6.3",

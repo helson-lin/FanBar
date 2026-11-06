@@ -16,11 +16,12 @@ FanBar is a free, open-source native macOS menu-bar app for monitoring Mac tempe
 - Reads CPU and GPU temperatures, plus SSD and battery temperatures when those sensors are exposed by the Mac.
 - Reads current fan RPM and the hardware-reported minimum and maximum for each fan.
 - Shows the app icon, CPU temperature, average fan RPM, or a combination in the menu bar, with six icon styles that spin with the fans.
-- Shows each fan's RPM and speed band on a 0-to-max meter, a CPU, GPU, memory, and disk load grid, and a temperature chart spanning 10 minutes to one hour.
+- Shows each fan's RPM and speed band on a 0-to-max meter, a CPU, GPU, memory, and disk load grid, and a rolling ten-minute temperature chart.
 - Provides Automatic, fixed target RPM, Silent, Balanced, Performance, and Extreme cooling modes.
 - Gives each preset an editable temperature-to-RPM curve that can use CPU, GPU, or SSD temperature as its source.
 - Can notify the user when CPU or GPU temperature reaches a threshold between 60°C and 105°C (90°C by default), with an optional alert sound. A sustained high-temperature episode alerts once and rearms after the Mac cools down; while hot, the panel offers a one-click switch to maximum cooling.
 - Can log temperatures, fan speeds, and the control mode to CSV files every 2–60 seconds.
+- Includes the `fanbar` command-line tool (FanBar 0.7.0 and later) to read status and temperatures, switch presets, hold a fixed RPM, or return to Automatic from Terminal or scripts, with JSON output; Settings can also set up Raycast Script Commands. Reference: https://github.com/helson-lin/FanBar/blob/main/docs/cli.md
 - Includes a desktop widget on macOS 14 or later. WidgetKit controls its refresh timing, so it is not intended for second-by-second telemetry.
 
 ## Compatibility
@@ -55,6 +56,8 @@ brew tap helson-lin/fanbar https://github.com/helson-lin/FanBar.git
 brew install --cask helson-lin/fanbar/fanbar
 ```
 
+Already installed the DMG? Quit FanBar and move the existing /Applications/FanBar.app to the Trash before installing with Homebrew.
+
 ## Frequently asked questions
 
 ### What is FanBar?
@@ -76,6 +79,10 @@ No universal hardware guarantee is possible. FanBar supports macOS 11 and later 
 ### Where should FanBar be downloaded?
 
 Use the latest notarized GitHub Release at https://github.com/helson-lin/FanBar/releases/latest, also linked from the official landing page.
+
+### Can FanBar be controlled from Terminal, scripts, or Raycast?
+
+Yes, from FanBar 0.7.0. Install the `fanbar` tool from Settings → General → Command Line & Automation, then run commands such as `fanbar status`, `fanbar preset set performance`, `fanbar mode fixed 3000`, or `fanbar mode auto`. Add `--json` for machine-readable output and `--hold` to keep a mode until it is changed. The same section sets up Raycast Script Commands. Switching modes needs the approved control service.
 
 ### What happens if manual control fails or FanBar exits?
 

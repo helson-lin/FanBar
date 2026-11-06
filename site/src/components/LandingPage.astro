@@ -1,10 +1,9 @@
 ---
 import Nav from "./Nav.astro";
-import Hero from "./Hero.astro";
+import HeroDesktop from "./HeroDesktop.astro";
 import Stats from "./Stats.astro";
-import Highlights from "./Highlights.astro";
+import Features from "./Features.astro";
 import Trust from "./Trust.astro";
-import Screenshots from "./Screenshots.astro";
 import HowItWorks from "./HowItWorks.astro";
 import Faq from "./Faq.astro";
 import FinalCta from "./FinalCta.astro";
@@ -20,12 +19,11 @@ const { locale, dict } = Astro.props;
 ---
 
 <Nav locale={locale} dict={dict} />
-<main>
-  <Hero locale={locale} dict={dict} />
+<main id="main">
+  <HeroDesktop locale={locale} dict={dict} />
   <Stats locale={locale} dict={dict} />
-  <Highlights dict={dict} />
+  <Features locale={locale} dict={dict} />
   <Trust locale={locale} dict={dict} />
-  <Screenshots dict={dict} locale={locale} />
   <HowItWorks dict={dict} />
   <Faq dict={dict} />
   <FinalCta locale={locale} dict={dict} />

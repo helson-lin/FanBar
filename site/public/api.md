@@ -5,7 +5,7 @@
 - Documentation: https://getfanbar.com/api
 - API catalog: https://getfanbar.com/.well-known/api-catalog
 - OpenAPI 3.1 description: https://getfanbar.com/openapi.json
-- Last updated: 2026-10-20
+- Last updated: 2026-10-24
 - API version: 1.1.0
 
 ## Endpoints

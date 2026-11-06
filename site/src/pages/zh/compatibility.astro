@@ -2,7 +2,6 @@
 import { AlertTriangle, ArrowRight, CheckCircle2, ExternalLink, FlaskConical } from "lucide-astro";
 import Footer from "@/components/Footer.astro";
 import Nav from "@/components/Nav.astro";
-import SectionLabel from "@/components/SectionLabel.astro";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import {
   compatibilityFaqZh,
@@ -58,7 +57,7 @@ const checklistZh = [
 >
   <Nav locale={locale} dict={dict} />
 
-  <main>
+  <main id="main">
     <article>
       <header class="mx-auto max-w-5xl px-6 pt-14 pb-16 sm:px-8 md:pt-20 md:pb-20">
         <nav aria-label="面包屑" class="text-sm text-muted-foreground">
@@ -70,8 +69,7 @@ const checklistZh = [
         </nav>
 
         <div class="mt-10 max-w-4xl">
-          <SectionLabel>兼容性证据</SectionLabel>
-          <h1 class="mt-6 font-display text-[2.65rem] leading-[1.08] tracking-[-0.02em] sm:text-5xl md:text-[3.5rem]">
+          <h1 class="font-display text-[2.65rem] leading-[1.08] tracking-[-0.02em] sm:text-5xl md:text-[3.5rem]">
             哪些 Mac 可以运行 FanBar？<span class="gradient-text">以下是目前能证明的部分。</span>
           </h1>
           <p class="mt-6 max-w-3xl text-lg leading-relaxed text-muted-foreground">
@@ -79,9 +77,8 @@ const checklistZh = [
             本页把已观察到的行为与缺失数据分开，未测试的机型不会被写成「已经认证」。
           </p>
 
-          <div class="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-xs uppercase tracking-[0.08em] text-muted-foreground">
-            <span>更新于 <time datetime={compatibilityUpdated}>2026 年 10 月 11 日</time></span>
-            <span aria-hidden="true">·</span>
+          <div class="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
+            <span>更新于 <time datetime={compatibilityUpdated}>2026 年 10 月 24 日</time></span>
             <a href={compatibilityZhMarkdownUrl} class="underline decoration-border underline-offset-4 hover:text-foreground">阅读 Markdown 版本</a>
           </div>
         </div>
@@ -102,7 +99,7 @@ const checklistZh = [
               <h2 class="font-semibold">社区报告</h2>
             </div>
             <p class="mt-3 text-sm leading-relaxed text-muted-foreground">
-              当前有 {compatibilityReportsZh.length} 条公开报告提供了有用但不完整的证据。每一行都链接原始 GitHub Issue，并说明未测试的部分。
+              当前有 {compatibilityReportsZh.length} 条社区报告提供了有用但不完整的证据。有公开 GitHub Issue 的行会链接原始来源，每一行都说明未测试的部分。
             </p>
           </div>
         </aside>
@@ -110,8 +107,7 @@ const checklistZh = [
 
       <section class="border-y border-border bg-card">
         <div class="mx-auto max-w-5xl px-6 py-16 sm:px-8 md:py-20">
-          <SectionLabel>公开证据</SectionLabel>
-          <div class="mt-4 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div class="max-w-2xl">
               <h2 class="font-display text-3xl tracking-[-0.01em]">社区兼容性报告</h2>
               <p class="mt-3 text-[15px] leading-relaxed text-muted-foreground">
@@ -163,9 +159,13 @@ const checklistZh = [
                       <p class="leading-relaxed text-muted-foreground">{report.limits}</p>
                     </td>
                     <td class="w-[14%] px-5 py-5 align-top">
-                      <a href={report.source} target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 font-medium text-foreground underline decoration-border underline-offset-4 hover:text-accent">
-                        GitHub Issue<ExternalLink class="h-3.5 w-3.5" aria-hidden="true" />
-                      </a>
+                      {report.source ? (
+                        <a href={report.source} target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 font-medium text-foreground underline decoration-border underline-offset-4 hover:text-accent">
+                          GitHub Issue<ExternalLink class="h-3.5 w-3.5" aria-hidden="true" />
+                        </a>
+                      ) : (
+                        <span class="font-medium text-foreground">私下反馈</span>
+                      )}
                       <time class="mt-2 block text-xs text-muted-foreground">{report.date}</time>
                     </td>
                   </tr>
@@ -176,7 +176,7 @@ const checklistZh = [
 
           <div class="mt-5 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-relaxed text-amber-950">
             <AlertTriangle class="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-            <p><strong>没有列出不代表不支持。</strong>它只表示目前缺少足够详细且来源可追溯的公开记录。</p>
+            <p><strong>没有列出不代表不支持。</strong>它只表示目前还没有足够详细、可以发布的报告。</p>
           </div>
         </div>
       </section>
@@ -184,8 +184,7 @@ const checklistZh = [
       <section class="mx-auto max-w-5xl px-6 py-16 sm:px-8 md:py-20">
         <div class="grid gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
           <div>
-            <SectionLabel>测试方法</SectionLabel>
-            <h2 class="mt-4 font-display text-3xl tracking-[-0.01em]">怎样才算完整验证</h2>
+            <h2 class="font-display text-3xl tracking-[-0.01em]">怎样才算完整验证</h2>
             <p class="mt-4 text-[15px] leading-relaxed text-muted-foreground">
               只有启动截图还不够。维护者验证需要记录准确设备、系统、FanBar 构建、测试日期，以及每项行为的通过或失败结果。
             </p>
@@ -205,8 +204,7 @@ const checklistZh = [
         <div class="mx-auto max-w-5xl px-6 py-16 sm:px-8 md:py-20">
           <div class="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
             <div>
-              <SectionLabel>常见问题</SectionLabel>
-              <h2 class="mt-4 font-display text-3xl tracking-[-0.01em]">兼容性、权限与安全</h2>
+              <h2 class="font-display text-3xl tracking-[-0.01em]">兼容性、权限与安全</h2>
             </div>
             <div class="divide-y divide-border border-y border-border">
               {compatibilityFaqZh.map((item) => (
@@ -224,9 +222,8 @@ const checklistZh = [
       </section>
 
       <section class="mx-auto max-w-5xl px-6 py-16 sm:px-8 md:py-20">
-        <div class="rounded-2xl bg-[#0d172b] px-6 py-10 text-white sm:px-10 sm:py-12">
-          <p class="font-mono text-xs uppercase tracking-[0.12em] text-white/60">试用 FanBar</p>
-          <div class="mt-4 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+        <div class="rounded-2xl bg-surface-inverse px-6 py-10 text-white sm:px-10 sm:py-12">
+          <div class="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
             <div class="max-w-2xl">
               <h2 class="font-display text-3xl leading-tight">日常优先使用自动模式，只在需要时启用手动控制。</h2>
               <p class="mt-3 text-[15px] leading-relaxed text-white/70">免费、开源、经过 Apple 公证，可通过 DMG 或 Homebrew 安装。</p>

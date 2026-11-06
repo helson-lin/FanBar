@@ -5,7 +5,7 @@ export const compatibilityUrl = `${siteUrl}/compatibility`;
 export const compatibilityMarkdownUrl = `${siteUrl}/compatibility.md`;
 export const compatibilityZhUrl = `${siteUrl}/zh/compatibility`;
 export const compatibilityZhMarkdownUrl = `${siteUrl}/zh/compatibility.md`;
-export const compatibilityUpdated = "2026-10-11";
+export const compatibilityUpdated = "2026-10-24";
 
 export type EvidenceStatus = "Community report" | "Retest needed";
 
@@ -20,10 +20,34 @@ export interface CompatibilityReport {
   limits: string;
   status: EvidenceStatus;
   date: string;
-  source: string;
+  /** Public link to the original report. Omitted for reports sent privately. */
+  source?: string;
 }
 
 export const compatibilityReports: CompatibilityReport[] = [
+  {
+    modelIdentifier: "Mac15,7",
+    device: "MacBook Pro 16-inch",
+    chip: "M3 Pro",
+    macOS: "macOS 15.8 (24H3)",
+    version: "0.7.0",
+    evidence: "The reporter said every FanBar feature worked as expected on this Mac.",
+    limits: "Sent to the maintainers privately, so there is no public link to check. Results for individual features (sensors, fixed RPM, curve control, sleep and wake) were not recorded.",
+    status: "Community report",
+    date: "October 24, 2026",
+  },
+  {
+    modelIdentifier: "Mac15,7",
+    device: "MacBook Pro 16-inch",
+    chip: "M3 Pro",
+    macOS: "macOS 26.7.1 (25G241)",
+    version: "0.7.0",
+    evidence: "Temperatures and fan speeds kept reading correctly, but after waking from clamshell sleep the Mac refused every SMC write: returning to Automatic, fixed RPM, and curve control all failed.",
+    limits: "Restarting FanBar and its helper did not help; only restarting the Mac did. The issue is open, so fan control on this model needs a retest once a fix ships.",
+    status: "Retest needed",
+    date: "October 23, 2026",
+    source: "https://github.com/helson-lin/FanBar/issues/114",
+  },
   {
     device: "Mac mini",
     chip: "M6",
@@ -74,6 +98,29 @@ export const compatibilityReports: CompatibilityReport[] = [
 ];
 
 export const compatibilityReportsZh: CompatibilityReport[] = [
+  {
+    modelIdentifier: "Mac15,7",
+    device: "16 英寸 MacBook Pro",
+    chip: "M3 Pro",
+    macOS: "macOS 15.8（24H3）",
+    version: "0.7.0",
+    evidence: "报告者反馈 FanBar 的所有功能在这台 Mac 上都工作正常。",
+    limits: "这是发给维护者的私下反馈，没有可以核对的公开链接；也没有逐项记录传感器、固定转速、曲线控制和睡眠唤醒的结果。",
+    status: "Community report",
+    date: "2026 年 10 月 24 日",
+  },
+  {
+    modelIdentifier: "Mac15,7",
+    device: "16 英寸 MacBook Pro",
+    chip: "M3 Pro",
+    macOS: "macOS 26.7.1（25G241）",
+    version: "0.7.0",
+    evidence: "温度和风扇转速仍能正常读取，但合盖睡眠唤醒后，所有 SMC 写入都被拒绝：恢复自动、固定转速和曲线控制全部失败。",
+    limits: "重启 FanBar 和 Helper 都无法恢复，只有重启电脑才行。Issue 仍未关闭，修复发布后需要在该机型上复测风扇控制。",
+    status: "Retest needed",
+    date: "2026 年 10 月 23 日",
+    source: "https://github.com/helson-lin/FanBar/issues/114",
+  },
   {
     device: "Mac mini",
     chip: "M6",

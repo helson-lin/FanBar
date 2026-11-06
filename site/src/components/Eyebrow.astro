@@ -1,0 +1,14 @@
+---
+// Small plain-text line above a headline. Use it only for facts the headline
+// doesn't already say (licence, platform, a date, a count) — not to name the
+// section.
+interface Props {
+  class?: string;
+}
+
+const { class: className } = Astro.props;
+---
+
+<p class:list={["text-sm font-medium text-muted-foreground text-balance", className]}>
+  <slot />
+</p>

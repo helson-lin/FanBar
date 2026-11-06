@@ -1,10 +1,10 @@
-import { downloads } from "./downloads";
+import { downloads, homebrewInstallCommands } from "./downloads";
 import { locales } from "./i18n";
 import { github, releases } from "./links";
 import { HTML_LANG, LOCALE_URLS, siteUrl } from "./seo";
 import releaseSnapshot from "../data/releases.json";
 
-export const apiUpdated = "2026-10-20";
+export const apiUpdated = "2026-10-24";
 
 // Read from the same build-time release snapshot as the download buttons.
 const latest = [...releaseSnapshot.releases].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))[0];
@@ -44,10 +44,7 @@ export const productFacts = {
     },
     {
       method: "Homebrew",
-      commands: [
-        "brew tap helson-lin/fanbar https://github.com/helson-lin/FanBar.git",
-        "brew install --cask helson-lin/fanbar/fanbar",
-      ],
+      commands: homebrewInstallCommands,
     },
   ],
   latestRelease: {
@@ -65,13 +62,14 @@ export const productFacts = {
   features: [
     "Menu-bar CPU temperature and fan RPM, with six icon styles that spin with the fans",
     "Per-fan RPM on a 0-to-max meter, and a CPU, GPU, memory, and disk load grid",
-    "CPU, GPU, SSD, and battery temperatures with a 10-minute to 1-hour history chart",
+    "CPU and GPU temperatures, plus SSD and battery where available, with a rolling ten-minute chart",
     "Automatic cooling, fixed target RPM, and editable temperature-to-RPM curves",
     "Silent, Balanced, Performance, and Extreme presets that can restore Automatic after 15 minutes, 30 minutes, or 1 hour",
     "Curve temperature source selectable from CPU, GPU, or SSD",
     "Optional high-temperature notifications at 60-105°C (90°C by default) with a selectable alert sound",
     "CSV logging of temperatures, fan speeds, and control mode every 2-60 seconds",
-    "Desktop widget on macOS 14 and later",
+    "fanbar command-line tool for status, presets, fixed RPM, and Automatic, with JSON output, plus Raycast Script Commands (0.7.0 and later)",
+    "Desktop widget on macOS 14 and later, with system-scheduled refreshes",
   ],
   safety: {
     manualControlOptional: true,

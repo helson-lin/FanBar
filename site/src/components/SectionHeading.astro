@@ -1,0 +1,21 @@
+---
+// One heading pattern for every landing section: display headline and an
+// optional lead paragraph.
+
+interface Props {
+  heading: string;
+  body?: string;
+  center?: boolean;
+  class?: string;
+}
+
+const { heading, body, center = false, class: className } = Astro.props;
+---
+
+<div class:list={["reveal", center ? "mx-auto max-w-2xl text-center" : "max-w-2xl", className]}>
+  <h2 class="font-display text-[2rem] leading-[1.15] tracking-[-0.01em] text-balance md:text-[2.6rem]">
+    {heading}
+  </h2>
+  {body && <p class="mt-4 text-[17px] leading-relaxed text-muted-foreground text-pretty">{body}</p>}
+  <slot />
+</div>

@@ -1,5 +1,6 @@
 ---
-import { github } from "@/lib/links";
+import { Bug, Mail } from "lucide-astro";
+import { contactEmail, github, githubIssues } from "@/lib/links";
 import { releasesPath } from "@/lib/releases";
 import type { Dictionary, Locale } from "@/lib/i18n";
 import { languageNames, locales } from "@/lib/i18n";
@@ -38,6 +39,24 @@ const year = new Date().getFullYear();
           class="block h-7 w-auto"
         />
       </a>
+    </div>
+
+    <div class="flex flex-col gap-3 border-t border-border py-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+      <div>
+        <h2 class="text-[14px] font-semibold">{dict.footer.contact}</h2>
+        <p class="mt-1 text-[13px] leading-5 text-muted-foreground">{dict.footer.feedback}</p>
+      </div>
+      <!-- The address stays visible so people without a mail app can still copy it. -->
+      <div class="flex flex-wrap items-center gap-2 sm:shrink-0">
+        <a href={`mailto:${contactEmail}`} data-track-event="contact-email" data-track-location="footer" data-track-locale={locale} class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-3.5 text-[13px] font-medium text-foreground transition-colors hover:border-accent/40 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background">
+          <Mail size={16} class="text-accent" aria-hidden="true" />
+          <span class="select-all">{contactEmail}</span>
+        </a>
+        <a href={githubIssues} target="_blank" rel="noopener noreferrer" data-track-event="report-bug" data-track-location="footer" data-track-locale={locale} class="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background">
+          <Bug size={16} aria-hidden="true" />
+          {dict.footer.reportBug}
+        </a>
+      </div>
     </div>
 
     <div class="flex flex-col gap-3 border-t border-border py-4 sm:flex-row sm:items-center sm:justify-between">

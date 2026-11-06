@@ -35,7 +35,6 @@ interface SafetyCopy {
   ogDescription: string;
   keywords: string[];
   breadcrumb: string;
-  label: string;
   headingLead: string;
   headingHighlight: string;
   lede: string;
@@ -43,9 +42,8 @@ interface SafetyCopy {
   updatedText: string;
   verifyLink: string;
   disclosure: string;
-  shortAnswers: { label: string; heading: string; items: (QA & { href: string })[] };
+  shortAnswers: { heading: string; items: (QA & { href: string })[] };
   fans: {
-    label: string;
     heading: string;
     intro: string;
     points: { title: string; body: string }[];
@@ -54,7 +52,6 @@ interface SafetyCopy {
     advice: string;
   };
   helper: {
-    label: string;
     heading: string;
     intro: string;
     chain: string[];
@@ -66,20 +63,17 @@ interface SafetyCopy {
     sourceLabel: string;
   };
   verify: {
-    label: string;
     heading: string;
     intro: string;
     steps: { title: string; body: string; command?: string; output?: string; links?: { label: string; href: string }[] }[];
   };
   off: {
-    label: string;
     heading: string;
     items: { title: string; body: string; command?: string }[];
   };
-  faqLabel: string;
   faqHeading: string;
   faq: QA[];
-  cta: { label: string; heading: string; body: string; primary: string; secondary: string };
+  cta: { heading: string; body: string; primary: string; secondary: string };
 }
 
 const en: SafetyCopy = {
@@ -96,7 +90,6 @@ const en: SafetyCopy = {
     "FanBar notarized",
   ],
   breadcrumb: "Is FanBar safe?",
-  label: "Safety & trust",
   headingLead: "Is FanBar safe?",
   headingHighlight: "Here's exactly what it can touch.",
   lede:
@@ -107,7 +100,6 @@ const en: SafetyCopy = {
   disclosure:
     "We maintain FanBar, so treat this page as our claims — then check them. Each one links to the exact source file, and the commands below run on your own Mac.",
   shortAnswers: {
-    label: "Short answers",
     heading: "The four questions people ask first",
     items: [
       {
@@ -133,7 +125,6 @@ const en: SafetyCopy = {
     ],
   },
   fans: {
-    label: "Hardware",
     heading: "Will FanBar damage my fans or overheat my Mac?",
     intro:
       "Manual fan control is not risk-free in general, so FanBar is built to stay inside limits that the Mac itself defines.",
@@ -166,7 +157,6 @@ const en: SafetyCopy = {
       "Running fans at full speed for long periods mostly costs noise and some extra wear. For everyday use, Automatic or a temperature curve is the better choice.",
   },
   helper: {
-    label: "The root helper",
     heading: "What the helper does — and what it can't",
     intro:
       "Changing fan speed on macOS requires root access to AppleSMC. Reading temperatures doesn't, so the helper is installed only when you enable manual control and approve it in macOS.",
@@ -188,7 +178,6 @@ const en: SafetyCopy = {
     sourceLabel: "Read the helper source",
   },
   verify: {
-    label: "Verify it yourself",
     heading: "Don't take our word for it",
     intro: "Three checks you can run in a few minutes, without trusting this page.",
     steps: [
@@ -214,7 +203,6 @@ const en: SafetyCopy = {
     ],
   },
   off: {
-    label: "Off switch",
     heading: "How to turn it off or remove it",
     items: [
       {
@@ -232,7 +220,6 @@ const en: SafetyCopy = {
       },
     ],
   },
-  faqLabel: "FAQ",
   faqHeading: "Safety questions, answered plainly",
   faq: [
     {
@@ -267,7 +254,6 @@ const en: SafetyCopy = {
     },
   ],
   cta: {
-    label: "Try FanBar",
     heading: "Inspect first. Install when you're ready.",
     body: "The complete app is free. Read the helper source, then download the notarized build.",
     primary: "Download FanBar",
@@ -282,7 +268,6 @@ const zh: SafetyCopy = {
   ogDescription: "风扇转速上下限、root Helper 的确切权限、Apple 公证，以及如何亲自核实。",
   keywords: ["FanBar 安全吗", "FanBar 安全", "Mac 风扇控制安全吗", "风扇控制会损坏 Mac 吗", "FanBar Helper", "FanBar 公证"],
   breadcrumb: "FanBar 安全吗？",
-  label: "安全与信任",
   headingLead: "FanBar 安全吗？",
   headingHighlight: "它能碰什么，这里写清楚。",
   lede:
@@ -293,7 +278,6 @@ const zh: SafetyCopy = {
   disclosure:
     "FanBar 由我们维护，所以请把本页当作我们的说法，然后去核实。每条说法都链接到对应的源码文件，下面的命令可以直接在你的 Mac 上运行。",
   shortAnswers: {
-    label: "简短回答",
     heading: "大家最先问的四个问题",
     items: [
       { question: "会损坏风扇吗？", answer: "不会。目标转速始终在风扇向 macOS 报告的最低与最高转速之间。", href: "#fans" },
@@ -303,7 +287,6 @@ const zh: SafetyCopy = {
     ],
   },
   fans: {
-    label: "硬件",
     heading: "FanBar 会损坏风扇或让 Mac 过热吗？",
     intro: "手动风扇控制本身并非没有风险，所以 FanBar 的设计是始终停留在 Mac 自己定义的范围之内。",
     points: [
@@ -334,7 +317,6 @@ const zh: SafetyCopy = {
     advice: "长时间全速运行主要带来噪音和额外磨损。日常使用建议选择「自动」或温度曲线。",
   },
   helper: {
-    label: "特权 Helper",
     heading: "Helper 能做什么，不能做什么",
     intro:
       "在 macOS 上修改风扇转速需要以 root 身份访问 AppleSMC；读取温度则不需要。所以只有在你开启手动控制并在 macOS 中批准后，才会安装 Helper。",
@@ -356,7 +338,6 @@ const zh: SafetyCopy = {
     sourceLabel: "阅读 Helper 源码",
   },
   verify: {
-    label: "亲自验证",
     heading: "不必只听我们说",
     intro: "三项检查，几分钟就能完成，无需信任本页。",
     steps: [
@@ -382,7 +363,6 @@ const zh: SafetyCopy = {
     ],
   },
   off: {
-    label: "关闭方式",
     heading: "如何关闭或移除",
     items: [
       { title: "交还 macOS 控制", body: "在菜单栏弹窗中选择「自动」，Helper 会立即停止控制风扇。" },
@@ -397,7 +377,6 @@ const zh: SafetyCopy = {
       },
     ],
   },
-  faqLabel: "常见问题",
   faqHeading: "关于安全，直接回答",
   faq: [
     {
@@ -432,7 +411,6 @@ const zh: SafetyCopy = {
     },
   ],
   cta: {
-    label: "试用 FanBar",
     heading: "先审查，准备好再安装。",
     body: "完整 App 免费。先读 Helper 源码，再下载经过公证的版本。",
     primary: "下载 FanBar",

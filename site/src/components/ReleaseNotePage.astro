@@ -3,10 +3,10 @@ import { render } from "astro:content";
 import { ArrowLeft, ArrowRight, Download, ExternalLink } from "lucide-astro";
 import Footer from "@/components/Footer.astro";
 import Nav from "@/components/Nav.astro";
-import SectionLabel from "@/components/SectionLabel.astro";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { getDictionary } from "@/lib/i18n";
 import { releaseDescription } from "@/lib/releaseNotes";
+import { metaLineClass } from "@/lib/metaLine";
 import {
   assetLabel,
   formatReleaseDate,
@@ -61,7 +61,7 @@ const downloads = [...assets].sort((a, b) => order.indexOf(assetLabel(a.name)) -
 >
   <Nav locale={locale} dict={dict} />
 
-  <main>
+  <main id="main">
     <article class="mx-auto max-w-[44rem] px-6 pt-14 pb-20 sm:px-8 md:pt-20">
       <nav aria-label="Breadcrumb" class="text-sm text-muted-foreground">
         <ol class="flex flex-wrap items-center gap-2">
@@ -74,15 +74,10 @@ const downloads = [...assets].sort((a, b) => order.indexOf(assetLabel(a.name)) -
       </nav>
 
       <header class="mt-10">
-        <div class="flex flex-wrap items-center gap-3">
-          <SectionLabel>{copy.label}</SectionLabel>
-          {isLatest && (
-            <span class="inline-flex items-center rounded-full bg-accent px-3 py-1 font-mono text-[11px] uppercase tracking-[0.12em] text-white">{copy.latest}</span>
-          )}
-        </div>
-        <h1 class="mt-6 font-display text-[2.6rem] leading-[1.1] tracking-[-0.02em] sm:text-5xl">FanBar {version}</h1>
-        <p class="mt-4 font-mono text-xs uppercase tracking-[0.08em] text-muted-foreground">
+        <h1 class="font-display text-[2.6rem] leading-[1.1] tracking-[-0.02em] sm:text-5xl">FanBar {version}</h1>
+        <p class:list={["mt-4 text-muted-foreground", metaLineClass(locale)]}>
           <time datetime={publishedAt}>{formatReleaseDate(publishedAt, locale)}</time>
+          {isLatest && <span> · {copy.latest}</span>}
         </p>
       </header>
 
@@ -103,7 +98,7 @@ const downloads = [...assets].sort((a, b) => order.indexOf(assetLabel(a.name)) -
                 <a href={asset.url} download={asset.name} data-track-event="download-dmg" data-track-location="release-note" data-track-locale={locale} data-track-architecture={downloadArchitecture(asset.name)} data-track-version={version} class="group flex min-h-12 items-center justify-between gap-4 py-3">
                   <span class="min-w-0">
                     <span class="block text-[15px] font-medium group-hover:text-accent">{assetLabel(asset.name)}</span>
-                    <span class="block break-words font-mono text-xs text-muted-foreground">{asset.name} · {formatSize(asset.size)}</span>
+                    <span class="block break-words font-mono text-xs text-muted-foreground">{asset.name} / {formatSize(asset.size)}</span>
                   </span>
                   <Download class="h-4 w-4 shrink-0 text-muted-foreground group-hover:text-accent" aria-hidden="true" />
                 </a>

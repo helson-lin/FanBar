@@ -36,16 +36,18 @@ export const fr: Dictionary = {
     footerNav: "Navigation du pied de page",
     facts: "FanBar en chiffres",
     languageMenu: "Langue",
+    skipToContent: "Aller au contenu",
+    pauseAnimation: "Mettre l’animation en pause",
+    playAnimation: "Lire l’animation",
   },
   hero: {
-    badge: "Gratuit · Open source · Natif macOS",
-    titleLead: "Contrôle des ventilateurs Mac,",
-    titleHighlight: "libre et gratuit.",
+    badge: "Gratuit / Open source / Natif macOS",
+    titleLead: "Voyez la chaleur.",
+    titleHighlight: "Pilotez vos ventilateurs.",
     subtitle:
       "FanBar est une app gratuite et open source pour la barre des menus du Mac. Surveillez les températures et la vitesse des ventilateurs, fixez une vitesse en tr/min ou créez des courbes selon la température. Fonctionne sous macOS 11 et versions ultérieures, sur les Mac Apple Silicon et Intel compatibles.",
     primaryCta: "Télécharger pour macOS",
     secondaryCta: "Voir sur GitHub",
-    compatibilityCta: "Voir les preuves de compatibilité (en anglais)",
   },
   stats: [
     { value: "11+", label: "macOS Big Sur et ultérieur" },
@@ -54,7 +56,6 @@ export const fr: Dictionary = {
     { value: "100%", label: "Des versions notarisées par Apple" },
   ],
   highlights: {
-    badge: "Points forts",
     heading: "Tout pour comprendre et maîtriser les ventilateurs de votre Mac.",
     items: {
       status: {
@@ -67,15 +68,15 @@ export const fr: Dictionary = {
       },
       widget: {
         title: "Widget de bureau",
-        description: "Sous macOS 14 ou ultérieur : vitesse, vitesse de chaque ventilateur et mode sur le bureau.",
+        description: "Sous macOS 14 ou ultérieur : vitesse, température du CPU et mode sur le bureau. Le système gère la fréquence d’actualisation.",
       },
       live: {
         title: "Visualisation en direct",
-        description: "Chaque ventilateur affiche sa vitesse sur une jauge de 0 au maximum ; graphique de 10 min à 1 h.",
+        description: "Vitesse et plage de chaque ventilateur sur une jauge de 0 au maximum, avec un graphique des dix dernières minutes.",
       },
       resources: {
         title: "Charge en un regard",
-        description: "CPU, GPU, mémoire et disque dans une grille, avec un niveau indiqué par la couleur et par des mots.",
+        description: "CPU, GPU, mémoire et disque, avec couleurs et libellés. L’état du disque dépend de l’espace libre.",
       },
       modes: {
         title: "Plusieurs modes",
@@ -93,13 +94,18 @@ export const fr: Dictionary = {
         title: "Alertes de surchauffe",
         description: "Seuil réglable (60–105 °C) et son au choix ; un clic pour passer au refroidissement maximal.",
       },
+      automation: {
+        title: "Ligne de commande et Raycast",
+        description:
+          "Changez de préréglage, fixez un régime ou lisez l’état depuis le Terminal, un script ou Raycast avec l’outil fanbar. À installer depuis les réglages.",
+      },
       log: {
         title: "Journal CSV",
         description: "Températures, vitesses des ventilateurs et mode, toutes les 2 à 60 secondes, en fichiers CSV.",
       },
       safe: {
         title: "Sûr par défaut",
-        description: "Les vitesses restent dans la plage matérielle ; en cas d’échec, macOS reprend la main.",
+        description: "Vitesses limitées à la plage matérielle ; à la fermeture, à la déconnexion ou en cas d’échec, FanBar tente de rétablir le mode automatique.",
       },
       language: {
         title: "Six langues d’interface",
@@ -108,11 +114,10 @@ export const fr: Dictionary = {
     },
   },
   trust: {
-    badge: "Conçu pour la confiance",
     heading: "Le contrôle manuel, seulement avec votre accord.",
     body: "Au quotidien, FanBar laisse macOS gérer le refroidissement, en silence et en toute sécurité. Le contrôle manuel n’est disponible qu’après votre autorisation explicite d’un helper privilégié signé ; au premier lancement, FanBar explique pourquoi il est nécessaire.",
     points: [
-      "FanBar.app → XPC privilégié → helper signé (root) → AppleSMC",
+      "Consultez les températures et vitesses sans activer le contrôle manuel",
       "Le helper lit les ventilateurs et fixe une cible bornée, sans écriture SMC arbitraire",
       "Les profils peuvent revenir en Automatique après 15 min, 30 min ou une heure",
       "Chaque version est notarisée par Apple ; le code source, helper compris, est public",
@@ -120,7 +125,6 @@ export const fr: Dictionary = {
     cta: "FanBar est-il sûr ? Ce que le helper peut faire (en anglais)",
   },
   screenshots: {
-    badge: "Interface",
     heading: "Une interface native et calme, pas un tableau de bord.",
     items: {
       popover: {
@@ -141,8 +145,12 @@ export const fr: Dictionary = {
     },
   },
   howItWorks: {
-    badge: "Fonctionnement",
     heading: "De l’installation au contrôle manuel en trois étapes.",
+    homebrew: {
+      heading: "Vous préférez Homebrew ?",
+      description: "Ajoutez le tap officiel pour installer la version universelle signée et notarisée pour Apple Silicon et Intel.",
+      note: "Déjà installé via DMG ? Quittez FanBar et placez l’app existante /Applications/FanBar.app dans la Corbeille avant de l’installer avec Homebrew.",
+    },
     steps: [
       {
         step: "01",
@@ -162,7 +170,6 @@ export const fr: Dictionary = {
     ],
   },
   faq: {
-    badge: "Questions",
     heading: "Des réponses en langage clair.",
     body: "Compatibilité, autorisations, licence et ce que fait vraiment le contrôle manuel : des réponses courtes, sans marketing.",
     items: [
@@ -174,7 +181,7 @@ export const fr: Dictionary = {
       {
         question: "FanBar est-il gratuit ? Faut-il un compte ?",
         answer:
-          "Oui, FanBar est gratuit et open source sous licence GPL-3.0, sans compte, abonnement ni publicité. Les versions notarisées sont publiées sur GitHub Releases, et tout le code source, helper privilégié compris, est public.",
+          "FanBar est gratuit, avec un code source sous licence GPL-3.0, sans compte, abonnement ni publicité. Les versions notarisées sont sur GitHub Releases et le code du helper est public. Le nom FanBar et l’icône sont exclus de cette licence.",
       },
       {
         question: "Quels Mac et quelles versions de macOS sont pris en charge ?",
@@ -197,9 +204,14 @@ export const fr: Dictionary = {
           "Six : Automatique (contrôle par macOS), une vitesse cible fixe, et les courbes des profils Silencieux, Équilibré, Performance et Extrême. Chaque profil a sa propre courbe température → vitesse modifiable et peut être épinglé au panneau de la barre des menus ; les profils peuvent revenir en Automatique après 15 minutes, 30 minutes ou une heure.",
       },
       {
+        question: "Puis-je piloter FanBar depuis le Terminal, un script ou Raycast ?",
+        answer:
+          "Oui. Depuis la 0.7.0, FanBar inclut l’outil en ligne de commande fanbar : fanbar status, fanbar preset set performance, fanbar mode fixed 3000 et fanbar mode auto, avec une sortie --json et --hold pour garder un mode jusqu’à ce que vous le changiez. Installez-le depuis Réglages → Général → Ligne de commande et automatisation, où vous pouvez aussi configurer les Script Commands de Raycast pour changer de préréglage et voir les températures. Les commandes passent par l’app FanBar, et changer de mode nécessite le service de contrôle approuvé.",
+      },
+      {
         question: "Que se passe-t-il si le contrôle manuel échoue ou si l’app quitte ?",
         answer:
-          "Les vitesses cibles restent dans la plage matérielle indiquée par chaque ventilateur, et FanBar rend le contrôle automatique à macOS quand un profil expire, quand l’app quitte ou perd la connexion, ou quand le service de contrôle échoue. Un réglage manuel ne continue jamais en silence en arrière-plan.",
+          "Les vitesses restent dans la plage indiquée par chaque ventilateur. FanBar tente de rétablir le contrôle automatique de macOS à l’expiration d’un profil, à la fermeture de l’app, à la perte de connexion ou en cas de panne du service.",
       },
       {
         question: "Quelles langues FanBar prend-il en charge ?",
@@ -209,18 +221,20 @@ export const fr: Dictionary = {
     ],
   },
   finalCta: {
-    badge: "Télécharger",
     heading: "Offrez à vos ventilateurs un travail plus calme.",
     body: "Versions notarisées pour Apple Silicon, Intel et universelles. Gratuit, open source, et honnête sur les compromis du contrôle manuel.",
     primaryCta: "Télécharger le .dmg",
     secondaryCta: "Voir sur GitHub",
-    caption: "MACOS 11+ · APPLE SILICON ET INTEL · DMG ET HOMEBREW",
+    caption: "MACOS 11+ / APPLE SILICON ET INTEL / DMG ET HOMEBREW",
     latest: "Dernière version : FanBar {version}, publiée le {date}",
     latestLink: "Nouveautés (en anglais)",
   },
   footer: {
-    copyright: "FanBar · Licence GPL-3.0",
+    copyright: "FanBar / Licence GPL-3.0",
     github: "GitHub",
     releases: "Notes de version (en anglais)",
+    contact: "Contact",
+    feedback: "Une question, un problème avec FanBar ou une suggestion ? Écrivez-nous.",
+    reportBug: "Signaler un bug",
   },
 };

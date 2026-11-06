@@ -1,5 +1,10 @@
 import releaseSnapshot from "../data/releases.json";
 
+export const homebrewInstallCommands = [
+  "brew tap helson-lin/fanbar https://github.com/helson-lin/FanBar.git",
+  "brew install --cask helson-lin/fanbar/fanbar",
+];
+
 export const downloadArchitectures = ["arm64", "x86_64", "universal"] as const;
 export type DownloadArchitecture = (typeof downloadArchitectures)[number];
 

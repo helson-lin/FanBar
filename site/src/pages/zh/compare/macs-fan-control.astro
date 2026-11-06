@@ -2,7 +2,6 @@
 import { ArrowRight, Check, ExternalLink, Scale } from "lucide-astro";
 import Footer from "@/components/Footer.astro";
 import Nav from "@/components/Nav.astro";
-import SectionLabel from "@/components/SectionLabel.astro";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { getDictionary } from "@/lib/i18n";
 import { github, releases } from "@/lib/links";
@@ -62,7 +61,7 @@ const competitorWins = [
 >
   <Nav locale={locale} dict={dict} />
 
-  <main>
+  <main id="main">
     <article>
       <header class="mx-auto max-w-5xl px-6 pt-14 pb-16 sm:px-8 md:pt-20 md:pb-20">
         <nav aria-label="面包屑" class="text-sm text-muted-foreground">
@@ -76,17 +75,15 @@ const competitorWins = [
         </nav>
 
         <div class="mt-10 max-w-4xl">
-          <SectionLabel>有来源支撑的对比</SectionLabel>
-          <h1 class="mt-6 font-display text-[2.65rem] leading-[1.08] tracking-[-0.02em] sm:text-5xl md:text-[3.5rem]">
+          <h1 class="font-display text-[2.65rem] leading-[1.08] tracking-[-0.02em] sm:text-5xl md:text-[3.5rem]">
             FanBar 与 Macs Fan Control：<span class="gradient-text">应该选择哪一款？</span>
           </h1>
           <p class="mt-6 max-w-3xl text-lg leading-relaxed text-muted-foreground">
             Macs Fan Control 更成熟，传感器覆盖更丰富；FanBar 完全开源，并以菜单栏为核心。
             选择取决于你更看重硬件覆盖与历史，还是简洁、透明和现代 macOS 使用体验。
           </p>
-          <div class="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-xs uppercase tracking-[0.08em] text-muted-foreground">
+          <div class="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
             <span>更新于 <time datetime={comparisonUpdated}>2026 年 10 月 11 日</time></span>
-            <span aria-hidden="true">·</span>
             <a href="#methodology" class="underline decoration-border underline-offset-4 hover:text-foreground">查看核验方法</a>
           </div>
         </div>
@@ -99,8 +96,7 @@ const competitorWins = [
 
       <section class="border-y border-border bg-card">
         <div class="mx-auto max-w-5xl px-6 py-16 sm:px-8">
-          <SectionLabel>简短结论</SectionLabel>
-          <h2 class="mt-4 font-display text-3xl tracking-[-0.01em]">先看答案</h2>
+          <h2 class="font-display text-3xl tracking-[-0.01em]">先看答案</h2>
           <div class="mt-9 grid gap-5 md:grid-cols-2">
             <div class="rounded-xl border border-border bg-background p-7">
               <div class="flex items-center gap-3">
@@ -122,8 +118,7 @@ const competitorWins = [
       </section>
 
       <section id="comparison" class="mx-auto max-w-5xl px-6 py-24 sm:px-8">
-        <SectionLabel>快速对比</SectionLabel>
-        <h2 class="mt-4 font-display text-3xl tracking-[-0.01em] md:text-4xl">逐项比较</h2>
+        <h2 class="font-display text-3xl tracking-[-0.01em] md:text-4xl">逐项比较</h2>
         <p class="mt-4 max-w-2xl text-[15px] leading-relaxed text-muted-foreground">每条竞品信息都链接 CrystalIDEA 官方来源。小屏幕可横向滚动查看完整表格。</p>
         <div class="mt-10 overflow-x-auto rounded-xl border border-border bg-card">
           <table class="w-full min-w-[760px] border-collapse text-left text-sm">
@@ -156,19 +151,18 @@ const competitorWins = [
       <section class="border-y border-border bg-card">
         <div class="mx-auto grid max-w-5xl gap-14 px-6 py-24 sm:px-8 md:grid-cols-2">
           <div>
-            <SectionLabel>Macs Fan Control 更强的地方</SectionLabel>
+            <h2 class="font-display text-2xl tracking-[-0.01em] md:text-3xl">Macs Fan Control 更强的地方</h2>
             <div class="mt-8 space-y-7">{competitorWins.map((item) => <div class="border-t border-border pt-5"><h3 class="text-base font-semibold">{item.title}</h3><p class="mt-2 text-sm leading-relaxed text-muted-foreground">{item.body}</p></div>)}</div>
           </div>
           <div>
-            <SectionLabel>FanBar 更强的地方</SectionLabel>
+            <h2 class="font-display text-2xl tracking-[-0.01em] md:text-3xl">FanBar 更强的地方</h2>
             <div class="mt-8 space-y-7">{fanBarWins.map((item) => <div class="border-t border-border pt-5"><h3 class="text-base font-semibold">{item.title}</h3><p class="mt-2 text-sm leading-relaxed text-muted-foreground">{item.body}</p></div>)}</div>
           </div>
         </div>
       </section>
 
       <section class="mx-auto max-w-5xl px-6 py-24 sm:px-8">
-        <SectionLabel>选择指南</SectionLabel>
-        <h2 class="mt-4 font-display text-3xl tracking-[-0.01em] md:text-4xl">按你的使用方式选择</h2>
+        <h2 class="font-display text-3xl tracking-[-0.01em] md:text-4xl">按你的使用方式选择</h2>
         <div class="mt-10 grid gap-5 md:grid-cols-2">
           <div class="rounded-xl border border-border p-7">
             <h3 class="text-lg font-semibold">选择 Macs Fan Control</h3>
@@ -189,8 +183,7 @@ const competitorWins = [
 
       <section id="faq" class="border-y border-border bg-card">
         <div class="mx-auto max-w-5xl px-6 py-24 sm:px-8">
-          <SectionLabel>常见问题</SectionLabel>
-          <h2 class="mt-4 font-display text-3xl tracking-[-0.01em] md:text-4xl">常见对比问题</h2>
+          <h2 class="font-display text-3xl tracking-[-0.01em] md:text-4xl">常见对比问题</h2>
           <div class="mt-10 grid gap-x-10 gap-y-9 md:grid-cols-2">
             {comparisonFaqZh.map((item) => <section class="border-t border-border pt-5"><h3 class="text-base font-semibold">{item.question}</h3><p class="mt-2 text-sm leading-relaxed text-muted-foreground">{item.answer}</p></section>)}
           </div>
@@ -198,8 +191,7 @@ const competitorWins = [
       </section>
 
       <section id="methodology" class="mx-auto max-w-5xl px-6 py-20 sm:px-8">
-        <SectionLabel>核验方法</SectionLabel>
-        <h2 class="mt-4 font-display text-3xl tracking-[-0.01em]">这份对比如何维护</h2>
+        <h2 class="font-display text-3xl tracking-[-0.01em]">这份对比如何维护</h2>
         <div class="mt-6 max-w-3xl space-y-4 text-sm leading-relaxed text-muted-foreground">
           <p>FanBar 信息根据当前源码仓库核对。Macs Fan Control 信息根据 CrystalIDEA 官方产品、下载、支持、传感器、许可与发布历史页面核对。我们不使用 GitHub 星标数等易波动指标。</p>
           <p>这是带日期的阶段性快照，不是永久结论。链接来源发生变化后，应重新核对内容，再更新「最后更新」日期。</p>
@@ -211,14 +203,13 @@ const competitorWins = [
         </div>
       </section>
 
-      <section class="relative overflow-hidden bg-foreground text-white">
+      <section class="relative overflow-hidden bg-surface-inverse text-white">
         <div class="dots-bg absolute inset-0 opacity-40" aria-hidden="true"></div>
         <div class="relative mx-auto max-w-2xl px-6 py-20 text-center sm:px-8">
-          <SectionLabel tone="dark" center>试用 FanBar</SectionLabel>
-          <h2 class="mt-5 font-display text-4xl leading-tight">更喜欢菜单栏原生方案？</h2>
+          <h2 class="font-display text-4xl leading-tight">更喜欢菜单栏原生方案？</h2>
           <p class="mx-auto mt-4 max-w-lg text-[15px] leading-relaxed text-white/60">免费下载完整应用，或在安装前查看包含特权 Helper 在内的源码。</p>
           <div class="mt-8 flex flex-wrap justify-center gap-3">
-            <a href={releases} target="_blank" rel="noopener noreferrer" class="inline-flex h-12 items-center rounded-[10px] bg-accent px-6 text-[15px] font-medium text-white hover:bg-[#0043d6]">下载 FanBar</a>
+            <a href={releases} target="_blank" rel="noopener noreferrer" class="inline-flex h-12 items-center rounded-[10px] bg-accent-fill px-6 text-[15px] font-medium text-white hover:bg-accent-fill-hover">下载 FanBar</a>
             <a href={github} target="_blank" rel="noopener noreferrer" class="inline-flex h-12 items-center rounded-[10px] border border-white/30 px-6 text-[15px] font-medium text-white hover:border-white">查看源码</a>
           </div>
         </div>

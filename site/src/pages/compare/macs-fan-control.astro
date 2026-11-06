@@ -2,7 +2,6 @@
 import { ArrowRight, Check, ExternalLink, Scale } from "lucide-astro";
 import Footer from "@/components/Footer.astro";
 import Nav from "@/components/Nav.astro";
-import SectionLabel from "@/components/SectionLabel.astro";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { getDictionary } from "@/lib/i18n";
 import { github, releases } from "@/lib/links";
@@ -93,7 +92,7 @@ const competitorWins = [
 >
   <Nav locale={locale} dict={dict} />
 
-  <main>
+  <main id="main">
     <article>
       <header class="mx-auto max-w-5xl px-6 pt-14 pb-16 sm:px-8 md:pt-20 md:pb-20">
         <nav aria-label="Breadcrumb" class="text-sm text-muted-foreground">
@@ -107,8 +106,7 @@ const competitorWins = [
         </nav>
 
         <div class="mt-10 max-w-4xl">
-          <SectionLabel>Evidence-backed comparison</SectionLabel>
-          <h1 class="mt-6 font-display text-[2.65rem] leading-[1.08] tracking-[-0.02em] sm:text-5xl md:text-[3.5rem]">
+          <h1 class="font-display text-[2.65rem] leading-[1.08] tracking-[-0.02em] sm:text-5xl md:text-[3.5rem]">
             FanBar vs Macs Fan Control:{" "}
             <span class="gradient-text">which should you choose?</span>
           </h1>
@@ -120,7 +118,6 @@ const competitorWins = [
 
           <div class="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-xs uppercase tracking-[0.08em] text-muted-foreground">
             <span>Updated <time datetime={comparisonUpdated}>October 11, 2026</time></span>
-            <span aria-hidden="true">·</span>
             <a href="#methodology" class="underline decoration-border underline-offset-4 hover:text-foreground">How we verified this</a>
           </div>
         </div>
@@ -133,8 +130,7 @@ const competitorWins = [
 
       <section class="border-y border-border bg-card">
         <div class="mx-auto max-w-5xl px-6 py-16 sm:px-8">
-          <SectionLabel>TL;DR</SectionLabel>
-          <h2 class="mt-4 font-display text-3xl tracking-[-0.01em]">The short answer</h2>
+          <h2 class="font-display text-3xl tracking-[-0.01em]">The short answer</h2>
 
           <div class="mt-9 grid gap-5 md:grid-cols-2">
             <div class="rounded-xl border border-border bg-background p-7">
@@ -170,8 +166,7 @@ const competitorWins = [
       </section>
 
       <section id="comparison" class="mx-auto max-w-5xl px-6 py-24 sm:px-8">
-        <SectionLabel>Quick comparison</SectionLabel>
-        <h2 class="mt-4 font-display text-3xl tracking-[-0.01em] md:text-4xl">Feature by feature</h2>
+        <h2 class="font-display text-3xl tracking-[-0.01em] md:text-4xl">Feature by feature</h2>
         <p class="mt-4 max-w-2xl text-[15px] leading-relaxed text-muted-foreground">
           Each competitor claim links to an official CrystalIDEA source. Scroll horizontally on a small screen.
         </p>
@@ -212,7 +207,7 @@ const competitorWins = [
       <section class="border-y border-border bg-card">
         <div class="mx-auto grid max-w-5xl gap-14 px-6 py-24 sm:px-8 md:grid-cols-2">
           <div>
-            <SectionLabel>Where Macs Fan Control wins</SectionLabel>
+            <h2 class="font-display text-2xl tracking-[-0.01em] md:text-3xl">Where Macs Fan Control wins</h2>
             <div class="mt-8 space-y-7">
               {competitorWins.map((item) => (
                 <div class="border-t border-border pt-5">
@@ -224,7 +219,7 @@ const competitorWins = [
           </div>
 
           <div>
-            <SectionLabel>Where FanBar wins</SectionLabel>
+            <h2 class="font-display text-2xl tracking-[-0.01em] md:text-3xl">Where FanBar wins</h2>
             <div class="mt-8 space-y-7">
               {fanBarWins.map((item) => (
                 <div class="border-t border-border pt-5">
@@ -238,8 +233,7 @@ const competitorWins = [
       </section>
 
       <section class="mx-auto max-w-5xl px-6 py-24 sm:px-8">
-        <SectionLabel>Decision guide</SectionLabel>
-        <h2 class="mt-4 font-display text-3xl tracking-[-0.01em] md:text-4xl">Pick the one that fits your workflow</h2>
+        <h2 class="font-display text-3xl tracking-[-0.01em] md:text-4xl">Pick the one that fits your workflow</h2>
 
         <div class="mt-10 grid gap-5 md:grid-cols-2">
           <div class="rounded-xl border border-border p-7">
@@ -282,8 +276,7 @@ const competitorWins = [
 
       <section id="faq" class="border-y border-border bg-card">
         <div class="mx-auto max-w-5xl px-6 py-24 sm:px-8">
-          <SectionLabel>FAQ</SectionLabel>
-          <h2 class="mt-4 font-display text-3xl tracking-[-0.01em] md:text-4xl">Common comparison questions</h2>
+          <h2 class="font-display text-3xl tracking-[-0.01em] md:text-4xl">Common comparison questions</h2>
 
           <div class="mt-10 grid gap-x-10 gap-y-9 md:grid-cols-2">
             {comparisonFaq.map((item) => (
@@ -297,8 +290,7 @@ const competitorWins = [
       </section>
 
       <section id="methodology" class="mx-auto max-w-5xl px-6 py-20 sm:px-8">
-        <SectionLabel>Methodology</SectionLabel>
-        <h2 class="mt-4 font-display text-3xl tracking-[-0.01em]">How this comparison is maintained</h2>
+        <h2 class="font-display text-3xl tracking-[-0.01em]">How this comparison is maintained</h2>
         <div class="mt-6 max-w-3xl space-y-4 text-sm leading-relaxed text-muted-foreground">
           <p>
             FanBar claims are checked against the current source repository. Macs Fan Control claims are checked against CrystalIDEA’s official product, download, support, sensor, licensing, and release-history pages. We avoid volatile metrics such as GitHub star counts.
@@ -315,16 +307,15 @@ const competitorWins = [
         </div>
       </section>
 
-      <section class="relative overflow-hidden bg-foreground text-white">
+      <section class="relative overflow-hidden bg-surface-inverse text-white">
         <div class="dots-bg absolute inset-0 opacity-40" aria-hidden="true"></div>
         <div class="relative mx-auto max-w-2xl px-6 py-20 text-center sm:px-8">
-          <SectionLabel tone="dark" center>Try FanBar</SectionLabel>
-          <h2 class="mt-5 font-display text-4xl leading-tight">Prefer the menu-bar-native option?</h2>
+          <h2 class="font-display text-4xl leading-tight">Prefer the menu-bar-native option?</h2>
           <p class="mx-auto mt-4 max-w-lg text-[15px] leading-relaxed text-white/60">
             Download the complete app for free, or inspect the source—including its privileged helper—before installing.
           </p>
           <div class="mt-8 flex flex-wrap justify-center gap-3">
-            <a href={releases} target="_blank" rel="noopener noreferrer" class="inline-flex h-12 items-center rounded-[10px] bg-accent px-6 text-[15px] font-medium text-white hover:bg-[#0043d6]">Download FanBar</a>
+            <a href={releases} target="_blank" rel="noopener noreferrer" class="inline-flex h-12 items-center rounded-[10px] bg-accent-fill px-6 text-[15px] font-medium text-white hover:bg-accent-fill-hover">Download FanBar</a>
             <a href={github} target="_blank" rel="noopener noreferrer" class="inline-flex h-12 items-center rounded-[10px] border border-white/30 px-6 text-[15px] font-medium text-white hover:border-white">Read the source</a>
           </div>
         </div>

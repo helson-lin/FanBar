@@ -31,31 +31,99 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-accent-fill: var(--accent-fill);
+  --color-accent-fill-hover: var(--accent-fill-hover);
   --color-border: var(--border);
   --color-card: var(--card);
+  --color-surface-inverse: var(--surface-inverse);
   --font-sans: var(--font-inter);
   --font-mono: var(--font-jetbrains-mono);
   --font-display: var(--font-calistoga);
 }
 
 :root {
+  color-scheme: light dark;
   --background: #fafafa;
   --foreground: #0f172a;
   --muted: #f1f5f9;
-  --muted-foreground: #64748b;
+  /* A touch darker than slate-500 so secondary text clears 4.5:1 on every light surface, tinted bands included. */
+  --muted-foreground: #5b6b82;
+  /* `accent` is for text, icons, links and focus rings; `accent-fill` is the
+     background behind white button labels. They match in light mode and split
+     in dark mode, where text needs a lighter blue than a button can carry. */
   --accent: #0052ff;
   --accent-secondary: #4d7cff;
   --accent-foreground: #ffffff;
+  --accent-fill: #0052ff;
+  --accent-fill-hover: #0043d6;
   --border: #e2e8f0;
   --card: #ffffff;
+  /* Sections and code blocks that stay dark in both themes. */
+  --surface-inverse: #0f172a;
+  --code-bg: #0f172a;
+  --code-fg: #f8fafc;
+  --hairline: rgb(15 23 42 / 0.06);
+  --shot-shadow: rgb(15 23 42 / 0.08);
+  --window-shadow: rgb(15 23 42 / 0.22);
   --font-inter: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-calistoga: "Calistoga", Georgia, serif;
   --font-jetbrains-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  /* The desktop wallpaper from FanBar's own menu-bar preview; the page's one recurring backdrop. */
+  --wallpaper: linear-gradient(100deg, #94acd9 0%, #a9addb 48%, #c4abd7 100%);
+  --wallpaper-soft: linear-gradient(100deg, #e7edf8 0%, #eceaf7 50%, #f1e9f6 100%);
+  --wallpaper-highlight: rgb(255 255 255 / 0.35);
+  /* macOS menu bar over that wallpaper. */
+  --menubar-bg: rgb(255 255 255 / 0.42);
+  --menubar-fg: rgb(0 0 0 / 0.86);
+  --menubar-edge: rgb(0 0 0 / 0.08);
+  --menubar-selected: rgb(0 0 0 / 0.11);
+  /* Download panel, coloured from the app icon: aluminium greys and its steel-blue blade. */
+  --cta-panel:
+    radial-gradient(34% 42% at 50% 24%, rgb(119 153 183 / 0.3), transparent 72%),
+    linear-gradient(180deg, #f2f4f7 0%, #e4e8ee 100%);
+  --cta-icon-shadow: drop-shadow(0 18px 28px rgb(34 38 46 / 0.3)) drop-shadow(0 2px 4px rgb(34 38 46 / 0.2));
+}
+
+/* Dark mode follows the system, like FanBar itself. Near-black and neutral to
+   match the app's dark popover (#171718), not blue-grey. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0b0b0c;
+    --foreground: #ececee;
+    --muted: #18181b;
+    --muted-foreground: #a1a1aa;
+    --accent: #6e9bff;
+    --accent-secondary: #9db8ff;
+    --accent-fill: #0052ff;
+    --accent-fill-hover: #1f63ff;
+    --border: #27272a;
+    --card: #141416;
+    --surface-inverse: #141416;
+    --code-bg: #18181b;
+    --code-fg: #ececee;
+    --hairline: rgb(255 255 255 / 0.07);
+    --shot-shadow: rgb(0 0 0 / 0.45);
+    --window-shadow: rgb(0 0 0 / 0.55);
+    /* The same wallpaper at night. */
+    --wallpaper: linear-gradient(100deg, #1f2b4a 0%, #2a2a4d 48%, #382947 100%);
+    --wallpaper-soft: linear-gradient(100deg, #12141b 0%, #15141f 50%, #18131d 100%);
+    --wallpaper-highlight: rgb(255 255 255 / 0.06);
+    --menubar-bg: rgb(30 30 32 / 0.55);
+    --menubar-fg: rgb(255 255 255 / 0.9);
+    --menubar-edge: rgb(0 0 0 / 0.5);
+    --menubar-selected: rgb(255 255 255 / 0.2);
+    --cta-panel:
+      radial-gradient(34% 42% at 50% 24%, rgb(119 153 183 / 0.22), transparent 72%),
+      linear-gradient(180deg, #17181b 0%, #0f1012 100%);
+    --cta-icon-shadow: drop-shadow(0 18px 28px rgb(0 0 0 / 0.55)) drop-shadow(0 2px 4px rgb(0 0 0 / 0.4));
+  }
 }
 
 html {
   scroll-behavior: smooth;
+  /* Keeps anchors and keyboard focus clear of the sticky header (WCAG 2.4.11). */
+  scroll-padding-top: 5.5rem;
 }
 
 /* The self-hosted fonts are Latin subsets, and Calistoga has no Cyrillic at
@@ -73,8 +141,22 @@ body {
   color: var(--foreground);
 }
 
-section[id] {
-  scroll-margin-top: 5rem;
+/* Skip link: hidden until focused, then the first thing on the page. */
+.skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 100;
+  transform: translateY(-200%);
+  border-radius: 10px;
+  background: var(--accent-fill);
+  padding: 0.75rem 1.1rem;
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.skip-link:focus-visible {
+  transform: none;
 }
 
 :focus-visible {
@@ -92,22 +174,6 @@ section[id] {
 .dots-bg {
   background-image: radial-gradient(circle, rgb(255 255 255 / 0.35) 1px, transparent 1px);
   background-size: 32px 32px;
-}
-
-@keyframes pulse-dot {
-  0%,
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.7;
-    transform: scale(1.3);
-  }
-}
-
-.pulse-dot {
-  animation: pulse-dot 2s infinite;
 }
 
 .js .reveal {
@@ -148,10 +214,6 @@ section[id] {
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
-  }
-
-  .pulse-dot {
-    animation: none;
   }
 
   .js .reveal,
@@ -208,9 +270,9 @@ section[id] {
 .article-body pre {
   overflow-x: auto;
   border-radius: 12px;
-  background: var(--foreground);
+  background: var(--code-bg);
   padding: 1.1rem 1.25rem;
-  color: #fff;
+  color: var(--code-fg);
   font-size: 0.875rem;
   line-height: 1.65;
 }

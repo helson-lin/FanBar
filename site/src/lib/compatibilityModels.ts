@@ -120,7 +120,7 @@ const verifiedChips: Record<string, string> = {
 function displayName(identifier: string): string {
   const name = modelNames[identifier];
   const chip = verifiedChips[identifier];
-  return chip && !name.includes("·") ? `${name} · ${chip}` : name;
+  return chip && !name.includes("·") ? `${name} / ${chip}` : name.replaceAll(" · ", " / ");
 }
 const groups = snapshot.groups as ReportGroup[];
 
@@ -170,7 +170,7 @@ function summaryFor(level: EvidenceLevel, name: string, modelGroups: ReportGroup
     case "Retest needed":
       return `An older FanBar version was reported on the ${name}, but the current release still needs a standardized retest on this model.`;
     case "Partial evidence":
-      return `FanBar has been reported running on the ${name}, but fan control has not yet been confirmed hands-on with the current release.`;
+      return `FanBar has been reported running on the ${name}, but no checkable, feature-by-feature fan-control result has been published for it yet.`;
   }
 }
 

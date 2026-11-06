@@ -14,7 +14,6 @@ const { locale, dict } = Astro.props;
 const notesHref = releasesPath(locale === "zh" ? "zh" : "en");
 const links = [
   { href: "#highlights", label: dict.nav.highlights },
-  { href: "#screenshots", label: dict.nav.screenshots },
   { href: "#how", label: dict.nav.howItWorks },
   { href: "#faq", label: dict.nav.faq },
   { href: comparisonPath(locale), label: dict.nav.compare },
@@ -60,7 +59,7 @@ const homeHref = homePath(locale);
         locale={locale}
         location="nav"
         compact
-        class="inline-flex h-11 items-center rounded-[10px] bg-accent px-[18px] text-sm font-medium text-accent-foreground transition-[color,background-color,border-color,scale] duration-150 ease-out hover:bg-[#0043d6] active:scale-[0.98]"
+        class="inline-flex h-11 items-center rounded-[10px] bg-accent-fill px-[18px] text-sm font-medium text-accent-foreground transition-[color,background-color,border-color,scale] duration-150 ease-out hover:bg-accent-fill-hover active:scale-[0.98]"
       >
         {dict.nav.download}
       </DownloadPicker>

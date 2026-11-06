@@ -2,7 +2,6 @@
 import { ArrowRight, ExternalLink } from "lucide-astro";
 import Footer from "@/components/Footer.astro";
 import Nav from "@/components/Nav.astro";
-import SectionLabel from "@/components/SectionLabel.astro";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { getDictionary } from "@/lib/i18n";
 import { github, releases } from "@/lib/links";
@@ -49,7 +48,7 @@ const dict = getDictionary(locale);
 >
   <Nav locale={locale} dict={dict} />
 
-  <main>
+  <main id="main">
     <article>
       <header class="mx-auto max-w-5xl px-6 pt-14 pb-16 sm:px-8 md:pt-20">
         <nav aria-label="Breadcrumb" class="text-sm text-muted-foreground">
@@ -61,8 +60,7 @@ const dict = getDictionary(locale);
         </nav>
 
         <div class="mt-10 max-w-4xl">
-          <SectionLabel>Alternatives</SectionLabel>
-          <h1 class="mt-6 font-display text-[2.65rem] leading-[1.08] tracking-[-0.02em] sm:text-5xl md:text-[3.5rem]">
+          <h1 class="font-display text-[2.65rem] leading-[1.08] tracking-[-0.02em] sm:text-5xl md:text-[3.5rem]">
             Macs Fan Control alternatives,{" "}
             <span class="gradient-text">compared honestly.</span>
           </h1>
@@ -83,8 +81,7 @@ const dict = getDictionary(locale);
 
       <section class="border-y border-border bg-card">
         <div class="mx-auto max-w-5xl px-6 py-16 sm:px-8">
-          <SectionLabel>At a glance</SectionLabel>
-          <h2 class="mt-4 font-display text-3xl tracking-[-0.01em]">Side by side</h2>
+          <h2 class="font-display text-3xl tracking-[-0.01em]">Side by side</h2>
           <ul class="mt-8 space-y-4 md:hidden">
             {alternatives.map((app) => (
               <li class:list={["rounded-xl border p-5", app.isFanBar ? "border-accent/30 bg-accent/[0.04]" : "border-border bg-background"]}>
@@ -137,8 +134,7 @@ const dict = getDictionary(locale);
       </section>
 
       <section class="mx-auto max-w-5xl px-6 py-24 sm:px-8">
-        <SectionLabel>Quick pick</SectionLabel>
-        <h2 class="mt-4 font-display text-3xl tracking-[-0.01em] md:text-4xl">Which one fits what you need?</h2>
+        <h2 class="font-display text-3xl tracking-[-0.01em] md:text-4xl">Which one fits what you need?</h2>
         <ul class="mt-10 divide-y divide-border border-y border-border">
           {decisionGuide.map((row) => (
             <li class="flex flex-col gap-1 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
@@ -153,8 +149,7 @@ const dict = getDictionary(locale);
 
       <section class="border-y border-border bg-card">
         <div class="mx-auto max-w-5xl px-6 py-24 sm:px-8">
-          <SectionLabel>The apps</SectionLabel>
-          <h2 class="mt-4 font-display text-3xl tracking-[-0.01em] md:text-4xl">Each alternative in detail</h2>
+          <h2 class="font-display text-3xl tracking-[-0.01em] md:text-4xl">Each alternative in detail</h2>
 
           <div class="mt-12 space-y-6">
             {alternatives.map((app, index) => (
@@ -191,8 +186,7 @@ const dict = getDictionary(locale);
       </section>
 
       <section id="faq" class="mx-auto max-w-5xl px-6 py-24 sm:px-8">
-        <SectionLabel>FAQ</SectionLabel>
-        <h2 class="mt-4 font-display text-3xl tracking-[-0.01em] md:text-4xl">Common questions</h2>
+        <h2 class="font-display text-3xl tracking-[-0.01em] md:text-4xl">Common questions</h2>
         <div class="mt-10 grid gap-x-10 gap-y-9 md:grid-cols-2">
           {alternativesFaq.map((item) => (
             <section class="border-t border-border pt-5">
@@ -203,16 +197,15 @@ const dict = getDictionary(locale);
         </div>
       </section>
 
-      <section class="relative overflow-hidden bg-foreground text-white">
+      <section class="relative overflow-hidden bg-surface-inverse text-white">
         <div class="dots-bg absolute inset-0 opacity-40" aria-hidden="true"></div>
         <div class="relative mx-auto max-w-2xl px-6 py-20 text-center sm:px-8">
-          <SectionLabel tone="dark" center>Try FanBar</SectionLabel>
-          <h2 class="mt-5 font-display text-4xl leading-tight">Free, open source, and in your menu bar.</h2>
+          <h2 class="font-display text-4xl leading-tight">Free, open source, and in your menu bar.</h2>
           <p class="mx-auto mt-4 max-w-lg text-[15px] leading-relaxed text-white/60">
             Every feature is included. Read the source — helper and all — before you install.
           </p>
           <div class="mt-8 flex flex-wrap justify-center gap-3">
-            <a href={releases} target="_blank" rel="noopener noreferrer" class="inline-flex h-12 items-center rounded-[10px] bg-accent px-6 text-[15px] font-medium text-white hover:bg-[#0043d6]">Download FanBar</a>
+            <a href={releases} target="_blank" rel="noopener noreferrer" class="inline-flex h-12 items-center rounded-[10px] bg-accent-fill px-6 text-[15px] font-medium text-white hover:bg-accent-fill-hover">Download FanBar</a>
             <a href={github} target="_blank" rel="noopener noreferrer" class="inline-flex h-12 items-center rounded-[10px] border border-white/30 px-6 text-[15px] font-medium text-white hover:border-white">Read the source</a>
           </div>
         </div>

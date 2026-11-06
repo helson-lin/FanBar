@@ -2,7 +2,6 @@
 import { ArrowRight, CheckCircle2, ExternalLink, MinusCircle, XCircle } from "lucide-astro";
 import Footer from "@/components/Footer.astro";
 import Nav from "@/components/Nav.astro";
-import SectionLabel from "@/components/SectionLabel.astro";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { getDictionary } from "@/lib/i18n";
 import { releases } from "@/lib/links";
@@ -68,7 +67,7 @@ const others = modelPages.filter((other) => other.slug !== page.slug);
 >
   <Nav locale={locale} dict={dict} />
 
-  <main>
+  <main id="main">
     <article>
       <header class="mx-auto max-w-5xl px-6 pt-14 pb-14 sm:px-8 md:pt-20">
         <nav aria-label="Breadcrumb" class="text-sm text-muted-foreground">
@@ -82,8 +81,7 @@ const others = modelPages.filter((other) => other.slug !== page.slug);
         </nav>
 
         <div class="mt-10 max-w-3xl">
-          <SectionLabel>Model report</SectionLabel>
-          <h1 class="mt-6 font-display text-[2.4rem] leading-[1.1] tracking-[-0.02em] sm:text-5xl">
+          <h1 class="font-display text-[2.4rem] leading-[1.1] tracking-[-0.02em] sm:text-5xl">
             Does FanBar work on the <span class="gradient-text">{page.name}</span>?
           </h1>
 
@@ -105,8 +103,7 @@ const others = modelPages.filter((other) => other.slug !== page.slug);
       {page.groups.length > 0 && (
         <section class="border-y border-border bg-card">
           <div class="mx-auto max-w-5xl px-6 py-16 sm:px-8">
-            <SectionLabel>In-app check</SectionLabel>
-            <h2 class="mt-4 font-display text-3xl tracking-[-0.01em]">What each feature did on this Mac</h2>
+            <h2 class="font-display text-3xl tracking-[-0.01em]">What each feature did on this Mac</h2>
             <p class="mt-4 max-w-2xl text-[15px] leading-relaxed text-muted-foreground">
               Results from FanBar's built-in compatibility check, submitted by a user and approved for publication.
               Reports are grouped by the exact macOS, FanBar, and helper versions that were tested.
@@ -118,7 +115,7 @@ const others = modelPages.filter((other) => other.slug !== page.slug);
               return (
                 <div class="mt-10 overflow-hidden rounded-xl border border-border bg-background">
                   <p class="border-b border-border bg-muted/60 px-5 py-3 font-mono text-xs uppercase tracking-[0.08em] text-muted-foreground">
-                    macOS {group.macOSVersion} · FanBar {group.appVersion} · helper {group.helperVersion} · {reports} {reports === 1 ? "report" : "reports"} · {formatDate(group.updatedOn)}
+                    macOS {group.macOSVersion} / FanBar {group.appVersion} / helper {group.helperVersion} / {reports} {reports === 1 ? "report" : "reports"} / {formatDate(group.updatedOn)}
                   </p>
                   <table class="w-full border-collapse text-left text-sm">
                     <caption class="sr-only">FanBar feature results on {page.name}, macOS {group.macOSVersion}</caption>
@@ -160,22 +157,25 @@ const others = modelPages.filter((other) => other.slug !== page.slug);
 
       {page.issues.length > 0 && (
         <section class="mx-auto max-w-5xl px-6 py-16 sm:px-8">
-          <SectionLabel>Linked reports</SectionLabel>
-          <h2 class="mt-4 font-display text-3xl tracking-[-0.01em]">Reports from GitHub issues</h2>
+          <h2 class="font-display text-3xl tracking-[-0.01em]">Community reports</h2>
           <div class="mt-8 grid gap-5 md:grid-cols-2">
             {page.issues.map((issue) => (
               <div class="rounded-xl border border-border bg-card p-6">
                 <p class="font-mono text-xs uppercase tracking-[0.08em] text-muted-foreground">
-                  {issue.status} · {issue.date}
+                  {issue.status} / {issue.date}
                 </p>
                 <p class="mt-3 text-sm font-semibold">
-                  {issue.device} · {issue.chip} · {issue.macOS} · FanBar {issue.version}
+                  {issue.device} / {issue.chip} / {issue.macOS} / FanBar {issue.version}
                 </p>
                 <p class="mt-3 text-sm leading-relaxed text-muted-foreground">{issue.evidence}</p>
                 <p class="mt-2 text-sm leading-relaxed text-muted-foreground"><span class="font-medium text-foreground">Limits:</span> {issue.limits}</p>
-                <a href={issue.source} target="_blank" rel="noopener noreferrer" class="mt-4 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-accent hover:underline">
-                  Read the issue<ExternalLink class="h-3.5 w-3.5" aria-hidden="true" />
-                </a>
+                {issue.source ? (
+                  <a href={issue.source} target="_blank" rel="noopener noreferrer" class="mt-4 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-accent hover:underline">
+                    Read the issue<ExternalLink class="h-3.5 w-3.5" aria-hidden="true" />
+                  </a>
+                ) : (
+                  <p class="mt-4 text-sm text-muted-foreground">Sent privately — no public link.</p>
+                )}
               </div>
             ))}
           </div>
@@ -185,7 +185,7 @@ const others = modelPages.filter((other) => other.slug !== page.slug);
       <section class="border-t border-border">
         <div class="mx-auto grid max-w-5xl gap-12 px-6 py-16 sm:px-8 md:grid-cols-2">
           <div>
-            <SectionLabel>How to read this</SectionLabel>
+            <h2 class="text-lg font-semibold">How to read this</h2>
             <ul class="mt-6 space-y-4 text-sm leading-relaxed text-muted-foreground">
               <li><span class="font-medium text-foreground">Results are version-specific.</span> A macOS or FanBar update can change behavior, so each result names the versions it covers.</li>
               <li><span class="font-medium text-foreground">"Request accepted" is not the same as "worked".</span> Only a reporter's hands-on confirmation, or a maintainer verification, counts as confirmed control.</li>
@@ -204,7 +204,7 @@ const others = modelPages.filter((other) => other.slug !== page.slug);
               <li>Run the check. It works locally; nothing is uploaded automatically.</li>
               <li>Review the report and choose to send it. Serial numbers and other unique identifiers are never included.</li>
             </ol>
-            <a href={releases} target="_blank" rel="noopener noreferrer" class="mt-6 inline-flex h-11 items-center gap-2 rounded-[10px] bg-accent px-5 text-sm font-medium text-white hover:bg-[#0043d6]">
+            <a href={releases} target="_blank" rel="noopener noreferrer" class="mt-6 inline-flex h-11 items-center gap-2 rounded-[10px] bg-accent-fill px-5 text-sm font-medium text-white hover:bg-accent-fill-hover">
               Download FanBar<ArrowRight class="h-4 w-4" aria-hidden="true" />
             </a>
           </div>
