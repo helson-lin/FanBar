@@ -36,6 +36,7 @@ final class MenuBarIconRotor {
     private let tint = CALayer()
     /// Carries the template icon as a mask and holds the rotation.
     private let glyph = CALayer()
+    private var appearsDisabledObservation: NSKeyValueObservation?
     private var image: NSImage?
     private(set) var turnsPerSecond = 0.0
 
@@ -48,12 +49,12 @@ final class MenuBarIconRotor {
             layer.actions = ["position": NSNull(), "bounds": NSNull(), "contents": NSNull(), "backgroundColor": NSNull()]
         }
         hostView.onUpdateTint = { [weak self] in
-            guard let self, let button = self.button else { return }
-            self.updateTint(for: button)
+            self?.refreshTint()
         }
-        hostView.onUpdateScale = { [weak self] in
+        hostView.onUpdateBackingProperties = { [weak self] in
             guard let self, let button = self.button else { return }
             self.updateScale(for: button)
+            self.updateTint(for: button)
         }
     }
 
@@ -106,12 +107,15 @@ final class MenuBarIconRotor {
 
     /// Removes the layers; the owner puts the still icon back on the button.
     func detach() {
-        guard isAttached else { return }
+        guard isAttached || hostView.superview != nil || button != nil || appearsDisabledObservation != nil else {
+            return
+        }
         withoutAnimation {
             glyph.removeAnimation(forKey: Self.spinKey)
             tint.removeFromSuperlayer()
         }
         hostView.removeFromSuperview()
+        appearsDisabledObservation = nil
         button = nil
         turnsPerSecond = 0
         image = nil
@@ -119,17 +123,29 @@ final class MenuBarIconRotor {
 
     private func attachIfNeeded(to button: NSButton) {
         guard !isAttached || self.button !== button else { return }
+        let buttonChanged = self.button !== button
+        self.button = button
+        if buttonChanged {
+            appearsDisabledObservation = MenuBarButtonTint.observeAppearsDisabled(on: button) { [weak self] in
+                self?.refreshTint()
+            }
+        }
         if hostView.superview !== button {
             hostView.removeFromSuperview()
             button.wantsLayer = true
             button.addSubview(hostView)
         }
-        self.button = button
         hostView.wantsLayer = true
         guard let hostLayer = hostView.layer else { return }
         if tint.superlayer !== hostLayer {
             withoutAnimation { hostLayer.addSublayer(tint) }
         }
+        updateScale(for: button)
+        updateTint(for: button)
+    }
+
+    private func refreshTint() {
+        guard let button else { return }
         updateTint(for: button)
     }
 
@@ -161,7 +177,7 @@ final class MenuBarIconRotor {
 @MainActor
 private final class RotorHostView: NSView {
     var onUpdateTint: (() -> Void)?
-    var onUpdateScale: (() -> Void)?
+    var onUpdateBackingProperties: (() -> Void)?
 
     override var isFlipped: Bool { true }
     override var wantsUpdateLayer: Bool { true }
@@ -181,6 +197,6 @@ private final class RotorHostView: NSView {
 
     override func viewDidChangeBackingProperties() {
         super.viewDidChangeBackingProperties()
-        onUpdateScale?()
+        onUpdateBackingProperties?()
     }
 }
