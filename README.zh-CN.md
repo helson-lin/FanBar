@@ -350,6 +350,10 @@ Homebrew CI 会检查 Cask 格式、下载校验和、安装和卸载。
 
 </div>
 
+## 🧩 同作者其他应用
+
+- **[Framecho](https://getframecho.com/?utm_source=github&utm_medium=referral&utm_campaign=fanbar_readme)** — 原生 macOS 截图、录屏与视频剪辑工具，本地优先，核心功能免费。
+
 ## 🙏 致谢与许可
 
 Copyright © 2024–2026 Jarin He。FanBar 源代码采用 [GNU 通用公共许可证 v3.0（GPL-3.0）](LICENSE) 授权。

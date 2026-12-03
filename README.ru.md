@@ -354,6 +354,10 @@ python3 scripts/update-homebrew-cask.py          # Последний стаби
 
 </div>
 
+## 🧩 Другие приложения автора
+
+- **[Framecho](https://getframecho.com/?utm_source=github&utm_medium=referral&utm_campaign=fanbar_readme)** — Нативное приложение для macOS для скриншотов, записи экрана и монтажа видео. Локальное хранение, базовые функции бесплатны.
+
 ## 🙏 Благодарности и лицензия
 
 Copyright © 2024–2026 Jarin He. Исходный код FanBar распространяется по лицензии [GNU General Public License v3.0](LICENSE).
