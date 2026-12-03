@@ -1,6 +1,6 @@
 ---
 import { ArrowRight, Check } from "lucide-astro";
-import SectionLabel from "./SectionLabel.astro";
+import SectionHeading from "./SectionHeading.astro";
 import type { Dictionary, Locale } from "@/lib/i18n";
 import { safetyPath } from "@/lib/routes";
 
@@ -12,23 +12,23 @@ interface Props {
 const { locale, dict } = Astro.props;
 ---
 
-<section class="mx-auto max-w-5xl px-6 py-24 sm:px-8">
-  <div class="grid gap-14 md:grid-cols-[1.2fr_0.8fr]">
-    <div class="reveal">
-      <SectionLabel>{dict.trust.badge}</SectionLabel>
-      <h2 class="mt-4 font-display text-[1.875rem] leading-[1.25]">{dict.trust.heading}</h2>
-      <p class="mt-4 max-w-md text-[15px] leading-relaxed text-muted-foreground">{dict.trust.body}</p>
+<!-- A tinted band breaks the white rhythm here: this is the section people read before trusting a root helper. -->
+<section class="mt-24 border-y border-border bg-muted/60 md:mt-32">
+  <div class="mx-auto grid max-w-6xl gap-12 px-6 py-20 sm:px-8 md:grid-cols-[1fr_1fr] md:gap-16 md:py-24">
+    <SectionHeading heading={dict.trust.heading} body={dict.trust.body}>
       <a href={safetyPath(locale)} class="group mt-6 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-accent">
         <span class="underline decoration-accent/30 underline-offset-4 group-hover:decoration-accent">{dict.trust.cta}</span>
-        <ArrowRight class="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+        <ArrowRight class="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
       </a>
-    </div>
+    </SectionHeading>
 
-    <ul class="reveal reveal-stagger flex flex-col justify-center gap-5">
+    <ul class="reveal reveal-stagger self-center divide-y divide-border rounded-2xl border border-border bg-card">
       {dict.trust.points.map((point) => (
-        <li class="flex items-start gap-3">
-          <Check class="mt-0.5 h-[18px] w-[18px] shrink-0 text-accent" stroke-width={2} aria-hidden="true" />
-          <span class="text-sm leading-relaxed">{point}</span>
+        <li class="flex items-start gap-4 px-6 py-5">
+          <span class="mt-px flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent/10 text-accent">
+            <Check class="h-3.5 w-3.5" stroke-width={2.5} aria-hidden="true" />
+          </span>
+          <span class="text-[15px] leading-relaxed">{point}</span>
         </li>
       ))}
     </ul>

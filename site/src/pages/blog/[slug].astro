@@ -3,7 +3,6 @@ import { getCollection, render } from "astro:content";
 import { ArrowRight } from "lucide-astro";
 import Footer from "@/components/Footer.astro";
 import Nav from "@/components/Nav.astro";
-import SectionLabel from "@/components/SectionLabel.astro";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { formatPostDate, inlineCodeHtml, postStructuredData, postUrl } from "@/lib/blog";
 import { getDictionary } from "@/lib/i18n";
@@ -41,7 +40,7 @@ const related = (await getCollection("blog"))
 >
   <Nav locale={locale} dict={dict} />
 
-  <main>
+  <main id="main">
     <article class="mx-auto max-w-[44rem] px-6 pt-14 pb-24 sm:px-8 md:pt-20">
       <nav aria-label="Breadcrumb" class="text-sm text-muted-foreground">
         <ol class="flex flex-wrap items-center gap-2">
@@ -54,7 +53,7 @@ const related = (await getCollection("blog"))
       <header class="mt-10">
         <h1 class="font-display text-[2.4rem] leading-[1.12] tracking-[-0.02em] sm:text-5xl">{post.data.title}</h1>
         <p class="mt-5 font-mono text-xs uppercase tracking-[0.08em] text-muted-foreground">
-          FanBar team · <time datetime={post.data.updatedOn}>{formatPostDate(post.data.updatedOn)}</time>
+          FanBar team / <time datetime={post.data.updatedOn}>{formatPostDate(post.data.updatedOn)}</time>
         </p>
       </header>
 
@@ -72,7 +71,7 @@ const related = (await getCollection("blog"))
         <p class="mt-2 text-[15px] leading-relaxed text-muted-foreground">
           FanBar is a free, open-source menu-bar app for CPU, GPU, SSD, and battery temperatures, with optional fan control inside each fan's hardware limits.
         </p>
-        <a href={releases} target="_blank" rel="noopener noreferrer" class="mt-5 inline-flex h-11 items-center gap-2 rounded-[10px] bg-accent px-5 text-sm font-medium text-white hover:bg-[#0043d6]">
+        <a href={releases} target="_blank" rel="noopener noreferrer" class="mt-5 inline-flex h-11 items-center gap-2 rounded-[10px] bg-accent-fill px-5 text-sm font-medium text-white hover:bg-accent-fill-hover">
           Download FanBar<ArrowRight class="h-4 w-4" aria-hidden="true" />
         </a>
       </div>
@@ -81,7 +80,7 @@ const related = (await getCollection("blog"))
     {related.length > 0 && (
       <section class="border-t border-border bg-card">
         <div class="mx-auto max-w-[44rem] px-6 py-14 sm:px-8">
-          <SectionLabel>Keep reading</SectionLabel>
+          <h2 class="text-lg font-semibold">Keep reading</h2>
           <ul class="mt-6 divide-y divide-border">
             {related.map((other) => (
               <li>

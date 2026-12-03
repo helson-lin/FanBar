@@ -1,0 +1,170 @@
+---
+import { ArrowUpRight, CheckCircle2, X } from "lucide-astro";
+import { framechoIcon, framechoUrl } from "@/lib/links";
+import type { Dictionary, Locale } from "@/lib/i18n";
+
+interface Props {
+  locale: Locale;
+  dict: Dictionary;
+}
+
+const { locale, dict } = Astro.props;
+const href = framechoUrl(locale, "download-toast");
+---
+
+<aside
+  data-download-toast
+  data-track-locale={locale}
+  role="status"
+  aria-live="polite"
+  hidden
+  class="download-toast fixed right-4 bottom-4 left-4 z-50 mx-auto max-w-[23.5rem] rounded-2xl border border-border bg-card/95 p-4 text-foreground shadow-xl backdrop-blur-md sm:left-auto sm:mx-0"
+>
+  <div class="flex items-center justify-between gap-3">
+    <div class="flex min-w-0 items-center gap-2">
+      <CheckCircle2 size={16} class="shrink-0 text-accent" aria-hidden="true" />
+      <p class="truncate text-[13px] font-semibold text-foreground">{dict.promo.toastLead}</p>
+    </div>
+    <button
+      type="button"
+      data-toast-dismiss
+      aria-label={dict.promo.dismiss}
+      class="-mt-1.5 -mr-1.5 inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+    >
+      <X size={15} aria-hidden="true" />
+    </button>
+  </div>
+
+  <div class="mt-3 flex items-start gap-3 border-t border-border pt-3">
+    <img
+      src={framechoIcon}
+      alt=""
+      width="38"
+      height="38"
+      loading="lazy"
+      decoding="async"
+      class="mt-0.5 h-[38px] w-[38px] shrink-0 rounded-[9px]"
+    />
+    <div class="min-w-0 flex-1">
+      <p class="text-[13px] leading-5 text-muted-foreground">{dict.promo.toastBody}</p>
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        data-track-event="visit-framecho"
+        data-track-location="download-toast"
+        data-track-locale={locale}
+        class="mt-2 inline-flex min-h-9 items-center gap-1 text-[13px] font-medium text-accent transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+      >
+        {dict.promo.toastCta}
+        <ArrowUpRight size={14} aria-hidden="true" />
+      </a>
+    </div>
+  </div>
+</aside>
+
+<style>
+  .download-toast {
+    opacity: 0;
+    transform: translateY(10px);
+    transition:
+      opacity 180ms var(--ease-out),
+      transform 180ms var(--ease-out);
+  }
+
+  .download-toast[data-visible="true"] {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .download-toast {
+      transform: none;
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  const toast = document.querySelector<HTMLElement>("[data-download-toast]");
+  if (toast) {
+    const dismissButton = toast.querySelector<HTMLButtonElement>("[data-toast-dismiss]");
+    const locale = toast.getAttribute("data-track-locale") ?? "";
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let showTimer: number | undefined;
+    let autoHideTimer: number | undefined;
+    let hideFinalizeTimer: number | undefined;
+    let trackedImpression = false;
+
+    const clearTimers = () => {
+      window.clearTimeout(showTimer);
+      window.clearTimeout(autoHideTimer);
+      window.clearTimeout(hideFinalizeTimer);
+    };
+
+    const scheduleAutoHide = () => {
+      window.clearTimeout(autoHideTimer);
+      autoHideTimer = window.setTimeout(hideToast, 18000);
+    };
+
+    const hideToast = () => {
+      clearTimers();
+      toast.removeAttribute("data-visible");
+      if (reducedMotion) {
+        toast.hidden = true;
+        return;
+      }
+      hideFinalizeTimer = window.setTimeout(() => {
+        if (toast.getAttribute("data-visible") !== "true") toast.hidden = true;
+      }, 200);
+    };
+
+    const showToast = () => {
+      clearTimers();
+      toast.hidden = false;
+      requestAnimationFrame(() => {
+        toast.setAttribute("data-visible", "true");
+      });
+      scheduleAutoHide();
+
+      if (!trackedImpression) {
+        trackedImpression = true;
+        const properties: Record<string, string> = {
+          location: "download-toast",
+          path: location.pathname,
+        };
+        if (locale) properties.locale = locale;
+        window.dispatchEvent(
+          new CustomEvent("fanbar:track", {
+            detail: { name: "view-framecho", properties },
+          }),
+        );
+      }
+    };
+
+    document.addEventListener("click", (event) => {
+      if (event.defaultPrevented || !(event.target instanceof Element)) return;
+      const downloadLink = event.target.closest<HTMLAnchorElement>('a[data-track-event="download-dmg"]');
+      if (!downloadLink) return;
+      window.clearTimeout(showTimer);
+      showTimer = window.setTimeout(showToast, 350);
+    });
+
+    dismissButton?.addEventListener("click", hideToast);
+
+    toast.addEventListener("mouseenter", () => window.clearTimeout(autoHideTimer));
+    toast.addEventListener("mouseleave", () => {
+      if (toast.getAttribute("data-visible") === "true") scheduleAutoHide();
+    });
+    toast.addEventListener("focusin", () => window.clearTimeout(autoHideTimer));
+    toast.addEventListener("focusout", () => {
+      if (toast.getAttribute("data-visible") === "true" && !toast.contains(document.activeElement)) {
+        scheduleAutoHide();
+      }
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !toast.hidden) hideToast();
+    });
+  }
+</script>

@@ -1,6 +1,6 @@
 # FanBar Mac 兼容性与测试证据
 
-最后更新：2026 年 10 月 11 日  
+最后更新：2026 年 10 月 24 日  
 规范页面：https://getfanbar.com/zh/compatibility
 
 FanBar 支持 macOS 11 及以上、能通过 AppleSMC 提供可读风扇数据的 Apple Silicon 与 Intel Mac。不同机型的传感器与风扇行为可能不同。本页明确区分公开观察记录与维护者完整实测。
@@ -8,7 +8,7 @@ FanBar 支持 macOS 11 及以上、能通过 AppleSMC 提供可读风扇数据�
 ## 证据标签
 
 - **维护者完整实测：** 使用准确 Mac 机型、macOS 版本、FanBar 构建、结果和日期完成全部测试清单。
-- **社区报告：** 公开 GitHub Issue 记录了部分行为，但没有完成全部清单。
+- **社区报告：** GitHub Issue 或发给维护者的私下反馈记录了部分行为，但没有完成全部清单。
 - **需要复测：** 旧版本报告或已知问题需要在当前版本重新验证。
 - **未列出：** 尚无足够详细的公开证据，不代表不支持。
 
@@ -20,6 +20,8 @@ FanBar 支持 macOS 11 及以上、能通过 AppleSMC 提供可读风扇数据�
 
 | Mac | 系统 | 来源证明了什么 | 证据边界 | 日期与来源 |
 | --- | --- | --- | --- | --- |
+| 16 英寸 MacBook Pro，M3 Pro（Mac15,7） | macOS 15.8（24H3）；FanBar 0.7.0 | 报告者反馈所有功能工作正常。 | 社区报告；私下反馈，没有公开链接，也没有逐项记录结果。 | 2026-10-24 · 私下反馈 |
+| 16 英寸 MacBook Pro，M3 Pro（Mac15,7） | macOS 26.7.1（25G241）；FanBar 0.7.0 | 读取正常，但合盖睡眠唤醒后所有 SMC 写入都被拒绝（恢复自动、固定转速、曲线控制均失败）。 | 需要复测；重启 FanBar 和 Helper 无效，只有重启电脑才能恢复，Issue 仍未关闭。 | 2026-10-23 · [Issue #114](https://github.com/helson-lin/FanBar/issues/114) |
 | Mac mini，M6 | macOS 27；FanBar 版本未记录 | 报告者观察到从「自动」切换到「性能」「极速」和「固定转速」后，风扇转速会上升。 | 社区报告；没有完成逐项传感器测试。 | 2026-10-02 · [Issue #43](https://github.com/helson-lin/FanBar/issues/43) |
 | 16 英寸 MacBook Pro，M2 Max | macOS 27；FanBar 0.5.0 | 应用可以启动并持续运行，足以观察 CPU 与内存占用。 | 社区报告；没有记录固定转速或曲线测试，性能问题仍开放。 | 2026-10-09 · [Issue #63](https://github.com/helson-lin/FanBar/issues/63) |
 | Apple Silicon Mac，Mac15,8 | macOS 26.5；FanBar 0.4.3 | 报告涉及特权 Helper 与手动控制恢复路径。 | 需要复测；旧版本曾报告关机恢复崩溃。 | 2026-08-20 · [Issue #6](https://github.com/helson-lin/FanBar/issues/6) |

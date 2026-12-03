@@ -17,11 +17,12 @@ FanBar 是一款免费开源的原生 macOS 菜单栏应用，用于查看 Mac �
 - 读取 CPU 和 GPU 温度；当 Mac 提供对应传感器时，也会读取 SSD 与电池温度。
 - 读取每个风扇的当前 RPM 以及硬件报告的最低和最高转速。
 - 在菜单栏显示应用图标、CPU 温度、平均风扇 RPM，或它们的组合；六款图标会随风扇转动。
-- 每个风扇以 0 到最大值的转速条显示转速与转速区间，另有 CPU、GPU、内存与磁盘负载网格，以及 10 分钟到 1 小时的温度曲线。
+- 每个风扇以 0 到最大值的转速条显示转速与转速区间，另有 CPU、GPU、内存与磁盘负载网格，以及近十分钟的温度趋势图。
 - 提供自动、固定目标转速、静音、均衡、性能和极速模式。
 - 每个预设都有可编辑的温度到转速曲线，可使用 CPU、GPU 或 SSD 温度作为来源。
 - 可在 CPU 或 GPU 达到设定阈值（60–105°C，默认 90°C）时发送通知，并可选提示音；同一次持续高温只提醒一次，降温后重新启用；过热时面板可一键切换到最大散热。
 - 可每 2–60 秒把温度、风扇转速和控制模式记录到 CSV 文件。
+- 自带 `fanbar` 命令行工具（FanBar 0.7.0 起），可在终端或脚本中查看状态和温度、切换预设、保持固定转速或交还自动控制，支持 JSON 输出；设置中还能一键配置 Raycast 脚本命令。说明：https://github.com/helson-lin/FanBar/blob/main/docs/cli.md
 - macOS 14 及以上可使用桌面组件。组件刷新由 WidgetKit 调度，不适合秒级遥测。
 
 ## 兼容性
@@ -56,6 +57,8 @@ brew tap helson-lin/fanbar https://github.com/helson-lin/FanBar.git
 brew install --cask helson-lin/fanbar/fanbar
 ```
 
+已通过 DMG 安装？请先退出 FanBar，并将现有的 /Applications/FanBar.app 移到废纸篓，再通过 Homebrew 安装。
+
 ## 常见问题
 
 ### FanBar 是什么？
@@ -77,6 +80,10 @@ FanBar 是原生 macOS 菜单栏工具，用于显示温度和风扇遥测，并
 ### 应该从哪里下载 FanBar？
 
 请使用 https://github.com/helson-lin/FanBar/releases/latest 上最新的已公证 GitHub Release；官方网站也会链接到同一下载来源。
+
+### 可以在终端、脚本或 Raycast 中控制 FanBar 吗？
+
+可以，FanBar 0.7.0 起支持。在 设置 → 通用 → 命令行与自动化 中安装 `fanbar`，然后运行 `fanbar status`、`fanbar preset set performance`、`fanbar mode fixed 3000` 或 `fanbar mode auto` 等命令。加 `--json` 输出机器可读结果，加 `--hold` 让模式保持到手动更改。同一区块还能设置 Raycast 脚本命令。切换模式需要已批准风扇控制服务。
 
 ### 手动控制失败或应用退出时会怎样？
 

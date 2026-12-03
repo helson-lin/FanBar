@@ -2,9 +2,9 @@
 import { ArrowRight, Rss } from "lucide-astro";
 import Footer from "@/components/Footer.astro";
 import Nav from "@/components/Nav.astro";
-import SectionLabel from "@/components/SectionLabel.astro";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { getDictionary, type FullLocale } from "@/lib/i18n";
+import { metaLineClass } from "@/lib/metaLine";
 import {
   formatReleaseDate,
   getReleases,
@@ -54,9 +54,8 @@ const url = `${siteUrl}${releasesPath(locale)}`;
 >
   <Nav locale={locale} dict={dict} />
 
-  <main class="mx-auto max-w-[44rem] px-6 pt-14 pb-24 sm:px-8 md:pt-20">
-    <SectionLabel>{copy.label}</SectionLabel>
-    <h1 class="mt-6 font-display text-[2.6rem] leading-[1.1] tracking-[-0.02em] sm:text-5xl">{copy.indexHeading}</h1>
+  <main id="main" class="mx-auto max-w-[44rem] px-6 pt-14 pb-24 sm:px-8 md:pt-20">
+    <h1 class="font-display text-[2.6rem] leading-[1.1] tracking-[-0.02em] sm:text-5xl">{copy.indexHeading}</h1>
     <p class="mt-5 text-lg leading-relaxed text-muted-foreground">{copy.indexLede}</p>
     <a href={releasesFeedPath} class="mt-4 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground">
       <Rss class="h-4 w-4" aria-hidden="true" />{copy.feed}
@@ -72,9 +71,9 @@ const url = `${siteUrl}${releasesPath(locale)}`;
             ]}
             aria-hidden="true"
           />
-          <p class="font-mono text-xs uppercase tracking-[0.08em] text-muted-foreground">
+          <p class:list={["text-muted-foreground", metaLineClass(locale)]}>
             <time datetime={entry.data.publishedAt}>{formatReleaseDate(entry.data.publishedAt, locale)}</time>
-            {index === 0 && <span class="ml-2 text-accent">· {copy.latest}</span>}
+            {index === 0 && <span class="ml-2 text-accent">{copy.latest}</span>}
           </p>
           <h2 class="mt-1.5 text-xl font-semibold tracking-[-0.01em]">
             <a href={releasePath(locale, entry.data.version)} data-track-event="view-release-notes" data-track-location="release-index" data-track-locale={locale} data-track-version={entry.data.version} class="hover:text-accent">FanBar {entry.data.version}</a>

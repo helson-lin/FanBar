@@ -7,6 +7,8 @@ import { Buffer } from "node:buffer";
 const pathFromHere = (path) => fileURLToPath(new URL(path, import.meta.url));
 const iconSource = pathFromHere("../public/fanbar-icon.png");
 const snapshot = JSON.parse(await readFile(pathFromHere("../src/data/screenshots.json"), "utf8"));
+// Smaller copies for srcset; the site reads the same list (src/lib/links.ts).
+const variantWidths = JSON.parse(await readFile(pathFromHere("../src/data/screenshot-widths.json"), "utf8"));
 const gitBlobHash = (buffer) => createHash("sha1").update(`blob ${buffer.length}\0`).update(buffer).digest("hex");
 
 async function screenshotSource(asset) {
@@ -47,18 +49,28 @@ await Promise.all([
     .png({ compressionLevel: 9, palette: true })
     .toFile(pathFromHere("../public/icon-512.png")),
   ...Object.values(snapshot.images).flatMap((assets) =>
-    Object.entries(assets).map(async ([screen, asset]) => {
-      const source = await screenshotSource(asset);
-      const output = pathFromHere(`../public${asset.src.replace(/\.webp$/, "")}`);
-      // Retain the real window, transparent shadow, and original resolution.
-      await sharp(source).webp({ quality: 88, effort: 6 }).toFile(`${output}.webp`);
-      if (screen === "popover") {
-        await Promise.all([
-          sharp(source).avif({ quality: 65, effort: 6 }).toFile(`${output}.avif`),
-          sharp(source).resize({ width: 456 }).avif({ quality: 65, effort: 6 }).toFile(`${output}-456.avif`),
-          sharp(source).resize({ width: 456 }).webp({ quality: 88, effort: 6 }).toFile(`${output}-456.webp`),
-        ]);
-      }
-    }),
+    Object.entries(assets).flatMap(([screen, asset]) => [
+      writeScreenshot(screen, asset),
+      // Dark-mode captures share the light ones' size and layout.
+      ...(asset.dark ? [writeScreenshot(screen, { ...asset, ...asset.dark })] : []),
+    ]),
   ),
 ]);
+
+async function writeScreenshot(screen, asset) {
+  const source = await screenshotSource(asset);
+  const output = pathFromHere(`../public${asset.src.replace(/\.webp$/, "")}`);
+  // Retain the real window, transparent shadow, and original resolution.
+  await sharp(source).webp({ quality: 88, effort: 6 }).toFile(`${output}.webp`);
+  const widths = variantWidths[screen] ?? [];
+  await Promise.all(
+    widths.map((width) => sharp(source).resize({ width }).webp({ quality: 88, effort: 6 }).toFile(`${output}-${width}.webp`)),
+  );
+  // The popover is the hero's LCP image, so it also gets AVIF.
+  if (screen === "popover") {
+    await Promise.all([
+      sharp(source).avif({ quality: 65, effort: 6 }).toFile(`${output}.avif`),
+      ...widths.map((width) => sharp(source).resize({ width }).avif({ quality: 65, effort: 6 }).toFile(`${output}-${width}.avif`)),
+    ]);
+  }
+}

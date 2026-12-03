@@ -3,13 +3,14 @@ title: "Why Is My MacBook Fan So Loud? Causes and Fixes"
 description: "A loud MacBook fan means your Mac is moving heat. Here's how macOS decides fan speed, how to find the process or condition behind the noise, and when it points to a hardware problem."
 answer: "A loud fan means your Mac is getting rid of heat — usually from a process using a lot of CPU or GPU, a warm room, or blocked vents. Open Activity Monitor, sort by % CPU, and deal with whatever is at the top; that fixes most cases."
 publishedOn: "2026-10-15"
-updatedOn: "2026-10-15"
+updatedOn: "2026-10-28"
 keywords:
   - why is my macbook fan so loud
   - macbook fan loud
   - macbook pro fan noise
   - mac fan running fast
   - how to make mac fan quieter
+  - why does my macbook get so hot and loud
 ---
 
 We build a Mac fan control app, so we spend a lot of time looking at what fans do and why. The short version: **the fan is almost never the problem. It's a messenger.** macOS spins it up because something is producing heat, and the fix is finding that something.
@@ -24,6 +25,18 @@ A few things about this are worth knowing before you troubleshoot:
 - **Intel Macs never stop their fans.** They always spin at a minimum speed, so a soft hum is normal. Loud is not.
 - **MacBook Air models with Apple Silicon have no fan.** If an M-series Air is making noise, it's coming from something else, such as speakers, coil whine, or an external drive.
 - **Fan speed follows temperature, not CPU percentage.** A short burst of work can leave the fans running for a while afterward while the heat dissipates. That lag is by design.
+
+## Why does my MacBook get so hot and loud at the same time?
+
+Heat and noise arrive together because one causes the other: the chip warms up, and macOS raises fan speed to carry that heat out. A Mac that feels hot *and* sounds loud is working as designed. It's under real load, or the air around it isn't cooling it well.
+
+These patterns point in different directions:
+
+- **Hot and loud, then it settles.** A heavy task (an export, a build, a video call, indexing after an update) produced heat, and the fans cleared it. Nothing to fix.
+- **Hot and loud for a long time with little open.** Something keeps producing heat in the background, or the vents can't do their job. Work through the steps below.
+- **Hot but quiet.** On a fanless MacBook Air, that's normal: it slows the chip instead of spinning a fan. On a MacBook Pro, a hot case with fans that barely move is unusual and worth checking with Apple Diagnostics.
+
+If you want numbers instead of guessing by touch, see [how to check your Mac's temperature on Apple Silicon](/blog/how-to-check-mac-temperature-apple-silicon).
 
 ## Step 1: Find what's using the CPU or GPU
 
@@ -89,7 +102,7 @@ Whatever you set, FanBar keeps every target inside the speed range each fan repo
 No. It's the cooling system doing its job. Constant loud noise is worth investigating because it costs battery life and usually signals a runaway process, but the fan itself is protecting the hardware.
 
 **Why is my MacBook fan loud when nothing is open?**
-Background tasks such as Spotlight indexing, Photos analysis, and Time Machine run without a window. Check Activity Monitor; if it's quiet and the fan is still loud, see the hardware section above.
+Background tasks such as Spotlight indexing, Photos analysis, and Time Machine run without a window. Check Activity Monitor; if it's quiet and the fan is still loud, see the hardware section above. If the fan never drops back to a low speed, see [Mac fan running constantly at idle](/blog/mac-fan-running-constantly-at-idle).
 
 **Why did my fan get louder after a macOS update?**
 Updates trigger Spotlight re-indexing and Photos re-analysis. Leave the Mac plugged in and awake for a few hours and the noise usually goes away by itself.

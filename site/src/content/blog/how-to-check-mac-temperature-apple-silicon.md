@@ -3,7 +3,7 @@ title: "How to Check Mac Temperature on Apple Silicon (What Actually Works)"
 description: "macOS doesn't show CPU temperature, and the old powermetrics smc command doesn't exist on Apple Silicon. Here's what the built-in tools can tell you, how to read real CPU, GPU, SSD, and battery temperatures, and what the numbers mean."
 answer: "macOS has no built-in temperature readout, and the often-quoted `sudo powermetrics --samplers smc` doesn't exist on Apple Silicon. Built-in tools only report thermal pressure. To see actual CPU, GPU, SSD, and battery temperatures, use a menu-bar utility that reads the Mac's sensors, such as the free, open-source FanBar."
 publishedOn: "2026-10-15"
-updatedOn: "2026-10-15"
+updatedOn: "2026-10-28"
 keywords:
   - how to check mac temperature apple silicon
   - check cpu temperature mac m1 m2 m3 m4
@@ -66,7 +66,7 @@ Temperatures depend on the chip, the workload, and the room, so treat any single
 Some general guidance:
 
 - **CPU and GPU** rise quickly under load and fall quickly after. High readings during an export, a game, or a compile are expected. Apple Silicon is designed to run hot under sustained work, and macOS slows the chip down before heat becomes harmful.
-- **The trend matters more than the peak.** A chip that's hot while idle points to a background process; check Activity Monitor.
+- **The trend matters more than the peak.** A chip that's hot while idle points to a background process; check Activity Monitor. Our guide to [why a MacBook fan gets so loud](/blog/why-is-my-macbook-fan-so-loud) walks through the usual causes.
 - **Battery** temperature moves slowly and is worth watching while charging. Sustained heat is hard on battery health over time.
 - **SSD** temperature mostly tracks long file transfers and the temperature inside the case.
 

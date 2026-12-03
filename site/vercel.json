@@ -158,7 +158,7 @@
       "headers": [
         {
           "key": "Content-Signal",
-          "value": "ai-train=no, search=yes, ai-input=no"
+          "value": "ai-train=no, search=yes, ai-input=yes"
         }
       ]
     },
@@ -240,6 +240,19 @@
         {
           "key": "Link",
           "value": "</>; rel=\"canonical\", </llms.txt>; rel=\"describedby\""
+        }
+      ]
+    },
+    {
+      "source": "/llms-full.txt",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/plain; charset=utf-8"
+        },
+        {
+          "key": "Link",
+          "value": "</llms.txt>; rel=\"describedby\""
         }
       ]
     },

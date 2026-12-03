@@ -2,7 +2,7 @@ import { defineCollection } from "astro:content";
 import { glob } from "astro/loaders";
 import { z } from "astro/zod";
 import releaseSnapshot from "./data/releases.json";
-import { highlightTitles, splitReleaseNotes } from "./lib/releaseNotes";
+import { highlightTitles, nofollowPaymentLinks, splitReleaseNotes } from "./lib/releaseNotes";
 
 const blog = defineCollection({
   loader: glob({ pattern: "**/*.md", base: "./src/content/blog" }),
@@ -38,11 +38,13 @@ const releases = defineCollection({
             translated: notes.translated,
             highlights: highlightTitles(markdown),
           };
+          const rendered = await renderMarkdown(markdown);
+          rendered.html = nofollowPaymentLinks(rendered.html);
           store.set({
             id: `${locale}/${release.version}`,
             data,
             body: markdown,
-            rendered: await renderMarkdown(markdown),
+            rendered,
             digest: generateDigest({ data, markdown }),
           });
         }

@@ -2,7 +2,6 @@
 import { ArrowUpRight, FileJson2, HeartPulse, ListTree } from "lucide-astro";
 import Footer from "@/components/Footer.astro";
 import Nav from "@/components/Nav.astro";
-import SectionLabel from "@/components/SectionLabel.astro";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import {
   apiCatalogUrl,
@@ -78,7 +77,7 @@ const endpoints = [
 >
   <Nav locale={locale} dict={dict} />
 
-  <main>
+  <main id="main">
     <article>
       <header class="mx-auto max-w-5xl px-6 pt-14 pb-16 sm:px-8 md:pt-20 md:pb-20">
         <nav aria-label="Breadcrumb" class="text-sm text-muted-foreground">
@@ -90,8 +89,7 @@ const endpoints = [
         </nav>
 
         <div class="mt-10 max-w-4xl">
-          <SectionLabel>Agent-ready data</SectionLabel>
-          <h1 class="mt-6 font-display text-[2.65rem] leading-[1.08] tracking-[-0.02em] sm:text-5xl md:text-[3.5rem]">
+          <h1 class="font-display text-[2.65rem] leading-[1.08] tracking-[-0.02em] sm:text-5xl md:text-[3.5rem]">
             FanBar facts, <span class="gradient-text">without scraping the page.</span>
           </h1>
           <p class="mt-6 max-w-3xl text-lg leading-relaxed text-muted-foreground">
@@ -101,7 +99,6 @@ const endpoints = [
 
           <div class="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-xs uppercase tracking-[0.08em] text-muted-foreground">
             <span>Updated <time datetime={apiUpdated}>{updatedLabel}</time></span>
-            <span aria-hidden="true">·</span>
             <a href={apiMarkdownUrl} class="underline decoration-border underline-offset-4 hover:text-foreground">Read as Markdown</a>
           </div>
         </div>
@@ -111,8 +108,7 @@ const endpoints = [
         <div class="mx-auto max-w-5xl px-6 py-16 sm:px-8 md:py-20">
           <div class="grid gap-10 lg:grid-cols-[0.75fr_1.25fr] lg:gap-20">
             <div>
-              <SectionLabel>Endpoints</SectionLabel>
-              <h2 class="mt-4 font-display text-3xl tracking-[-0.01em]">A deliberately small surface</h2>
+              <h2 class="font-display text-3xl tracking-[-0.01em]">A deliberately small surface</h2>
               <p class="mt-4 text-[15px] leading-relaxed text-muted-foreground">
                 Responses are static JSON over HTTPS. They contain no personal data and expose no
                 write operations or device-control capability.
@@ -147,8 +143,7 @@ const endpoints = [
       <section class="mx-auto max-w-5xl px-6 py-16 sm:px-8 md:py-20">
         <div class="grid gap-10 lg:grid-cols-[0.75fr_1.25fr] lg:gap-20">
           <div>
-            <SectionLabel>Discovery</SectionLabel>
-            <h2 class="mt-4 font-display text-3xl tracking-[-0.01em]">Standards-based entry points</h2>
+            <h2 class="font-display text-3xl tracking-[-0.01em]">Standards-based entry points</h2>
             <p class="mt-4 text-[15px] leading-relaxed text-muted-foreground">
               The catalog follows RFC 9727 Linkset JSON. The service description uses OpenAPI 3.1.
             </p>
@@ -171,7 +166,7 @@ const endpoints = [
         </div>
       </section>
 
-      <section class="border-y border-border bg-[#0d172b] text-white">
+      <section class="border-y border-border bg-surface-inverse text-white">
         <div class="mx-auto max-w-5xl px-6 py-16 sm:px-8 md:py-20">
           <p class="font-mono text-xs uppercase tracking-[0.12em] text-white/55">Example</p>
           <h2 class="mt-4 font-display text-3xl">Request the canonical product facts</h2>

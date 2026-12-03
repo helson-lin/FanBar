@@ -61,14 +61,14 @@ ${locales.map((locale) => `  <url>
   </url>
   <url>
     <loc>${siteUrl}/compatibility</loc>
-    <lastmod>2026-10-11</lastmod>
+    <lastmod>2026-10-24</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="${siteUrl}/compatibility" />
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="${siteUrl}/zh/compatibility" />
     <xhtml:link rel="alternate" hreflang="x-default" href="${siteUrl}/compatibility" />
   </url>
   <url>
     <loc>${siteUrl}/zh/compatibility</loc>
-    <lastmod>2026-10-11</lastmod>
+    <lastmod>2026-10-24</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="${siteUrl}/compatibility" />
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="${siteUrl}/zh/compatibility" />
     <xhtml:link rel="alternate" hreflang="x-default" href="${siteUrl}/compatibility" />

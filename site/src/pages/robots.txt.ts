@@ -4,7 +4,7 @@ import { siteUrl } from "@/lib/seo";
 export const prerender = true;
 
 export const GET: APIRoute = () => {
-  const contentSignal = "Content-Signal: ai-train=no, search=yes, ai-input=no";
+  const contentSignal = "Content-Signal: ai-train=no, search=yes, ai-input=yes";
   const body = [
     "User-agent: *",
     "Allow: /",
@@ -30,7 +30,6 @@ export const GET: APIRoute = () => {
     "Allow: /",
     contentSignal,
     "",
-    `Host: ${siteUrl}`,
     `Sitemap: ${siteUrl}/sitemap.xml`,
     "",
   ].join("\n");

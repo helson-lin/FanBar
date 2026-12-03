@@ -28,6 +28,7 @@ function isChinese(line: string): boolean {
 
 function linkReferences(markdown: string, repository: string): string {
   return markdown
+    .replaceAll(" · ", " / ")
     .replace(/(^|[\s(（])#(\d+)\b/g, `$1[#$2](https://github.com/${repository}/issues/$2)`)
     .replace(/(^|[\s(（])@([A-Za-z0-9-]{1,39})\b/g, `$1[@$2](https://github.com/$2)`);
 }
@@ -69,12 +70,17 @@ export function splitReleaseNotes(body: string, repository: string): SplitNotes 
     if (skipping || dropLine.test(line)) continue;
     if (!line.trim()) continue;
 
-    // A Chinese bullet followed by its indented English translation.
-    if (line.startsWith("- ") && /^ {2}\S/.test(lines[index + 1] ?? "")) {
-      zh.push(line);
-      en.push(`- ${lines[index + 1].trim()}`);
-      index++;
-      continue;
+    // A Chinese bullet followed by its indented English translation
+    // (with or without a blank line between them).
+    if (line.startsWith("- ")) {
+      let next = index + 1;
+      while (next < lines.length && !lines[next].trim()) next++;
+      if (/^ {2}\S/.test(lines[next] ?? "")) {
+        zh.push(line);
+        en.push(`- ${lines[next].trim()}`);
+        index = next;
+        continue;
+      }
     }
 
     (isChinese(line) ? zh : en).push(line);
@@ -85,6 +91,26 @@ export function splitReleaseNotes(body: string, repository: string): SplitNotes 
 }
 
 /** Bold item titles ("**Lower memory use** — …"), for summaries and meta descriptions. */
+// Hosts of payment checkouts linked from release notes (the support link).
+const paymentHosts = new Set(["checkout.dodopayments.com"]);
+
+/**
+ * Marks links to payment checkouts rel="nofollow" in rendered release notes,
+ * so crawlers neither follow them nor open a checkout session on each visit.
+ */
+export function nofollowPaymentLinks(html: string): string {
+  return html.replace(/<a\s([^>]*?)href="([^"]+)"([^>]*)>/g, (tag, before: string, href: string, after: string) => {
+    let host: string;
+    try {
+      host = new URL(href.replace(/&amp;/g, "&")).hostname;
+    } catch {
+      return tag;
+    }
+    if (!paymentHosts.has(host) || /\srel=/.test(` ${before}${after}`)) return tag;
+    return `<a ${before}href="${href}" rel="nofollow"${after}>`;
+  });
+}
+
 export function highlightTitles(markdown: string, limit = 4): string[] {
   return [...markdown.matchAll(/^- \*\*(.+?)\*\*/gm)].map((match) => match[1]).slice(0, limit);
 }

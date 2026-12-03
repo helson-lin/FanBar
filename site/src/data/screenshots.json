@@ -8,21 +8,36 @@
         "width": 880,
         "height": 1558,
         "sourcePath": "docs/screenshots/fanbar-menu-dual-fan-light-en.png",
-        "sourceSha": "db6d4df0797312c040765365995c2e784dce85b6"
+        "sourceSha": "db6d4df0797312c040765365995c2e784dce85b6",
+        "dark": {
+          "src": "/screenshots/fanbar-menu-dual-fan-dark-en-main-3e7d3a7.webp",
+          "sourcePath": "docs/screenshots/fanbar-menu-dual-fan-dark-en.png",
+          "sourceSha": "3c163c8a771e754bda18e061e649da96dd4f4d38"
+        }
       },
       "cooling": {
         "src": "/screenshots/fanbar-settings-cooling-light-en-main-3e7d3a7.webp",
         "width": 1344,
         "height": 1600,
         "sourcePath": "docs/screenshots/fanbar-settings-cooling-light-en.png",
-        "sourceSha": "e1bccc61d31d8c238da95dbc40b7be3c92ce24b5"
+        "sourceSha": "e1bccc61d31d8c238da95dbc40b7be3c92ce24b5",
+        "dark": {
+          "src": "/screenshots/fanbar-settings-cooling-dark-en-main-3e7d3a7.webp",
+          "sourcePath": "docs/screenshots/fanbar-settings-cooling-dark-en.png",
+          "sourceSha": "f91557f77a26e089408d7d780d7d006aec79d7db"
+        }
       },
       "menubar": {
         "src": "/screenshots/fanbar-settings-appearance-light-en-main-3e7d3a7.webp",
         "width": 1344,
         "height": 1600,
         "sourcePath": "docs/screenshots/fanbar-settings-appearance-light-en.png",
-        "sourceSha": "4d9ce8f0dc3c8dc9a67a3d0904b1da63bbc44e5e"
+        "sourceSha": "4d9ce8f0dc3c8dc9a67a3d0904b1da63bbc44e5e",
+        "dark": {
+          "src": "/screenshots/fanbar-settings-appearance-dark-en-main-3e7d3a7.webp",
+          "sourcePath": "docs/screenshots/fanbar-settings-appearance-dark-en.png",
+          "sourceSha": "bdadc81b62741d4334d5a9814423b5de0bbcdcfc"
+        }
       }
     },
     "zh": {
@@ -31,21 +46,36 @@
         "width": 880,
         "height": 1558,
         "sourcePath": "docs/screenshots/fanbar-menu-dual-fan-light-zh-CN.png",
-        "sourceSha": "9b062a9f1bc9976e31b13bcde91da6d406de1659"
+        "sourceSha": "9b062a9f1bc9976e31b13bcde91da6d406de1659",
+        "dark": {
+          "src": "/screenshots/fanbar-menu-dual-fan-dark-zh-CN-main-3e7d3a7.webp",
+          "sourcePath": "docs/screenshots/fanbar-menu-dual-fan-dark-zh-CN.png",
+          "sourceSha": "0d01d09ff2c6e84c516585116fb6d4bdf7258f11"
+        }
       },
       "cooling": {
         "src": "/screenshots/fanbar-settings-cooling-light-zh-CN-main-3e7d3a7.webp",
         "width": 1344,
         "height": 1600,
         "sourcePath": "docs/screenshots/fanbar-settings-cooling-light-zh-CN.png",
-        "sourceSha": "2d4cdb1feba8c8e9c29f170f757b16d35166ca7b"
+        "sourceSha": "2d4cdb1feba8c8e9c29f170f757b16d35166ca7b",
+        "dark": {
+          "src": "/screenshots/fanbar-settings-cooling-dark-zh-CN-main-3e7d3a7.webp",
+          "sourcePath": "docs/screenshots/fanbar-settings-cooling-dark-zh-CN.png",
+          "sourceSha": "4213cd961f7b45a96c84fca3aa06b00c17e220d2"
+        }
       },
       "menubar": {
         "src": "/screenshots/fanbar-settings-appearance-light-zh-CN-main-3e7d3a7.webp",
         "width": 1344,
         "height": 1600,
         "sourcePath": "docs/screenshots/fanbar-settings-appearance-light-zh-CN.png",
-        "sourceSha": "6cdf5d59e6f90521cd4f150bd9e2ac6426080f0a"
+        "sourceSha": "6cdf5d59e6f90521cd4f150bd9e2ac6426080f0a",
+        "dark": {
+          "src": "/screenshots/fanbar-settings-appearance-dark-zh-CN-main-3e7d3a7.webp",
+          "sourcePath": "docs/screenshots/fanbar-settings-appearance-dark-zh-CN.png",
+          "sourceSha": "ad4234c8a7a8b852d5213933f7f539ea29c6b4ed"
+        }
       }
     },
     "zh-tw": {
@@ -54,21 +84,36 @@
         "width": 880,
         "height": 1558,
         "sourcePath": "docs/screenshots/fanbar-menu-dual-fan-light-zh-TW.png",
-        "sourceSha": "01fb98ca3f01d790e444ba6351fe6937c254c475"
+        "sourceSha": "01fb98ca3f01d790e444ba6351fe6937c254c475",
+        "dark": {
+          "src": "/screenshots/fanbar-menu-dual-fan-dark-zh-TW-main-3e7d3a7.webp",
+          "sourcePath": "docs/screenshots/fanbar-menu-dual-fan-dark-zh-TW.png",
+          "sourceSha": "fb811a46252e22968d0c14a41c0829e548e30458"
+        }
       },
       "cooling": {
         "src": "/screenshots/fanbar-settings-cooling-light-zh-TW-main-3e7d3a7.webp",
         "width": 1344,
         "height": 1600,
         "sourcePath": "docs/screenshots/fanbar-settings-cooling-light-zh-TW.png",
-        "sourceSha": "6bc6478a624e154e3571baa8872ec6c83aa7d395"
+        "sourceSha": "6bc6478a624e154e3571baa8872ec6c83aa7d395",
+        "dark": {
+          "src": "/screenshots/fanbar-settings-cooling-dark-zh-TW-main-3e7d3a7.webp",
+          "sourcePath": "docs/screenshots/fanbar-settings-cooling-dark-zh-TW.png",
+          "sourceSha": "89bb54a00f0432f2bf444036083b6bb15ceb386e"
+        }
       },
       "menubar": {
         "src": "/screenshots/fanbar-settings-appearance-light-zh-TW-main-3e7d3a7.webp",
         "width": 1344,
         "height": 1600,
         "sourcePath": "docs/screenshots/fanbar-settings-appearance-light-zh-TW.png",
-        "sourceSha": "21e3d008f6aeee30b5e88759f0fc93b3bad53664"
+        "sourceSha": "21e3d008f6aeee30b5e88759f0fc93b3bad53664",
+        "dark": {
+          "src": "/screenshots/fanbar-settings-appearance-dark-zh-TW-main-3e7d3a7.webp",
+          "sourcePath": "docs/screenshots/fanbar-settings-appearance-dark-zh-TW.png",
+          "sourceSha": "df529b02dd9054dfcb48fdd0d69225e721866243"
+        }
       }
     },
     "ja": {
@@ -77,21 +122,36 @@
         "width": 880,
         "height": 1558,
         "sourcePath": "docs/screenshots/fanbar-menu-dual-fan-light-ja.png",
-        "sourceSha": "f84d2bcababb75932759e90e3a6972a130607a9a"
+        "sourceSha": "f84d2bcababb75932759e90e3a6972a130607a9a",
+        "dark": {
+          "src": "/screenshots/fanbar-menu-dual-fan-dark-ja-main-3e7d3a7.webp",
+          "sourcePath": "docs/screenshots/fanbar-menu-dual-fan-dark-ja.png",
+          "sourceSha": "7079c7312fa7dc71a0c05a141604f5cd0b31d709"
+        }
       },
       "cooling": {
         "src": "/screenshots/fanbar-settings-cooling-light-ja-main-3e7d3a7.webp",
         "width": 1344,
         "height": 1600,
         "sourcePath": "docs/screenshots/fanbar-settings-cooling-light-ja.png",
-        "sourceSha": "5170cc53b7b390f3780285b26d71baee813fe87f"
+        "sourceSha": "5170cc53b7b390f3780285b26d71baee813fe87f",
+        "dark": {
+          "src": "/screenshots/fanbar-settings-cooling-dark-ja-main-3e7d3a7.webp",
+          "sourcePath": "docs/screenshots/fanbar-settings-cooling-dark-ja.png",
+          "sourceSha": "7af3562b9f1af007b2dcbf101dd0605e77973b5f"
+        }
       },
       "menubar": {
         "src": "/screenshots/fanbar-settings-appearance-light-ja-main-3e7d3a7.webp",
         "width": 1344,
         "height": 1600,
         "sourcePath": "docs/screenshots/fanbar-settings-appearance-light-ja.png",
-        "sourceSha": "18c581ceb1b248f573c5bf5162976249b4efe200"
+        "sourceSha": "18c581ceb1b248f573c5bf5162976249b4efe200",
+        "dark": {
+          "src": "/screenshots/fanbar-settings-appearance-dark-ja-main-3e7d3a7.webp",
+          "sourcePath": "docs/screenshots/fanbar-settings-appearance-dark-ja.png",
+          "sourceSha": "0924f5190020e1bdd0fa1e7d37a04d9e2cec21e6"
+        }
       }
     },
     "ru": {
@@ -100,21 +160,36 @@
         "width": 880,
         "height": 1556,
         "sourcePath": "docs/screenshots/fanbar-menu-dual-fan-light-ru.png",
-        "sourceSha": "8c8ab793a95c9ec57ca3c6757b6507d81d8b11e4"
+        "sourceSha": "8c8ab793a95c9ec57ca3c6757b6507d81d8b11e4",
+        "dark": {
+          "src": "/screenshots/fanbar-menu-dual-fan-dark-ru-main-3e7d3a7.webp",
+          "sourcePath": "docs/screenshots/fanbar-menu-dual-fan-dark-ru.png",
+          "sourceSha": "fecb79465f9793deba5d29df85ae43963a7c352b"
+        }
       },
       "cooling": {
         "src": "/screenshots/fanbar-settings-cooling-light-ru-main-3e7d3a7.webp",
         "width": 1344,
         "height": 1600,
         "sourcePath": "docs/screenshots/fanbar-settings-cooling-light-ru.png",
-        "sourceSha": "84f65fd11059faf0deaf52b6bbf58a24b18e0a3d"
+        "sourceSha": "84f65fd11059faf0deaf52b6bbf58a24b18e0a3d",
+        "dark": {
+          "src": "/screenshots/fanbar-settings-cooling-dark-ru-main-3e7d3a7.webp",
+          "sourcePath": "docs/screenshots/fanbar-settings-cooling-dark-ru.png",
+          "sourceSha": "e99cba7243b6c42860677501018781cd6e2474bd"
+        }
       },
       "menubar": {
         "src": "/screenshots/fanbar-settings-appearance-light-ru-main-3e7d3a7.webp",
         "width": 1344,
         "height": 1600,
         "sourcePath": "docs/screenshots/fanbar-settings-appearance-light-ru.png",
-        "sourceSha": "3a1d48a4c813383919554b708aa5c53f179fb450"
+        "sourceSha": "3a1d48a4c813383919554b708aa5c53f179fb450",
+        "dark": {
+          "src": "/screenshots/fanbar-settings-appearance-dark-ru-main-3e7d3a7.webp",
+          "sourcePath": "docs/screenshots/fanbar-settings-appearance-dark-ru.png",
+          "sourceSha": "91731eadc445b8aca5e38051f48f174748f05421"
+        }
       }
     },
     "fr": {
@@ -123,21 +198,36 @@
         "width": 880,
         "height": 1556,
         "sourcePath": "docs/screenshots/fanbar-menu-dual-fan-light-fr.png",
-        "sourceSha": "b01f873290ce0d2d0c74e8845aa3432ef8d2a9bb"
+        "sourceSha": "b01f873290ce0d2d0c74e8845aa3432ef8d2a9bb",
+        "dark": {
+          "src": "/screenshots/fanbar-menu-dual-fan-dark-fr-main-3e7d3a7.webp",
+          "sourcePath": "docs/screenshots/fanbar-menu-dual-fan-dark-fr.png",
+          "sourceSha": "8813b81a301c890bae9e91064a3c8920a516a775"
+        }
       },
       "cooling": {
         "src": "/screenshots/fanbar-settings-cooling-light-fr-main-3e7d3a7.webp",
         "width": 1344,
         "height": 1600,
         "sourcePath": "docs/screenshots/fanbar-settings-cooling-light-fr.png",
-        "sourceSha": "d0c3a2c89d68926dbea025e88bd295c52bbe4e2c"
+        "sourceSha": "d0c3a2c89d68926dbea025e88bd295c52bbe4e2c",
+        "dark": {
+          "src": "/screenshots/fanbar-settings-cooling-dark-fr-main-3e7d3a7.webp",
+          "sourcePath": "docs/screenshots/fanbar-settings-cooling-dark-fr.png",
+          "sourceSha": "39413bdc17ad23d4e6f260993c2fb1e39d267159"
+        }
       },
       "menubar": {
         "src": "/screenshots/fanbar-settings-appearance-light-fr-main-3e7d3a7.webp",
         "width": 1344,
         "height": 1600,
         "sourcePath": "docs/screenshots/fanbar-settings-appearance-light-fr.png",
-        "sourceSha": "aaec0290cd38d25474676b6c0584e01c25360e5a"
+        "sourceSha": "aaec0290cd38d25474676b6c0584e01c25360e5a",
+        "dark": {
+          "src": "/screenshots/fanbar-settings-appearance-dark-fr-main-3e7d3a7.webp",
+          "sourcePath": "docs/screenshots/fanbar-settings-appearance-dark-fr.png",
+          "sourceSha": "8c2d8420dd100728abc7ab1c81c8e43324e8a761"
+        }
       }
     }
   }

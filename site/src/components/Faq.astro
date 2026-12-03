@@ -1,6 +1,6 @@
 ---
 import { ChevronDown } from "lucide-astro";
-import SectionLabel from "./SectionLabel.astro";
+import SectionHeading from "./SectionHeading.astro";
 import type { Dictionary } from "@/lib/i18n";
 
 interface Props {
@@ -10,15 +10,9 @@ interface Props {
 const { dict } = Astro.props;
 ---
 
-<section id="faq" class="mx-auto max-w-5xl px-6 pb-28 sm:px-8">
-  <div class="grid gap-10 md:grid-cols-[0.8fr_1.2fr] md:gap-14">
-    <div class="reveal">
-      <SectionLabel>{dict.faq.badge}</SectionLabel>
-      <h2 class="mt-4 max-w-lg font-display text-3xl leading-[1.2] tracking-[-0.01em] md:text-4xl">
-        {dict.faq.heading}
-      </h2>
-      <p class="mt-4 max-w-xl text-[15px] leading-relaxed text-muted-foreground">{dict.faq.body}</p>
-    </div>
+<section id="faq" class="mx-auto max-w-6xl px-6 pb-24 sm:px-8 md:pb-32">
+  <div class="grid gap-10 md:grid-cols-[0.8fr_1.2fr] md:gap-16">
+    <SectionHeading heading={dict.faq.heading} body={dict.faq.body} class="md:sticky md:top-28 md:self-start" />
 
     <!-- Answers stay in the HTML when collapsed, so search and the FAQPage schema still see them. -->
     <div class="reveal border-b border-border">
@@ -31,7 +25,15 @@ const { dict } = Astro.props;
               aria-hidden="true"
             />
           </summary>
-          <p class="pb-5 pr-10 text-sm leading-relaxed text-muted-foreground">{item.answer}</p>
+          <p class="pb-5 pr-10 text-sm leading-relaxed text-muted-foreground">
+            {item.answer}
+            {item.link && (
+              <>
+                {" "}
+                <a href={item.link.href} class="font-medium text-accent underline-offset-4 hover:underline">{item.link.label}</a>
+              </>
+            )}
+          </p>
         </details>
       ))}
     </div>

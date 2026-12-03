@@ -1,6 +1,6 @@
 # FanBar Mac compatibility and test evidence
 
-Last updated: October 11, 2026  
+Last updated: October 24, 2026  
 Canonical page: https://getfanbar.com/compatibility
 
 FanBar supports macOS 11 and later on Apple Silicon and Intel Macs that expose readable fan data through AppleSMC. Hardware sensors and fan behavior vary by model. This document separates public observations from maintainer verification.
@@ -8,7 +8,7 @@ FanBar supports macOS 11 and later on Apple Silicon and Intel Macs that expose r
 ## Evidence labels
 
 - **Maintainer-verified:** the full checklist was run with an exact Mac model, macOS version, FanBar build, result, and date.
-- **Community report:** a public GitHub issue records some behavior, but not the full checklist.
+- **Community report:** a GitHub issue or a private report to the maintainers records some behavior, but not the full checklist.
 - **Retest needed:** an older report or known issue needs to be checked again on the current release.
 - **Unlisted:** no sufficiently detailed public evidence is available. This does not mean unsupported.
 
@@ -20,6 +20,8 @@ None published yet. FanBar will not call a Mac model verified until a standardiz
 
 | Mac | System | What the source shows | Evidence limits | Date and source |
 | --- | --- | --- | --- | --- |
+| MacBook Pro 16-inch, M3 Pro (Mac15,7) | macOS 15.8 (24H3); FanBar 0.7.0 | The reporter said every FanBar feature worked as expected on this Mac. | Community report. Sent privately, so there is no public link to check; per-feature results were not recorded. | October 24, 2026 · Private report |
+| MacBook Pro 16-inch, M3 Pro (Mac15,7) | macOS 26.7.1 (25G241); FanBar 0.7.0 | Readings kept working, but after waking from clamshell sleep every SMC write was refused (Automatic restore, fixed RPM, and curve control all failed). | Retest needed. Restarting FanBar and the helper did not help; only a Mac restart did. The issue is open. | October 23, 2026 · [Issue #114](https://github.com/helson-lin/FanBar/issues/114) |
 | Mac mini, M6 | macOS 27; FanBar version not recorded | The reporter observed fan speed rising after switching from Automatic to Performance, Extreme, and Fixed modes. | Community report. The issue discusses a timed return to Automatic; it is not a full sensor-by-sensor test. | October 2, 2026 · [Issue #43](https://github.com/helson-lin/FanBar/issues/43) |
 | MacBook Pro 16-inch, M2 Max | macOS 27; FanBar 0.5.0 | The issue confirms the app launches and runs long enough for CPU and memory use to be observed. | Community report. Manual RPM and curve control were not recorded; the performance report remains open. | October 9, 2026 · [Issue #63](https://github.com/helson-lin/FanBar/issues/63) |
 | Apple Silicon Mac, identifier Mac15,8 | macOS 26.5; FanBar 0.4.3 | The report exercised the privileged helper and manual-control restore path. | Retest needed. This older version reported a shutdown restore crash. The issue is closed, but the current release needs a standardized retest. | August 20, 2026 · [Issue #6](https://github.com/helson-lin/FanBar/issues/6) |

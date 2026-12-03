@@ -1,8 +1,9 @@
 ---
 import "@/styles/global.css";
 import Analytics from "@/components/Analytics.astro";
+import DownloadToast from "@/components/DownloadToast.astro";
 import { locales, type Dictionary, type Locale } from "@/lib/i18n";
-import { github, getHeroScreenshot } from "@/lib/links";
+import { darkMedia, github, getHeroScreenshot } from "@/lib/links";
 import {
   HTML_LANG,
   LOCALE_URLS,
@@ -52,7 +53,8 @@ const jsonLd = JSON.stringify(seo?.structuredData ?? structuredData(locale, dict
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#fafafa" />
+    <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0b0b0c" media="(prefers-color-scheme: dark)" />
     <script is:inline>document.documentElement.classList.add("js");</script>
     <Analytics />
 
@@ -85,15 +87,28 @@ const jsonLd = JSON.stringify(seo?.structuredData ?? structuredData(locale, dict
     <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/calistoga-latin.woff2" as="font" type="font/woff2" crossorigin />
     {seo?.preloadHero !== false && (
-      <link
-        rel="preload"
-        href={heroScreenshot.preloadSrc}
-        as="image"
-        type="image/avif"
-        imagesrcset={heroScreenshot.avifSrcSet}
-        imagesizes={heroScreenshot.sizes}
-        fetchpriority="high"
-      />
+      <>
+        <link
+          rel="preload"
+          href={heroScreenshot.preloadSrc}
+          as="image"
+          type="image/avif"
+          imagesrcset={heroScreenshot.avifSrcSet}
+          imagesizes={heroScreenshot.sizes}
+          media="(prefers-color-scheme: light)"
+          fetchpriority="high"
+        />
+        <link
+          rel="preload"
+          href={heroScreenshot.dark.preloadSrc}
+          as="image"
+          type="image/avif"
+          imagesrcset={heroScreenshot.dark.avifSrcSet}
+          imagesizes={heroScreenshot.sizes}
+          media={darkMedia}
+          fetchpriority="high"
+        />
+      </>
     )}
 
     <meta property="og:type" content={seo?.ogType ?? "website"} />
@@ -122,7 +137,9 @@ const jsonLd = JSON.stringify(seo?.structuredData ?? structuredData(locale, dict
     <script type="application/ld+json" set:html={jsonLd}></script>
   </head>
   <body class="font-sans antialiased">
+    <a href="#main" class="skip-link">{dict.a11y.skipToContent}</a>
     <slot />
+    <DownloadToast locale={locale} dict={dict} />
 
     <script>
       const elements = document.querySelectorAll(".reveal");

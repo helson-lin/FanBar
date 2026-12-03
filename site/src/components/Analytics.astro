@@ -8,6 +8,7 @@
     defer
     src="https://ana.jarin.me/script.js"
     data-website-id="04bae651-5cb8-4c70-ae32-187b40a58955"
+    data-performance="true"
     data-domains="getfanbar.com,www.getfanbar.com"
   ></script>
 )}
@@ -17,25 +18,71 @@
     track: (event: string, properties: Record<string, string>) => Promise<unknown> | void;
   };
 
+  function tracker(): Tracker | undefined {
+    return (window as Window & { umami?: Tracker }).umami;
+  }
+
+  function track(name: string, properties: Record<string, string>) {
+    const client = tracker();
+    if (!client) return false;
+    // Native links and scrolling must keep working if analytics is blocked, slow, or fails.
+    try {
+      void Promise.resolve(client.track(name, properties)).catch(() => {});
+    } catch {
+      // Analytics is optional; a synchronous tracker failure must not affect the page.
+    }
+    return true;
+  }
+
+  function retryUntilTracked(name: string, properties: Record<string, string>) {
+    if (track(name, properties)) return;
+    const started = Date.now();
+    const timer = window.setInterval(() => {
+      if (track(name, properties) || Date.now() - started > 8000) window.clearInterval(timer);
+    }, 400);
+  }
+
   document.addEventListener("click", (event) => {
     if (event.defaultPrevented || !(event.target instanceof Element)) return;
     const element = event.target.closest<HTMLElement>("[data-track-event]");
     const name = element?.dataset.trackEvent;
     if (!element || !name) return;
 
-    const tracker = (window as Window & { umami?: Tracker }).umami;
-    if (!tracker) return;
     const properties: Record<string, string> = {};
     for (const key of ["location", "locale", "architecture", "version", "language"] as const) {
       const value = element.getAttribute(`data-track-${key}`);
       if (value) properties[key] = value;
     }
-    // Native links must keep working if analytics is blocked, slow, or fails.
-    // Do not await tracking or prevent the browser's download/navigation.
-    try {
-      void Promise.resolve(tracker.track(name, properties)).catch(() => {});
-    } catch {
-      // Analytics is optional; a synchronous tracker failure must not affect links.
-    }
+    track(name, properties);
   });
+
+  window.addEventListener("fanbar:track", (event) => {
+    const detail = (event as CustomEvent<{ name?: string; properties?: Record<string, string> }>).detail;
+    if (!detail?.name) return;
+    retryUntilTracked(detail.name, detail.properties ?? {});
+  });
+
+  const viewTargets = document.querySelectorAll<HTMLElement>("[data-track-view]");
+  if (viewTargets.length && "IntersectionObserver" in window) {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const target = entry.target as HTMLElement;
+          observer.unobserve(target);
+          const kind = target.getAttribute("data-track-view");
+          if (!kind) continue;
+          const properties: Record<string, string> = {
+            location: target.getAttribute("data-track-location") ?? kind,
+            path: location.pathname,
+          };
+          const locale = target.getAttribute("data-track-locale");
+          if (locale) properties.locale = locale;
+          retryUntilTracked(`view-${kind}`, properties);
+        }
+      },
+      { threshold: 0.2 },
+    );
+    viewTargets.forEach((target) => observer.observe(target));
+  }
 </script>

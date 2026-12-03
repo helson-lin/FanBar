@@ -2,11 +2,11 @@
 import { ArrowRight, Check, ChevronRight, ExternalLink, X } from "lucide-astro";
 import Footer from "@/components/Footer.astro";
 import Nav from "@/components/Nav.astro";
-import SectionLabel from "@/components/SectionLabel.astro";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { getDictionary, type FullLocale } from "@/lib/i18n";
 import { github, releases } from "@/lib/links";
 import { homePath } from "@/lib/routes";
+import { metaLineClass } from "@/lib/metaLine";
 import {
   safetyCopy,
   safetyMarkdownUrls,
@@ -49,7 +49,7 @@ const copy = safetyCopy[locale];
 >
   <Nav locale={locale} dict={dict} />
 
-  <main>
+  <main id="main">
     <article>
       <header class="mx-auto max-w-5xl px-6 pt-14 pb-16 sm:px-8 md:pt-20 md:pb-20">
         <nav aria-label="Breadcrumb" class="text-sm text-muted-foreground">
@@ -61,16 +61,14 @@ const copy = safetyCopy[locale];
         </nav>
 
         <div class="mt-10 max-w-4xl">
-          <SectionLabel>{copy.label}</SectionLabel>
-          <h1 class="mt-6 font-display text-[2.65rem] leading-[1.08] tracking-[-0.02em] sm:text-5xl md:text-[3.5rem]">
+          <h1 class="font-display text-[2.65rem] leading-[1.08] tracking-[-0.02em] sm:text-5xl md:text-[3.5rem]">
             {copy.headingLead}{" "}
             <span class="gradient-text">{copy.headingHighlight}</span>
           </h1>
           <p class="mt-6 max-w-3xl text-lg leading-relaxed text-muted-foreground">{copy.lede}</p>
 
-          <div class="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-xs uppercase tracking-[0.08em] text-muted-foreground">
+          <div class:list={["mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 text-muted-foreground", metaLineClass(locale)]}>
             <span>{copy.updatedLabel} <time datetime={safetyUpdated}>{copy.updatedText}</time></span>
-            <span aria-hidden="true">·</span>
             <a href="#verify" class="underline decoration-border underline-offset-4 hover:text-foreground">{copy.verifyLink}</a>
           </div>
         </div>
@@ -82,8 +80,7 @@ const copy = safetyCopy[locale];
 
       <section class="border-y border-border bg-card">
         <div class="mx-auto max-w-5xl px-6 py-16 sm:px-8">
-          <SectionLabel>{copy.shortAnswers.label}</SectionLabel>
-          <h2 class="mt-4 font-display text-3xl tracking-[-0.01em]">{copy.shortAnswers.heading}</h2>
+          <h2 class="font-display text-3xl tracking-[-0.01em]">{copy.shortAnswers.heading}</h2>
 
           <div class="mt-9 grid gap-4 sm:grid-cols-2">
             {copy.shortAnswers.items.map((item) => (
@@ -103,8 +100,7 @@ const copy = safetyCopy[locale];
       </section>
 
       <section id="fans" class="mx-auto max-w-5xl scroll-mt-24 px-6 py-24 sm:px-8">
-        <SectionLabel>{copy.fans.label}</SectionLabel>
-        <h2 class="mt-4 max-w-3xl font-display text-3xl tracking-[-0.01em] md:text-4xl">{copy.fans.heading}</h2>
+        <h2 class="max-w-3xl font-display text-3xl tracking-[-0.01em] md:text-4xl">{copy.fans.heading}</h2>
         <p class="mt-4 max-w-2xl text-[15px] leading-relaxed text-muted-foreground">{copy.fans.intro}</p>
 
         <div class="mt-12 grid gap-x-12 gap-y-9 md:grid-cols-2">
@@ -132,8 +128,7 @@ const copy = safetyCopy[locale];
 
       <section id="helper" class="scroll-mt-24 border-y border-border bg-card">
         <div class="mx-auto max-w-5xl px-6 py-24 sm:px-8">
-          <SectionLabel>{copy.helper.label}</SectionLabel>
-          <h2 class="mt-4 max-w-3xl font-display text-3xl tracking-[-0.01em] md:text-4xl">{copy.helper.heading}</h2>
+          <h2 class="max-w-3xl font-display text-3xl tracking-[-0.01em] md:text-4xl">{copy.helper.heading}</h2>
           <p class="mt-4 max-w-2xl text-[15px] leading-relaxed text-muted-foreground">{copy.helper.intro}</p>
 
           <figure class="mt-10">
@@ -190,8 +185,7 @@ const copy = safetyCopy[locale];
       </section>
 
       <section id="verify" class="mx-auto max-w-5xl scroll-mt-24 px-6 py-24 sm:px-8">
-        <SectionLabel>{copy.verify.label}</SectionLabel>
-        <h2 class="mt-4 font-display text-3xl tracking-[-0.01em] md:text-4xl">{copy.verify.heading}</h2>
+        <h2 class="font-display text-3xl tracking-[-0.01em] md:text-4xl">{copy.verify.heading}</h2>
         <p class="mt-4 max-w-2xl text-[15px] leading-relaxed text-muted-foreground">{copy.verify.intro}</p>
 
         <ol class="mt-12 space-y-10">
@@ -203,7 +197,7 @@ const copy = safetyCopy[locale];
               </div>
               <div class="min-w-0">
                 {step.command && (
-                  <pre class="overflow-x-auto rounded-xl bg-foreground p-5 font-mono text-[13px] leading-relaxed text-white"><code><span class="select-none text-white/40">$ </span>{step.command}{step.output && <span class="block pt-3 text-white/60">{step.output}</span>}</code></pre>
+                  <pre class="overflow-x-auto rounded-xl bg-surface-inverse p-5 font-mono text-[13px] leading-relaxed text-white"><code><span class="select-none text-white/40">$ </span>{step.command}{step.output && <span class="block pt-3 text-white/60">{step.output}</span>}</code></pre>
                 )}
                 {step.links && (
                   <ul class="flex flex-wrap gap-3">
@@ -229,8 +223,7 @@ const copy = safetyCopy[locale];
 
       <section id="off" class="scroll-mt-24 border-y border-border bg-card">
         <div class="mx-auto max-w-5xl px-6 py-24 sm:px-8">
-          <SectionLabel>{copy.off.label}</SectionLabel>
-          <h2 class="mt-4 font-display text-3xl tracking-[-0.01em] md:text-4xl">{copy.off.heading}</h2>
+          <h2 class="font-display text-3xl tracking-[-0.01em] md:text-4xl">{copy.off.heading}</h2>
 
           <div class="mt-10 grid gap-x-10 gap-y-9 md:grid-cols-3">
             {copy.off.items.map((item) => (
@@ -247,8 +240,7 @@ const copy = safetyCopy[locale];
       </section>
 
       <section id="faq" class="mx-auto max-w-5xl scroll-mt-24 px-6 py-24 sm:px-8">
-        <SectionLabel>{copy.faqLabel}</SectionLabel>
-        <h2 class="mt-4 font-display text-3xl tracking-[-0.01em] md:text-4xl">{copy.faqHeading}</h2>
+        <h2 class="font-display text-3xl tracking-[-0.01em] md:text-4xl">{copy.faqHeading}</h2>
 
         <div class="mt-10 grid gap-x-10 gap-y-9 md:grid-cols-2">
           {copy.faq.map((item) => (
@@ -260,14 +252,13 @@ const copy = safetyCopy[locale];
         </div>
       </section>
 
-      <section class="relative overflow-hidden bg-foreground text-white">
+      <section class="relative overflow-hidden bg-surface-inverse text-white">
         <div class="dots-bg absolute inset-0 opacity-40" aria-hidden="true"></div>
         <div class="relative mx-auto max-w-2xl px-6 py-20 text-center sm:px-8">
-          <SectionLabel tone="dark" center>{copy.cta.label}</SectionLabel>
-          <h2 class="mt-5 font-display text-4xl leading-tight">{copy.cta.heading}</h2>
+          <h2 class="font-display text-4xl leading-tight">{copy.cta.heading}</h2>
           <p class="mx-auto mt-4 max-w-lg text-[15px] leading-relaxed text-white/60">{copy.cta.body}</p>
           <div class="mt-8 flex flex-wrap justify-center gap-3">
-            <a href={releases} target="_blank" rel="noopener noreferrer" class="inline-flex h-12 items-center rounded-[10px] bg-accent px-6 text-[15px] font-medium text-white hover:bg-[#0043d6]">{copy.cta.primary}</a>
+            <a href={releases} target="_blank" rel="noopener noreferrer" class="inline-flex h-12 items-center rounded-[10px] bg-accent-fill px-6 text-[15px] font-medium text-white hover:bg-accent-fill-hover">{copy.cta.primary}</a>
             <a href={github} target="_blank" rel="noopener noreferrer" class="inline-flex h-12 items-center rounded-[10px] border border-white/30 px-6 text-[15px] font-medium text-white hover:border-white">{copy.cta.secondary}</a>
           </div>
         </div>

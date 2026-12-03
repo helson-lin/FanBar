@@ -10,13 +10,14 @@ const { dict } = Astro.props;
 const label = dict.a11y.facts;
 ---
 
-<section class="border-y border-border" aria-label={label}>
-  <div class="reveal reveal-stagger mx-auto grid max-w-5xl grid-cols-2 gap-6 px-6 py-12 sm:px-8 md:grid-cols-4">
-    {dict.stats.map((stat) => (
-      <div>
-        <div class="font-display text-3xl">{stat.value}</div>
-        <div class="mt-1 text-sm text-muted-foreground">{stat.label}</div>
+<!-- A quiet facts row right under the hero scene: the details people check before downloading. -->
+<section aria-label={label}>
+  <dl class="reveal reveal-stagger mx-auto grid max-w-5xl grid-cols-2 gap-x-6 gap-y-8 px-6 pt-4 pb-4 sm:px-8 md:grid-cols-4 md:gap-0">
+    {dict.stats.map((stat, index) => (
+      <div class:list={["flex flex-col-reverse", index > 0 && "md:border-l md:border-border md:pl-8"]}>
+        <dt class="mt-1 text-[13px] leading-snug text-muted-foreground">{stat.label}</dt>
+        <dd class="font-display text-[1.75rem] leading-none">{stat.value}</dd>
       </div>
     ))}
-  </div>
+  </dl>
 </section>
