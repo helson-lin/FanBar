@@ -1,5 +1,22 @@
 # 面板数据与显示问题复盘
 
+## 菜单栏变暗时风扇图标与上下叠放读数仍保持高亮
+
+根因：非活跃显示器的菜单栏变暗时，AppKit 会切换状态项的活跃状态并递归标记按钮及其 `NSView` 子视图重绘，但 `NSColor.labelColor` 在深色/浅色外观下仍解析为全亮前景色，只有 `NSStatusBarButtonCell` 自身的模板绘制管线会套用变暗状态。FanBar 的两处自定义绘制均绕过了该管线：
+1. `MenuBarIconRotor` 把着色层直接挂在 `button.layer` 下，既收不到 AppKit 对 `NSView` 子视图的变暗重绘通知，也只读取 `NSColor.labelColor.cgColor`。
+2. `StackedReadoutView` 直接以 `.foregroundColor: NSColor.labelColor` 绘制两行文字，没有经过 `NSStatusBarButtonCell` 的模板图像绘制。
+
+修复：
+- 新增 `MenuBarButtonTint`，通过 `NSButtonCell.drawImage(_:withFrame:in:)` 绘制 4×4 模板色块来采样按钮当前实际的前景色（与 `NSStatusBarButton` 原生绘制在活跃、非活跃变暗、`appearsDisabled` 及深浅色模式下完全一致），仅在采样为空时回退到 `labelColor`。
+- `MenuBarIconRotor` 改为通过轻量的 `RotorHostView`（`isFlipped = true`、`wantsUpdateLayer = true`、不拦截点击、无 Core Image 过滤器）承载旋转层，在 `updateLayer()` 与外观变化时刷新着色。
+- 将叠放读数拆为 `MenuBarStackedReadoutView`，缓存模板文字 `NSImage` 并交由父按钮的 `NSButtonCell.drawImage(_:withFrame:in:)` 绘制，同时保持无固有尺寸，不触发多显示器重绘循环。
+
+回归测试：
+- `Tests/FanBarTests/MenuBarIconRotorTests.swift`：`testSpinningIconTintDimsWhenStatusButtonDims` 与 `testButtonTintFallsBackToLabelColorWhenCellDrawsNothing`，覆盖变暗状态、深浅色切换、点击透传、清理与回退路径；原有 `testSpinningIconUsesNoBackdropOrCoreImageFilters` 继续约束无滤镜。
+- `Tests/FanBarTests/MenuBarStackedReadoutViewTests.swift`：`testStackedReadoutDimsWhenStatusButtonDims` 与 `testStackedReadoutRendersStandaloneAndHandlesEmptyState`，验证状态按钮变暗时叠放读数像素亮度随之下调，以及空文本与独立渲染路径。
+
+影响范围：主菜单栏项的旋转图标与「温度与转速（上下排列）」读数渲染。未改动风扇控制、SMC、Helper、XPC 协议、CLI、存储格式或本地化文案。
+
 ## 启动盘与 CPU 详情直接切换时出现空白
 
 根因：启动盘与 CPU 详情共用 `PanelResourceList` 上的一个 `@State private var isDetailRevealed`，且 `.onAppear` 挂在外层 `.id(detail)` 之外。已展开其中一项后直接点另一项切换时，`setExpanded` 先将 `isDetailRevealed` 设为 `false`，但外层详情容器并没有离开视图树，`.onAppear` 不会再次触发，导致新展开的详情区停留在 `.opacity(0)`、占满高度却只显示空白。
