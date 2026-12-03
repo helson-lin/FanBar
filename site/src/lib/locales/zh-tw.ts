@@ -29,6 +29,7 @@ export const zhTw: Dictionary = {
     compatibility: "相容性",
     safety: "安全性",
     download: "下載",
+    star: "星標",
   },
   a11y: {
     mainNav: "主要導覽",
@@ -38,6 +39,7 @@ export const zhTw: Dictionary = {
     skipToContent: "跳至主要內容",
     pauseAnimation: "暫停動畫",
     playAnimation: "播放動畫",
+    starOnGitHub: "在 GitHub 為 FanBar 標星",
   },
   hero: {
     badge: "免費 / 開源 / 原生 macOS",
@@ -47,6 +49,7 @@ export const zhTw: Dictionary = {
       "FanBar 是免費開源的 Mac 選單列風扇控制 App。即時查看溫度與風扇轉速，設定固定轉速，或建立依溫度調整的風扇曲線。支援 macOS 11 及更新版本、相容的 Apple 晶片與 Intel Mac。",
     primaryCta: "下載 macOS 版",
     secondaryCta: "在 GitHub 查看",
+    starCta: "在 GitHub 為 FanBar 標星",
   },
   stats: [
     { value: "11+", label: "macOS Big Sur 及更新版本" },
@@ -227,6 +230,7 @@ export const zhTw: Dictionary = {
     caption: "MACOS 11 以上 / APPLE 晶片與 INTEL / DMG 與 HOMEBREW",
     latest: "最新版本：FanBar {version}，發布於 {date}",
     latestLink: "查看更新內容（英文）",
+    starCta: "如果覺得有用，歡迎在 GitHub 標星",
   },
   footer: {
     copyright: "FanBar / GPL-3.0 授權",
@@ -235,5 +239,17 @@ export const zhTw: Dictionary = {
     contact: "聯絡我們",
     feedback: "歡迎回報產品問題、分享使用體驗或提出改進建議。",
     reportBug: "回報問題",
+    donate: "支持 FanBar",
+    donateWhy: "支持公證簽名與持續更新",
+  },
+  promo: {
+    eyebrow: "作者的另一款 Mac 應用",
+    name: "Framecho",
+    tagline: "原生 macOS 螢幕錄製、截圖與影片剪輯工具，核心功能永久免費無浮水印。",
+    cta: "前往 Framecho",
+    toastLead: "FanBar 已開始下載",
+    toastBody: "順便看看作者的另一款原生 Mac 工具：Framecho 螢幕錄製與截圖。",
+    toastCta: "了解 Framecho",
+    dismiss: "關閉提示",
   },
 };

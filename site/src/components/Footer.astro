@@ -1,6 +1,6 @@
 ---
-import { Bug, Mail } from "lucide-astro";
-import { contactEmail, github, githubIssues } from "@/lib/links";
+import { ArrowUpRight, Bug, Heart, Mail } from "lucide-astro";
+import { authorName, authorSite, contactEmail, donate, framechoIcon, framechoUrl, github, githubIssues } from "@/lib/links";
 import { releasesPath } from "@/lib/releases";
 import type { Dictionary, Locale } from "@/lib/i18n";
 import { languageNames, locales } from "@/lib/i18n";
@@ -14,9 +14,10 @@ interface Props {
 
 const { locale, dict } = Astro.props;
 const year = new Date().getFullYear();
+const framechoHref = framechoUrl(locale, "footer");
 ---
 
-<footer class="border-t border-border bg-background">
+<footer class="border-t border-border bg-background" data-track-view="footer" data-track-locale={locale}>
   <div class="mx-auto max-w-5xl px-6 sm:px-8">
     <div class="flex items-center justify-between gap-6 py-6 sm:py-8">
       <div class="flex items-center gap-3">
@@ -41,6 +42,42 @@ const year = new Date().getFullYear();
       </a>
     </div>
 
+    <div class="border-t border-border py-5">
+      <a
+        href={framechoHref}
+        target="_blank"
+        rel="noopener noreferrer"
+        data-track-event="visit-framecho"
+        data-track-view="framecho"
+        data-track-location="footer"
+        data-track-locale={locale}
+        class="group flex flex-col gap-3 rounded-xl border border-border bg-card px-4 py-3.5 transition-colors hover:border-accent/40 hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:flex-row sm:items-center sm:justify-between sm:gap-6"
+      >
+        <div class="flex min-w-0 items-center gap-3.5">
+          <img
+            src={framechoIcon}
+            alt=""
+            width="40"
+            height="40"
+            loading="lazy"
+            decoding="async"
+            class="h-10 w-10 shrink-0 rounded-[10px]"
+          />
+          <div class="min-w-0">
+            <p class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+              <span class="text-[14px] font-semibold text-foreground">{dict.promo.name}</span>
+              <span class="text-[12px] text-muted-foreground">{dict.promo.eyebrow}</span>
+            </p>
+            <p class="mt-0.5 text-[13px] leading-5 text-muted-foreground">{dict.promo.tagline}</p>
+          </div>
+        </div>
+        <span class="inline-flex min-h-9 w-fit shrink-0 items-center gap-1.5 rounded-lg border border-border bg-background px-3 text-[13px] font-medium text-foreground transition-colors group-hover:border-accent/40 group-hover:text-accent">
+          {dict.promo.cta}
+          <ArrowUpRight size={14} class="transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
+        </span>
+      </a>
+    </div>
+
     <div class="flex flex-col gap-3 border-t border-border py-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
       <div>
         <h2 class="text-[14px] font-semibold">{dict.footer.contact}</h2>
@@ -56,11 +93,36 @@ const year = new Date().getFullYear();
           <Bug size={16} aria-hidden="true" />
           {dict.footer.reportBug}
         </a>
+        <a
+          href={donate}
+          target="_blank"
+          rel="nofollow noopener noreferrer"
+          title={dict.footer.donateWhy}
+          data-track-event="donate"
+          data-track-location="footer"
+          data-track-locale={locale}
+          class="group inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        >
+          <Heart size={16} class="donate-heart transition-[fill,color] duration-150" aria-hidden="true" />
+          {dict.footer.donate}
+        </a>
       </div>
     </div>
 
     <div class="flex flex-col gap-3 border-t border-border py-4 sm:flex-row sm:items-center sm:justify-between">
-      <span class="text-[13px] leading-5 text-muted-foreground">© {year} {dict.footer.copyright}</span>
+      <p class="flex flex-wrap items-center gap-x-2 text-[13px] leading-5 text-muted-foreground">
+        <span>© {year} {dict.footer.copyright}</span>
+        <span aria-hidden="true">·</span>
+        <a
+          href={authorSite}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`${authorName}, jarin.me`}
+          class="inline-flex min-h-11 items-center font-medium transition-colors hover:text-foreground"
+        >
+          {authorName}
+        </a>
+      </p>
 
       <nav aria-label={dict.a11y.footerNav} class="flex flex-wrap items-center gap-x-6">
         <a href={github} target="_blank" rel="noopener noreferrer" data-track-event="view-source" data-track-location="footer" data-track-locale={locale} class="inline-flex min-h-11 items-center text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground">
@@ -97,3 +159,16 @@ const year = new Date().getFullYear();
     </div>
   </div>
 </footer>
+
+<style>
+  a[data-track-event="donate"]:is(:hover, :focus-visible) :global(.donate-heart) {
+    color: #e11d48;
+    fill: currentColor;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    a[data-track-event="donate"]:is(:hover, :focus-visible) :global(.donate-heart) {
+      color: #fb7185;
+    }
+  }
+</style>

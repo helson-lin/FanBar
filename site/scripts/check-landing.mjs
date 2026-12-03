@@ -4,6 +4,11 @@ import { readFile } from "node:fs/promises";
 
 const { releases } = JSON.parse(await readFile(new URL("../src/data/releases.json", import.meta.url), "utf8"));
 const latest = [...releases].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))[0];
+const latestDownloadUrls = {
+  universal: "https://download.getfanbar.com/latest.dmg",
+  arm64: "https://download.getfanbar.com/latest-arm64.dmg",
+  x86_64: "https://download.getfanbar.com/latest-x86_64.dmg",
+};
 const assets = Object.fromEntries(latest.assets.map((asset) => [
   asset.name.includes("arm64") ? "arm64" : asset.name.includes("x86_64") ? "x86_64" : "universal",
   asset,
@@ -21,20 +26,47 @@ for (const [locale, path] of [["en", "index.html"], ["zh", "zh/index.html"], ["z
     assert.deepEqual(links.map((anchor) => anchor["data-track-architecture"]), ["universal", "arm64", "x86_64", "universal"]);
     for (const link of links) {
       const asset = assets[link["data-track-architecture"]];
-      assert.equal(link.href, asset.url);
+      assert.equal(link.href, latestDownloadUrls[link["data-track-architecture"]]);
       assert.equal(link.download, asset.name);
       assert.equal(link["data-track-locale"], locale);
       assert.equal(link["data-track-version"], latest.version);
       assert.equal(link.target, undefined);
     }
   }
-  for (const name of ["view-source", "view-release-notes", "change-language"]) {
+  for (const name of ["view-source", "view-release-notes", "change-language", "star-github"]) {
     assert(anchors.some((anchor) => anchor["data-track-event"] === name), `${locale}: missing ${name}`);
+  }
+  for (const location of ["nav", "hero", "final-cta"]) {
+    const star = anchors.find((anchor) => anchor["data-track-event"] === "star-github" && anchor["data-track-location"] === location);
+    assert(star, `${locale}: missing ${location} GitHub star prompt`);
+    assert.equal(star.href, "https://github.com/helson-lin/FanBar");
+    assert.equal(star.target, "_blank");
   }
   const notesPath = locale === "zh" ? "/zh/releases" : "/releases";
   for (const location of ["nav", "hero", "footer"]) {
     assert(anchors.some((anchor) => anchor.href === notesPath && anchor["data-track-event"] === "view-release-notes" && anchor["data-track-location"] === location), `${locale}: missing ${location} release notes entry`);
   }
+  const mail = anchors.find((anchor) => anchor["data-track-event"] === "contact-email");
+  assert.equal(mail?.href, "mailto:feedback@jarin.me", `${locale}: missing feedback address`);
+  assert(anchors.some((anchor) => anchor.href === "https://jarin.me"), `${locale}: missing author site`);
+  const support = anchors.find((anchor) => anchor["data-track-event"] === "donate");
+  assert.equal(support?.href, "https://checkout.dodopayments.com/buy/pdt_0NqThcy5f4slzzZQspCty?quantity=1", `${locale}: missing support checkout`);
+  assert.match(support?.rel ?? "", /\bnofollow\b/, `${locale}: support checkout should be nofollow`);
+  assert.equal(support?.["data-track-location"], "footer");
+  for (const location of ["footer", "download-toast"]) {
+    const framecho = anchors.find((anchor) => anchor["data-track-event"] === "visit-framecho" && anchor["data-track-location"] === location);
+    assert(framecho, `${locale}: missing ${location} Framecho promo`);
+    assert(framecho.href.startsWith("https://getframecho.com/"), `${locale}: unexpected Framecho URL`);
+    assert(framecho.href.includes("utm_source=fanbar"), `${locale}: missing Framecho utm_source`);
+    assert(framecho.href.includes("utm_medium=site"), `${locale}: missing Framecho utm_medium`);
+    assert(framecho.href.includes(`utm_content=${location}`), `${locale}: missing Framecho utm_content=${location}`);
+    assert.equal(framecho["data-track-locale"], locale);
+    assert.equal(framecho.target, "_blank");
+  }
+  assert(html.includes('data-track-view="framecho"'), `${locale}: missing Framecho footer impression marker`);
+  assert(html.includes("data-download-toast"), `${locale}: missing post-download Framecho toast`);
+  assert(!html.includes("jarinhe@proton.me"), `${locale}: old feedback address still present`);
+  assert(html.includes('data-track-view="footer"'), `${locale}: missing footer impression marker`);
   assert(html.includes('data-domains="getfanbar.com,www.getfanbar.com"'));
   assert(!html.includes("data-umami-event"), "Avoid duplicate automatic and manual events");
   console.log(`${locale}: direct DMGs, architecture choices, and event metadata passed (${latest.version}).`);

@@ -7,6 +7,11 @@ export const homebrewInstallCommands = [
 
 export const downloadArchitectures = ["arm64", "x86_64", "universal"] as const;
 export type DownloadArchitecture = (typeof downloadArchitectures)[number];
+const latestDownloadUrls: Record<DownloadArchitecture, string> = {
+  universal: "https://download.getfanbar.com/latest.dmg",
+  arm64: "https://download.getfanbar.com/latest-arm64.dmg",
+  x86_64: "https://download.getfanbar.com/latest-x86_64.dmg",
+};
 
 export function downloadArchitecture(name: string): DownloadArchitecture {
   if (name.includes("arm64")) return "arm64";
@@ -27,7 +32,7 @@ export const downloads = Object.fromEntries(downloadArchitectures.map((architect
     asset.name.endsWith(".dmg") && downloadArchitecture(asset.name) === architecture,
   );
   if (!asset) throw new Error(`FanBar ${latest.version} is missing its ${architecture} DMG.`);
-  return [architecture, { ...asset, architecture, version: latest.version }];
+  return [architecture, { ...asset, url: latestDownloadUrls[architecture], architecture, version: latest.version }];
 })) as Record<DownloadArchitecture, {
   name: string;
   size: number;

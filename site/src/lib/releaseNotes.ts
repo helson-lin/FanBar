@@ -70,12 +70,17 @@ export function splitReleaseNotes(body: string, repository: string): SplitNotes 
     if (skipping || dropLine.test(line)) continue;
     if (!line.trim()) continue;
 
-    // A Chinese bullet followed by its indented English translation.
-    if (line.startsWith("- ") && /^ {2}\S/.test(lines[index + 1] ?? "")) {
-      zh.push(line);
-      en.push(`- ${lines[index + 1].trim()}`);
-      index++;
-      continue;
+    // A Chinese bullet followed by its indented English translation
+    // (with or without a blank line between them).
+    if (line.startsWith("- ")) {
+      let next = index + 1;
+      while (next < lines.length && !lines[next].trim()) next++;
+      if (/^ {2}\S/.test(lines[next] ?? "")) {
+        zh.push(line);
+        en.push(`- ${lines[next].trim()}`);
+        index = next;
+        continue;
+      }
     }
 
     (isChinese(line) ? zh : en).push(line);

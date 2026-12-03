@@ -1,6 +1,7 @@
 ---
 import { github } from "@/lib/links";
 import DownloadPicker from "./DownloadPicker.astro";
+import GitHubStar from "./GitHubStar.astro";
 import type { Dictionary, Locale } from "@/lib/i18n";
 import { formatReleaseDate, getReleases, releasePath } from "@/lib/releases";
 
@@ -53,7 +54,11 @@ const [latest] = await getReleases(notesLocale);
         </a>
       </div>
 
-      <p class="mt-6 font-mono text-xs tracking-[0.04em] text-foreground/65">{dict.finalCta.caption}</p>
+      <div class="mt-5 flex justify-center">
+        <GitHubStar locale={locale} dict={dict} location="final-cta" variant="link" label={dict.finalCta.starCta} />
+      </div>
+
+      <p class="mt-5 font-mono text-xs tracking-[0.04em] text-foreground/65">{dict.finalCta.caption}</p>
 
       {latest && (
         <p class="mt-3 text-sm text-foreground/75">

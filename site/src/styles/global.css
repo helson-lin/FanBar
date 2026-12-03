@@ -16,14 +16,6 @@
   font-display: swap;
 }
 
-@font-face {
-  font-family: "JetBrains Mono";
-  src: url("/fonts/jetbrains-mono-latin.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 100 800;
-  font-display: swap;
-}
-
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -67,7 +59,7 @@
   --window-shadow: rgb(15 23 42 / 0.22);
   --font-inter: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-calistoga: "Calistoga", Georgia, serif;
-  --font-jetbrains-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-jetbrains-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   /* The desktop wallpaper from FanBar's own menu-bar preview; the page's one recurring backdrop. */
   --wallpaper: linear-gradient(100deg, #94acd9 0%, #a9addb 48%, #c4abd7 100%);

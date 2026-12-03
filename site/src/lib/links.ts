@@ -5,8 +5,32 @@ import screenshotWidths from "../data/screenshot-widths.json";
 
 export const github = "https://github.com/helson-lin/FanBar";
 export const releases = "https://github.com/helson-lin/FanBar/releases/latest";
-export const contactEmail = "jarinhe@proton.me";
+export const contactEmail = "feedback@jarin.me";
+export const authorName = "JarinHe";
+export const authorSite = "https://jarin.me";
+export const donate =
+  "https://checkout.dodopayments.com/buy/pdt_0NqThcy5f4slzzZQspCty?quantity=1";
 export const githubIssues = `${github}/issues/new/choose`;
+
+export const framechoSite = "https://getframecho.com";
+export const framechoIcon = "/framecho-icon-96.webp";
+const framechoLocalePaths: Record<Locale, string> = {
+  en: "/en/",
+  zh: "/",
+  "zh-tw": "/zh-hant/",
+  ja: "/ja/",
+  ru: "/ru/",
+  fr: "/en/",
+};
+
+export function framechoUrl(locale: Locale, placement: "footer" | "download-toast"): string {
+  const url = new URL(framechoLocalePaths[locale], framechoSite);
+  url.searchParams.set("utm_source", "fanbar");
+  url.searchParams.set("utm_medium", "site");
+  url.searchParams.set("utm_campaign", "cross_promo");
+  url.searchParams.set("utm_content", placement);
+  return url.toString();
+}
 
 /** Media query for <source>/<link media> that picks the dark-mode capture. */
 export const darkMedia = "(prefers-color-scheme: dark)";

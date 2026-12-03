@@ -6,6 +6,7 @@
 import { ArrowRight, Download, Pause, Play } from "lucide-astro";
 import Eyebrow from "./Eyebrow.astro";
 import DownloadPicker from "./DownloadPicker.astro";
+import GitHubStar from "./GitHubStar.astro";
 import { darkMedia, github, getHeroScreenshot, getScreenshotAssets, screenshotSrcSet } from "@/lib/links";
 import type { Dictionary, Locale } from "@/lib/i18n";
 import { releasesPath } from "@/lib/releases";
@@ -87,6 +88,7 @@ const blades = "M1.6 0L1.783 -0.13L1.954 -0.286L2.111 -0.468L2.251 -0.674L2.372 
     </div>
 
     <div class="mt-2 flex flex-wrap justify-center gap-x-6">
+      <GitHubStar locale={locale} dict={dict} location="hero" variant="link" label={dict.hero.starCta} />
       <a
         href={releasesPath(locale === "zh" ? "zh" : "en")}
         data-track-event="view-release-notes"
@@ -150,20 +152,21 @@ const blades = "M1.6 0L1.783 -0.13L1.954 -0.286L2.111 -0.468L2.251 -0.674L2.372 
         </div>
       </div>
 
-      <!-- Settings window behind the popover -->
+      <!-- Settings window behind the popover (lg+ only; 1x1 pixel avoids mobile download while keeping desktop eager for LCP). -->
       <picture>
-        <!-- Shown from lg up only, at the 410px popover scale (see .settings-window). -->
-        <source media={darkMedia} srcset={screenshotSrcSet("cooling", cooling.dark.src, cooling.width)} sizes={`${Math.ceil(410 * windowRatio)}px`} />
+        <source media="(max-width: 1023px)" srcset="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" />
+        <source media={`(min-width: 1024px) and ${darkMedia}`} srcset={screenshotSrcSet("cooling", cooling.dark.src, cooling.width)} sizes={`${Math.ceil(410 * windowRatio)}px`} />
         <img
-        src={cooling.src}
-        srcset={screenshotSrcSet("cooling", cooling.src, cooling.width)}
-        sizes={`${Math.ceil(410 * windowRatio)}px`}
-        alt={dict.screenshots.items.cooling.alt}
-        width={cooling.width}
-        height={cooling.height}
-        loading="lazy"
-        decoding="async"
-        class="settings-window pointer-events-none absolute z-10 hidden lg:block"
+          src={cooling.src}
+          srcset={screenshotSrcSet("cooling", cooling.src, cooling.width)}
+          sizes={`${Math.ceil(410 * windowRatio)}px`}
+          alt={dict.screenshots.items.cooling.alt}
+          width={cooling.width}
+          height={cooling.height}
+          loading="eager"
+          decoding="async"
+          fetchpriority="high"
+          class="settings-window pointer-events-none absolute z-10 hidden lg:block"
         />
       </picture>
 

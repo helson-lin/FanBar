@@ -30,6 +30,7 @@ export const fr: Dictionary = {
     compatibility: "Compatibilité",
     safety: "Sécurité",
     download: "Télécharger",
+    star: "Star",
   },
   a11y: {
     mainNav: "Navigation principale",
@@ -39,6 +40,7 @@ export const fr: Dictionary = {
     skipToContent: "Aller au contenu",
     pauseAnimation: "Mettre l’animation en pause",
     playAnimation: "Lire l’animation",
+    starOnGitHub: "Mettre une étoile à FanBar sur GitHub",
   },
   hero: {
     badge: "Gratuit / Open source / Natif macOS",
@@ -48,6 +50,7 @@ export const fr: Dictionary = {
       "FanBar est une app gratuite et open source pour la barre des menus du Mac. Surveillez les températures et la vitesse des ventilateurs, fixez une vitesse en tr/min ou créez des courbes selon la température. Fonctionne sous macOS 11 et versions ultérieures, sur les Mac Apple Silicon et Intel compatibles.",
     primaryCta: "Télécharger pour macOS",
     secondaryCta: "Voir sur GitHub",
+    starCta: "Mettre une étoile sur GitHub",
   },
   stats: [
     { value: "11+", label: "macOS Big Sur et ultérieur" },
@@ -228,6 +231,7 @@ export const fr: Dictionary = {
     caption: "MACOS 11+ / APPLE SILICON ET INTEL / DMG ET HOMEBREW",
     latest: "Dernière version : FanBar {version}, publiée le {date}",
     latestLink: "Nouveautés (en anglais)",
+    starCta: "Si FanBar vous aide, mettez-lui une étoile sur GitHub",
   },
   footer: {
     copyright: "FanBar / Licence GPL-3.0",
@@ -236,5 +240,17 @@ export const fr: Dictionary = {
     contact: "Contact",
     feedback: "Une question, un problème avec FanBar ou une suggestion ? Écrivez-nous.",
     reportBug: "Signaler un bug",
+    donate: "Soutenir FanBar",
+    donateWhy: "Soutenir la signature et les mises à jour",
+  },
+  promo: {
+    eyebrow: "Autre app Mac du même auteur",
+    name: "Framecho",
+    tagline: "Capture d'écran, enregistrement vidéo et montage natifs pour macOS — fonctions de base gratuites sans filigrane.",
+    cta: "Découvrir Framecho",
+    toastLead: "Téléchargement de FanBar en cours",
+    toastBody: "Découvrez aussi Framecho — l'app Mac native du même auteur pour capturer et enregistrer l'écran.",
+    toastCta: "Découvrir Framecho",
+    dismiss: "Fermer",
   },
 };

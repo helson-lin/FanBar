@@ -1,6 +1,7 @@
 ---
 import "@/styles/global.css";
 import Analytics from "@/components/Analytics.astro";
+import DownloadToast from "@/components/DownloadToast.astro";
 import { locales, type Dictionary, type Locale } from "@/lib/i18n";
 import { darkMedia, github, getHeroScreenshot } from "@/lib/links";
 import {
@@ -138,6 +139,7 @@ const jsonLd = JSON.stringify(seo?.structuredData ?? structuredData(locale, dict
   <body class="font-sans antialiased">
     <a href="#main" class="skip-link">{dict.a11y.skipToContent}</a>
     <slot />
+    <DownloadToast locale={locale} dict={dict} />
 
     <script>
       const elements = document.querySelectorAll(".reveal");

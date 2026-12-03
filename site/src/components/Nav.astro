@@ -1,6 +1,7 @@
 ---
 import type { Dictionary, Locale } from "@/lib/i18n";
 import DownloadPicker from "./DownloadPicker.astro";
+import GitHubStar from "./GitHubStar.astro";
 import { comparisonPath, homePath } from "@/lib/routes";
 import { releasesPath } from "@/lib/releases";
 import LanguageMenu from "./LanguageMenu.astro";
@@ -54,6 +55,7 @@ const homeHref = homePath(locale);
     </div>
 
     <div class="flex shrink-0 items-center gap-2 sm:gap-3">
+      <GitHubStar locale={locale} dict={dict} location="nav" />
       <LanguageMenu locale={locale} dict={dict} />
       <DownloadPicker
         locale={locale}

@@ -1,0 +1,44 @@
+---
+import { Star } from "lucide-astro";
+import { github } from "@/lib/links";
+import { formatStarCount, githubStargazers } from "@/lib/github";
+import type { Dictionary, Locale } from "@/lib/i18n";
+
+interface Props {
+  locale: Locale;
+  dict: Dictionary;
+  location: string;
+  variant?: "button" | "link";
+  label?: string;
+}
+
+const { locale, dict, location, variant = "button", label = dict.nav.star } = Astro.props;
+const count = githubStargazers > 0 ? formatStarCount(githubStargazers, locale) : "";
+---
+
+<a
+  href={github}
+  target="_blank"
+  rel="noopener noreferrer"
+  title={variant === "button" ? dict.a11y.starOnGitHub : undefined}
+  data-track-event="star-github"
+  data-track-location={location}
+  data-track-locale={locale}
+  class:list={[
+    "group inline-flex min-h-11 items-center font-medium transition-colors",
+    variant === "button" &&
+      "gap-1.5 rounded-[10px] px-2 text-sm text-muted-foreground hover:text-foreground",
+    variant === "link" &&
+      "gap-2 text-sm text-foreground underline decoration-border underline-offset-4 hover:text-accent",
+  ]}
+>
+  <Star
+    class="h-4 w-4 shrink-0 transition-[fill,color] duration-150 group-hover:fill-current"
+    aria-hidden="true"
+  />
+  <span class:list={[variant === "button" && "sr-only xl:not-sr-only"]}>{label}</span>
+  {variant === "button" && <span class="sr-only"> (GitHub)</span>}
+  {variant === "button" && count && (
+    <span class="border-l border-border pl-1.5 tabular-nums text-[13px]">{count}</span>
+  )}
+</a>

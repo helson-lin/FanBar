@@ -2,6 +2,181 @@
   "repository": "helson-lin/FanBar",
   "releases": [
     {
+      "tag": "v0.11.2",
+      "version": "0.11.2",
+      "name": "FanBar 0.11.2",
+      "publishedAt": "2026-12-01T10:05:32Z",
+      "url": "https://github.com/helson-lin/FanBar/releases/tag/v0.11.2",
+      "body": "### 修复 / Fixes\n\n- **风扇加速时菜单栏图标旋转更快** — 在 Apple Silicon Mac 上，此前菜单栏风扇图标的转速映射偏缓（每 5,000 RPM 每秒旋转 1 圈），风扇从 1,000 RPM 升至 2,000 RPM 时视觉变化不明显。现在调整为每 2,600 RPM 每秒旋转 1 圈（1,000 RPM 约 2.6 秒一圈，2,000 RPM 约 1.3 秒一圈），上限为每秒 2 圈，高速运转时依然平滑且不会出现倒转错觉；Intel Mac 保持原有较缓的步进上限 (#194, #198)。\n\n  **Menu bar fan icon spins faster as fans speed up** — on Apple silicon Macs, the rotor previously turned at 1 turn/s per 5,000 RPM, making a ramp from 1,000 to 2,000 RPM hard to notice. It now turns at 1 turn/s per 2,600 RPM (about 2.6 s per turn at 1,000 RPM and 1.3 s at 2,000 RPM), capped at 2 turns/s so fast fans stay smooth at 60 Hz without appearing to spin backward; Intel Macs keep their previous gentler slope (#194, #198).\n\n- **优化设置页工具栏顺序与标签** — 将“通用”移至设置窗口工具栏首位（`⌘1`–`⌘5` 依次为通用、风扇转速、菜单栏、面板、记录），将“散热”标签页更名为“风扇转速”，并更新了“面板”标签页的工具栏图标及对应语言标签 (#195, #199)。\n\n  **Refined Settings toolbar order and labels** — moved General to the first tab of the Settings toolbar (`⌘1`–`⌘5`: General, Fan Speed, Menu Bar, Panels, History), renamed the Cooling tab to Fan Speed, updated Panel to Panels, and refreshed the Panels toolbar icon (#195, #199).\n\n### 安装 / Install\n\n- Apple Silicon → `FanBar-v0.11.2-arm64.dmg`\n- Intel → `FanBar-v0.11.2-x86_64.dmg`\n- Universal → `FanBar-0.11.2.dmg`\n- 校验和见对应的 `.sha256` 文件 / SHA256 checksums in corresponding `.sha256` files\n\n**Full Changelog**: https://github.com/helson-lin/FanBar/compare/v0.11.1...v0.11.2",
+      "assets": [
+        {
+          "name": "FanBar-0.11.2.dmg",
+          "size": 19570909,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.11.2/FanBar-0.11.2.dmg"
+        },
+        {
+          "name": "FanBar-v0.11.2-arm64.dmg",
+          "size": 16049100,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.11.2/FanBar-v0.11.2-arm64.dmg"
+        },
+        {
+          "name": "FanBar-v0.11.2-x86_64.dmg",
+          "size": 16132979,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.11.2/FanBar-v0.11.2-x86_64.dmg"
+        }
+      ]
+    },
+    {
+      "tag": "v0.11.1",
+      "version": "0.11.1",
+      "name": "FanBar 0.11.1",
+      "publishedAt": "2026-11-24T10:06:46Z",
+      "url": "https://github.com/helson-lin/FanBar/releases/tag/v0.11.1",
+      "body": "### 修复 / Fixes\n\n- **记住手动模式目标转速并明确模式名称** — 此前选择与旧预设相同的固定转速不会被保存，切换模式再切回时可能恢复到旧值或默认转速。现在每次被控制服务接受的手动目标转速都会被记住（写入失败时保留上次保存的值），并将面板模式选择器与交还通知中的名称统一明确为“手动” (#186, #189)。\n\n  **Remember manual fan targets and clarify mode name** — previously, a fixed target matching one of the old RPM presets was not saved, so switching modes and returning could revert to an older value or the default. Every target accepted by the helper is now remembered (keeping the previous value if a write fails), and the mode is consistently named \"Manual\" in the menu panel and hand-back notices (#186, #189).\n\n- **统一设置页对齐并优化资源预览排版** — 统一设置各标签页分组标题与选项行的水平对齐，让右侧选择器按内容自然显示宽度，并将菜单栏设置中的系统资源预览调整为更紧凑的左对齐样式，同时为 `100%` 读数预留足够空间 (#187, #188)。\n\n  **Align settings controls and compact resource previews** — aligned settings group headings with row content across tabs, let trailing pickers size naturally, and made the Menu Bar system resource previews left-aligned and more compact while reserving room for `100%` (#187, #188).\n\n- **修复启动盘与 CPU 详情直接切换时的空白问题** — 在菜单面板中已展开启动盘或 CPU 详情后直接点另一项切换时，新展开的详情区域不再出现占高却空白的情况 (#191)。\n\n  **Fixed blank detail area when switching between Startup Disk and CPU** — switching directly between the expanded Startup Disk and CPU details in the menu panel no longer leaves the newly opened detail blank (#191).\n\n### 安装 / Install\n\n- Apple Silicon → `FanBar-v0.11.1-arm64.dmg`\n- Intel → `FanBar-v0.11.1-x86_64.dmg`\n- Universal → `FanBar-0.11.1.dmg`\n- 校验和见对应的 `.sha256` 文件 / SHA256 checksums in corresponding `.sha256` files\n\n**Full Changelog**: https://github.com/helson-lin/FanBar/compare/v0.11.0...v0.11.1",
+      "assets": [
+        {
+          "name": "FanBar-0.11.1.dmg",
+          "size": 19570842,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.11.1/FanBar-0.11.1.dmg"
+        },
+        {
+          "name": "FanBar-v0.11.1-arm64.dmg",
+          "size": 16048691,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.11.1/FanBar-v0.11.1-arm64.dmg"
+        },
+        {
+          "name": "FanBar-v0.11.1-x86_64.dmg",
+          "size": 16132581,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.11.1/FanBar-v0.11.1-x86_64.dmg"
+        }
+      ]
+    },
+    {
+      "tag": "v0.11.0",
+      "version": "0.11.0",
+      "name": "FanBar 0.11.0",
+      "publishedAt": "2026-11-23T15:07:51Z",
+      "url": "https://github.com/helson-lin/FanBar/releases/tag/v0.11.0",
+      "body": "### 新功能 / New Features\n\n- **更新检查与可选使用统计** — FanBar 现在通过 `update.getfanbar.com` 检查更新，它会跳转到 GitHub 并按应用版本和日期匿名统计检查次数。共享匿名使用统计默认关闭；同意后每周还会发送安装周、Mac 机型、macOS 主版本和芯片架构，Cloudflare 还会根据网络位置提供国家信息。可随时在设置中更改。详情见[隐私说明](https://github.com/helson-lin/FanBar/blob/main/services/update/PRIVACY.zh-CN.md) (#138)。\n\n  **Update checks and optional usage statistics** — FanBar now checks for updates through `update.getfanbar.com`, which redirects to GitHub and anonymously counts checks by app version and day. Sharing anonymous usage statistics is off by default. If enabled, the install week, Mac model, macOS major version and chip architecture are also sent weekly; Cloudflare provides the country based on network location. This can be changed in Settings. See the [privacy notice](https://github.com/helson-lin/FanBar/blob/main/services/update/PRIVACY.md) (#138).\n\n- **更多菜单栏图标选项** — 可选择系统风扇图标，或隐藏图标、仅显示读数 (#176, #178, #181)。\n\n  **More menu bar icon options** — choose a system fan icon or hide the icon and show only readings (#176, #178, #181).\n\n- **邮件反馈** — 设置中新增邮件反馈入口 (#182)。\n\n  **Email feedback** — a new link in Settings opens an email to the FanBar team (#182).\n\n### 修复 / Fixes\n\n- **改善风扇控制切换** — 改进向 macOS 交还风扇的状态判断，并在风扇减速时给予切换到手动控制更多时间 (#170, #171, #179)。\n\n  **Improved fan control transitions** — better recognize when macOS has taken control and allow more time to switch to manual control while a fan is slowing down (#170, #171, #179).\n\n- **修复曲线和菜单栏显示** — 修复风扇曲线前面的控制点无法选择及数值标签换行的问题 (#180)，并修复菜单栏堆叠读数重叠。\n\n  **Fixed curve editing and menu bar display** — earlier fan curve points can be selected and the value label stays on one line (#180); stacked menu bar readings no longer overlap.\n\n### 安装 / Install\n\n- Apple Silicon → `FanBar-v0.11.0-arm64.dmg`\n- Intel → `FanBar-v0.11.0-x86_64.dmg`\n- Universal → `FanBar-0.11.0.dmg`\n- 校验和见对应的 `.sha256` 文件 / SHA256 checksums in corresponding `.sha256` files\n\n**Full Changelog**: https://github.com/helson-lin/FanBar/compare/v0.10.0...v0.11.0",
+      "assets": [
+        {
+          "name": "FanBar-0.11.0.dmg",
+          "size": 19536595,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.11.0/FanBar-0.11.0.dmg"
+        },
+        {
+          "name": "FanBar-v0.11.0-arm64.dmg",
+          "size": 16037514,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.11.0/FanBar-v0.11.0-arm64.dmg"
+        },
+        {
+          "name": "FanBar-v0.11.0-x86_64.dmg",
+          "size": 16124534,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.11.0/FanBar-v0.11.0-x86_64.dmg"
+        }
+      ]
+    },
+    {
+      "tag": "v0.10.0",
+      "version": "0.10.0",
+      "name": "FanBar 0.10.0",
+      "publishedAt": "2026-11-13T13:46:46Z",
+      "url": "https://github.com/helson-lin/FanBar/releases/tag/v0.10.0",
+      "body": "### 新功能 / New Features\n\n- **新增韩语界面** — FanBar 现在支持 한국어，菜单面板、设置、引导、控制反馈、兼容性报告、组件和命令行相关界面均已本地化。系统语言为韩语时会自动使用韩语，也可以在设置中即时切换，无需重新启动 (#163)\n  **Korean interface** — FanBar now supports 한국어 across the menu panel, settings, onboarding, control feedback, compatibility reporting, widget and CLI-related interfaces. Korean is selected automatically when it is the system language, and can also be switched live in Settings without restarting (#163)\n\n### 致谢 / Thanks\n\n- 感谢 @ivLis-Studio 在 #163 中贡献完整的韩语本地化与韩语 README。\n  Thanks to @ivLis-Studio for contributing the complete Korean localization and Korean README in #163.\n\n### 修复 / Fixes\n\n- **修复菜单栏项目闪烁、消失和异常色块** — 移除了旋转状态图标使用的背景滤镜，避免部分 Apple 芯片、多显示器设备上的 WindowServer 反复重绘和菜单栏渲染损坏。FanBar 现在只在内容实际变化时更新菜单栏项目，并合并同一轮刷新中的重复更新；同时修复堆叠读数残留及资源项目过宽的问题 (#166)\n  **Fixed flickering, disappearing items and colored blocks in the menu bar** — the spinning status icon no longer uses a backdrop filter, avoiding repeated WindowServer redraws and menu bar corruption seen on some Apple silicon, multi-display Macs. FanBar now updates menu bar items only when their content changes and coalesces duplicate work in each refresh; it also clears stale stacked readings and corrects overly wide resource items (#166)\n\n### 注意 / Notes\n\n- 本次更新不改变风扇控制协议、硬件转速边界、自动模式交还、存储格式或已有设置。\n  This update does not change the fan-control protocol, hardware RPM bounds, hand-back to Automatic, storage formats or existing settings.\n\n### 支持 / Support\n\n- 感谢你使用 FanBar。它由我在业余时间独立开发，签名证书等费用也是自费。如果觉得好用，可以[请我喝杯咖啡](https://checkout.dodopayments.com/buy/pdt_0NqThcy5f4slzzZQspCty?quantity=1)，你的支持是持续更新的动力。\n  Thanks for using FanBar. I build it in my spare time and pay for things like the signing certificate myself. If you find it useful, you can [buy me a coffee](https://checkout.dodopayments.com/buy/pdt_0NqThcy5f4slzzZQspCty?quantity=1). Your support keeps the updates coming.\n\n### 安装 / Install\n\n- Apple Silicon → `FanBar-0.10.0-arm64.dmg`\n- Intel → `FanBar-0.10.0-x86_64.dmg`\n- Universal → `FanBar-0.10.0.dmg`\n- 校验和见对应的 `.sha256` 文件 / SHA256 checksums in corresponding `.sha256` files\n\n**Full Changelog**: https://github.com/helson-lin/FanBar/compare/v0.9.0...v0.10.0",
+      "assets": [
+        {
+          "name": "FanBar-0.10.0.dmg",
+          "size": 19431715,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.10.0/FanBar-0.10.0.dmg"
+        },
+        {
+          "name": "FanBar-v0.10.0-arm64.dmg",
+          "size": 15962047,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.10.0/FanBar-v0.10.0-arm64.dmg"
+        },
+        {
+          "name": "FanBar-v0.10.0-x86_64.dmg",
+          "size": 16055957,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.10.0/FanBar-v0.10.0-x86_64.dmg"
+        }
+      ]
+    },
+    {
+      "tag": "v0.9.0",
+      "version": "0.9.0",
+      "name": "FanBar 0.9.0",
+      "publishedAt": "2026-11-09T03:56:00Z",
+      "url": "https://github.com/helson-lin/FanBar/releases/tag/v0.9.0",
+      "body": "### 新功能 / New Features\n\n- **在菜单栏显示 CPU、内存和 GPU 占用** — 设置 → 菜单栏 → 系统资源，可以分别打开 CPU、内存、GPU 三个菜单栏项目，样式可选「名称与数值」或「图标与数值」，默认都关闭。点按其中一项会打开面板并突出显示对应的资源；面板已打开时点按另一项，面板会移到那一项下方。按住 ⌘ 拖动调整的位置会被记住 (#155)\n  **CPU, memory and GPU usage in the menu bar** — in Settings → Menu Bar → System resources, turn on separate menu bar items for CPU, memory and GPU usage, in a Label and value or Icon and value style. All three are off by default. Clicking an item opens the panel and highlights that resource; with the panel open, clicking another item moves the panel under it. Positions you arrange with ⌘-drag are remembered (#155)\n\n- **「记录」设置更易上手** — 原「日志」标签页改名为「记录」，顶部说明这项功能做什么，并显示正在记录、未开启或写入失败的状态，可以直接用表格打开、在访达中显示、重试或更换位置。新增三种预设：日常（每 10 秒，保留 30 天）、排查问题（每 2 秒，保留 7 天）、长期观察（每 60 秒，保留 90 天）；间隔、保留时间、文件方式、记录字段和位置放在高级设置里，并显示当前占用和预计占用的磁盘空间 (#155)\n  **Simpler History settings** — the former Log tab is now History. Its top card explains what the feature does and shows whether it is recording, off or failing to write, with Open Spreadsheet, Show in Finder, Retry and Change Location… buttons. Three new presets: Everyday (every 10 s, keep 30 days), Troubleshooting (every 2 s, keep 7 days) and Long term (every 60 s, keep 90 days). Interval, retention, file policy, logged fields and location are under the advanced settings, along with the disk space used now and an estimate (#155)\n\n- **自动清理旧记录** — 可以选择保留 7、30、90 天或永久保留。FanBar 每天一次把它自己写的过期 `FanBar Log*.csv` 文件移到废纸篓，正在写入的文件不会被动到。**已经在记录的用户请注意：** 如果从未设置过保留时间，升级后默认保留 30 天，超过 30 天的记录文件会在一天内移到废纸篓，可以从废纸篓恢复。想保留全部记录，请在 设置 → 记录 → 高级 中把「保留」改为「永久」(#155)\n  **Old history files are cleaned up** — keep history for 7, 30 or 90 days, or forever. Once a day, FanBar moves its own expired `FanBar Log*.csv` files to the Trash; the file being written is never touched. **If you already record history:** when you never set a retention period, it now defaults to 30 days, so within a day of updating, history files older than 30 days are moved to the Trash, where you can restore them. To keep everything, set Keep to Forever under Settings → History → Advanced (#155)\n\n### 改进 / Improvements\n\n- **「通用」顶部显示控制状态** — 能控制风扇时，显示风扇数量，并说明断开连接、睡眠或写入失败时风扇会交还 macOS；控制服务需要处理时，显示原因和对应操作；读不到风扇时显示「读不到风扇数据」。各项标题更短，较长的说明移到了悬停提示 (#155)\n  **General shows the control status at the top** — when FanBar can control the fans, it shows the fan count and that the fans return to macOS on disconnect, sleep or a failed write. When the control service needs attention, it shows why and what to do. When no fan can be read, it says \"No fan data\". Row titles are shorter, with longer explanations moved to help tags (#155)\n\n- **菜单栏和面板设置分开** — 原「外观」拆分为「菜单栏」和「面板」两个标签页；面板中部的监控模块现在在「面板」中设置 (#155)\n  **Separate Menu Bar and Panel settings** — the former Appearance tab is split into Menu Bar and Panel tabs; the panel's monitoring modules are now set up under Panel (#155)\n\n- **写入记录失败后不再反复重试** — 写入失败后，依次在 1、5、15 分钟后重试，而不是每次采样都重试。点「重试」或更改设置会立即重新开始 (#155)\n  **Failed history writes back off** — after a failed write, FanBar retries after 1, then 5, then 15 minutes instead of on every sample. Retry or a settings change starts again right away (#155)\n\n### 修复 / Fixes\n\n- **macOS 11 和 12 可以启用控制服务了** — 以前在 macOS 11 或 12 上启用控制服务时，输入管理员密码后仍显示未启用，所以无法控制风扇。现在控制服务会正确安装，重启后也会保留 (#157)\n  **The control service can be enabled on macOS 11 and 12** — on macOS 11 or 12, enabling the control service used to show it as still off after you entered your administrator password, so FanBar couldn't control the fans. The control service now installs correctly and stays installed after a restart (#157)\n\n### 注意 / Notes\n\n- 记录的新文件默认每天新建一个，CSV 的列没有变化。\n  History now starts a new file each day by default; the CSV columns are unchanged.\n- 在 macOS 11 和 12 上，启用控制服务会请求一次管理员密码。之后升级 FanBar 时，可能需要再输入一次密码来更新控制服务。\n  On macOS 11 and 12, enabling the control service asks for your administrator password once. Later FanBar updates may ask for it again to update the control service.\n\n### 支持 / Support\n\n- 感谢你使用 FanBar。它由我在业余时间独立开发，签名证书等费用也是自费。如果觉得好用，可以[请我喝杯咖啡](https://checkout.dodopayments.com/buy/pdt_0NqThcy5f4slzzZQspCty?quantity=1)，你的支持是持续更新的动力。\n  Thanks for using FanBar. I build it in my spare time and pay for things like the signing certificate myself. If you find it useful, you can [buy me a coffee](https://checkout.dodopayments.com/buy/pdt_0NqThcy5f4slzzZQspCty?quantity=1). Your support keeps the updates coming.\n\n### 安装 / Install\n\n- Apple Silicon → `FanBar-v0.9.0-arm64.dmg`\n- Intel → `FanBar-v0.9.0-x86_64.dmg`\n- Universal → `FanBar-0.9.0.dmg`\n- 校验和见对应的 `.sha256` 文件 / SHA256 checksums in corresponding `.sha256` files\n\n**Full Changelog**: https://github.com/helson-lin/FanBar/compare/v0.8.2...v0.9.0",
+      "assets": [
+        {
+          "name": "FanBar-0.9.0.dmg",
+          "size": 19271954,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.9.0/FanBar-0.9.0.dmg"
+        },
+        {
+          "name": "FanBar-v0.9.0-arm64.dmg",
+          "size": 15883033,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.9.0/FanBar-v0.9.0-arm64.dmg"
+        },
+        {
+          "name": "FanBar-v0.9.0-x86_64.dmg",
+          "size": 15974953,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.9.0/FanBar-v0.9.0-x86_64.dmg"
+        }
+      ]
+    },
+    {
+      "tag": "v0.8.2",
+      "version": "0.8.2",
+      "name": "FanBar 0.8.2",
+      "publishedAt": "2026-11-03T23:07:15Z",
+      "url": "https://github.com/helson-lin/FanBar/releases/tag/v0.8.2",
+      "body": "### 修复 / Fixes\n\n- **SMC 拒绝切回自动时也能把风扇交还 macOS** — 部分 Mac（例如 macOS 27.2 上的 M3 Max MacBook Pro）在交还风扇时会拒绝写入模式（\"F0Md failed (65666)\"），但手动写入仍然可以，所以只有「固定转速」能用，从曲线切走或切回自动都会提示\"无法交还给 macOS\"。现在 FanBar 会先退出风扇测试模式，再确认 macOS 是否已经接管，必要时重新写入一次 (#142)\n  **Hands the fans back to macOS even when the SMC refuses to switch them to automatic** — some Macs, such as an M3 Max MacBook Pro on macOS 27.2, refuse the fan mode write when FanBar hands the fans back (\"F0Md failed (65666)\") while manual writes still work. Only Fixed mode worked there, and switching away from a curve or back to automatic reported \"Couldn't hand back to macOS\". FanBar now leaves the fan test mode first, checks whether macOS has taken the fans back, and writes the mode again if needed (#142)\n\n- **交还失败时风扇不再停转** — 以前交还失败后，风扇可能停在手动模式、目标转速为 0，温度升高也不会转。现在仍处于手动模式的风扇会保持在最低转速，同时照常提示交还失败 (#142)\n  **Fans no longer stop when the hand-back fails** — when the hand-back failed, a fan could be left in manual mode with a target of 0 RPM, so it stayed stopped even as the Mac got hotter. A fan still in manual mode is now held at its minimum speed, and the failure is still reported (#142)\n\n### 支持 / Support\n\n- 感谢你使用 FanBar。它由我在业余时间独立开发，签名证书等费用也是自费。如果觉得好用，可以[请我喝杯咖啡](https://checkout.dodopayments.com/buy/pdt_0NqThcy5f4slzzZQspCty?quantity=1)，你的支持是持续更新的动力。\n  Thanks for using FanBar. I build it in my spare time and pay for things like the signing certificate myself. If you find it useful, you can [buy me a coffee](https://checkout.dodopayments.com/buy/pdt_0NqThcy5f4slzzZQspCty?quantity=1). Your support keeps the updates coming.\n\n### 安装 / Install\n\n- Apple Silicon → `FanBar-v0.8.2-arm64.dmg`\n- Intel → `FanBar-v0.8.2-x86_64.dmg`\n- Universal → `FanBar-0.8.2.dmg`\n- 校验和见对应的 `.sha256` 文件 / SHA256 checksums in corresponding `.sha256` files\n\n**Full Changelog**: https://github.com/helson-lin/FanBar/compare/v0.8.1...v0.8.2",
+      "assets": [
+        {
+          "name": "FanBar-0.8.2.dmg",
+          "size": 18966695,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.8.2/FanBar-0.8.2.dmg"
+        },
+        {
+          "name": "FanBar-v0.8.2-arm64.dmg",
+          "size": 15756913,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.8.2/FanBar-v0.8.2-arm64.dmg"
+        },
+        {
+          "name": "FanBar-v0.8.2-x86_64.dmg",
+          "size": 15837488,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.8.2/FanBar-v0.8.2-x86_64.dmg"
+        }
+      ]
+    },
+    {
+      "tag": "v0.8.1",
+      "version": "0.8.1",
+      "name": "FanBar 0.8.1",
+      "publishedAt": "2026-11-03T14:57:36Z",
+      "url": "https://github.com/helson-lin/FanBar/releases/tag/v0.8.1",
+      "body": "### 修复 / Fixes\n\n- **SMC 拒绝写入时的后台重试更可靠** — 0.7.3 加入的后台重试，在你手动切换模式、Mac 睡眠或唤醒时，可能和还没完成的重试写入同时发给控制服务。现在新的操作会等这次写入结束，唤醒也不会在上一次写入还没返回时再发一次。跨过唤醒才成功的写入现在也能正确恢复原来的模式 (#140, #114)\n  **More reliable background retries when the SMC refuses fan writes** — the background retry added in 0.7.3 could send a request to the control service while one of its writes was still in flight, when you switched modes or the Mac slept or woke. A new action now waits for that write to finish, and a wake no longer sends a second write before the first one answers. A write that only succeeds across a wake now turns your mode back on correctly (#140, #114)\n\n- **放弃重试时说明真正的原因** — 以前只要重试结束就提示\"SMC 仍然拒绝写入\"，即使写入其实从未发出，或控制服务一直没有回应。现在只有 SMC 确实拒绝写入时，才会在重试结束时建议重启 Mac；控制服务没有回应或没能重试时，会如实说明，风扇仍由 macOS 调节。第一次通知也不再立刻建议重启 (#140, #114)\n  **Says why it gave up retrying** — FanBar used to report \"the SMC still refuses fan writes\" whenever the retries ended, even if no write had gone out or the control service never answered. A restart is now suggested only when the SMC really refused the writes, and only once the retries end. If the control service never answered or FanBar couldn't retry, it says so, and macOS keeps controlling the fans. The first notification no longer suggests a restart straight away (#140, #114)\n\n- **偶发读取错误不再让风扇控制一直失效** — 控制服务启动时检测风扇模式所用的 SMC 键，如果这一次读取偶然失败，以前会一直认为这台 Mac 不支持手动控制，或在切换模式时报出\"F0md failed (-1)\"，直到控制服务重启。现在只有确认键不存在时才这样判断，读取失败会在下次重新检测；即使检测失败，交还 macOS 时也会清掉所有可能的模式键。与 SMC 的连接意外断开时，控制服务会重新连接并重试一次 (#140)\n  **A one-off read error no longer breaks fan control until a restart** — when the control service starts, it checks which SMC keys set the fan mode. If that read happened to fail, it used to decide this Mac doesn't support manual control, or switching modes failed with \"F0md failed (-1)\", until the service restarted. That now happens only when the key really doesn't exist; a failed read is retried the next time. Handing the fans back to macOS still clears every possible mode key even when the check failed. If the connection to the SMC drops, the control service reconnects and tries once more (#140)\n\n### 支持 / Support\n\n- 感谢你使用 FanBar。它由我在业余时间独立开发，签名证书等费用也是自费。如果觉得好用，可以[请我喝杯咖啡](https://checkout.dodopayments.com/buy/pdt_0NqThcy5f4slzzZQspCty?quantity=1)，你的支持是持续更新的动力。\n  Thanks for using FanBar. I build it in my spare time and pay for things like the signing certificate myself. If you find it useful, you can [buy me a coffee](https://checkout.dodopayments.com/buy/pdt_0NqThcy5f4slzzZQspCty?quantity=1). Your support keeps the updates coming.\n\n### 安装 / Install\n\n- Apple Silicon → `FanBar-v0.8.1-arm64.dmg`\n- Intel → `FanBar-v0.8.1-x86_64.dmg`\n- Universal → `FanBar-0.8.1.dmg`\n- 校验和见对应的 `.sha256` 文件 / SHA256 checksums in corresponding `.sha256` files\n\n**Full Changelog**: https://github.com/helson-lin/FanBar/compare/v0.8.0...v0.8.1",
+      "assets": [
+        {
+          "name": "FanBar-0.8.1.dmg",
+          "size": 18956298,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.8.1/FanBar-0.8.1.dmg"
+        },
+        {
+          "name": "FanBar-v0.8.1-arm64.dmg",
+          "size": 15752023,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.8.1/FanBar-v0.8.1-arm64.dmg"
+        },
+        {
+          "name": "FanBar-v0.8.1-x86_64.dmg",
+          "size": 15831958,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.8.1/FanBar-v0.8.1-x86_64.dmg"
+        }
+      ]
+    },
+    {
       "tag": "v0.8.0",
       "version": "0.8.0",
       "name": "FanBar 0.8.0",

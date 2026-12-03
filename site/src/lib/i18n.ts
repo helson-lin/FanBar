@@ -38,6 +38,7 @@ export interface Dictionary {
     compatibility: string;
     safety: string;
     download: string;
+    star: string;
   };
   a11y: {
     mainNav: string;
@@ -48,6 +49,7 @@ export interface Dictionary {
     /** Labels for the hero scene's pause/play control (WCAG 2.2.2). */
     pauseAnimation: string;
     playAnimation: string;
+    starOnGitHub: string;
   };
   hero: {
     badge: string;
@@ -56,6 +58,7 @@ export interface Dictionary {
     subtitle: string;
     primaryCta: string;
     secondaryCta: string;
+    starCta: string;
   };
   stats: { value: string; label: string }[];
   highlights: {
@@ -95,6 +98,7 @@ export interface Dictionary {
     /** "Latest version" line under the download buttons; {version} and {date} are filled in. */
     latest: string;
     latestLink: string;
+    starCta: string;
     /** Shown under the download buttons where third-party mirrors are common. */
     verify?: { heading: string; body: string; command: string; expected: string };
   };
@@ -105,6 +109,18 @@ export interface Dictionary {
     contact: string;
     feedback: string;
     reportBug: string;
+    donate: string;
+    donateWhy: string;
+  };
+  promo: {
+    eyebrow: string;
+    name: string;
+    tagline: string;
+    cta: string;
+    toastLead: string;
+    toastBody: string;
+    toastCta: string;
+    dismiss: string;
   };
 }
 
@@ -141,6 +157,7 @@ const en: Dictionary = {
     compatibility: "Compatibility",
     safety: "Safety",
     download: "Download",
+    star: "Star",
   },
   a11y: {
     mainNav: "Main navigation",
@@ -150,6 +167,7 @@ const en: Dictionary = {
     skipToContent: "Skip to content",
     pauseAnimation: "Pause animation",
     playAnimation: "Play animation",
+    starOnGitHub: "Star FanBar on GitHub",
   },
   hero: {
     badge: "Free / Open source / Native macOS",
@@ -159,6 +177,7 @@ const en: Dictionary = {
       "FanBar is a free, open-source Mac fan control app for the menu bar. Monitor temperatures and fan speeds, set a fixed RPM, or create temperature-based fan curves. It supports macOS 11 and later on compatible Apple Silicon and Intel Macs.",
     primaryCta: "Download for macOS",
     secondaryCta: "View on GitHub",
+    starCta: "Star FanBar on GitHub",
   },
   stats: [
     { value: "11+", label: "macOS Big Sur and later" },
@@ -362,6 +381,7 @@ const en: Dictionary = {
     caption: "MACOS 11+ / APPLE SILICON & INTEL / DMG & HOMEBREW",
     latest: "Latest: FanBar {version}, released {date}",
     latestLink: "What's new",
+    starCta: "If FanBar helps, star it on GitHub",
   },
   footer: {
     copyright: "FanBar / GPL-3.0 License",
@@ -370,6 +390,18 @@ const en: Dictionary = {
     contact: "Contact",
     feedback: "Questions, feedback, or a problem with FanBar? We'd love to hear from you.",
     reportBug: "Report a bug",
+    donate: "Support FanBar",
+    donateWhy: "Help keep FanBar signed and updated",
+  },
+  promo: {
+    eyebrow: "Also by JarinHe",
+    name: "Framecho",
+    tagline: "Native Mac screen recorder, screenshot tool, and video editor — watermark-free core.",
+    cta: "Visit Framecho",
+    toastLead: "FanBar is downloading.",
+    toastBody: "Also by the same maker: Framecho — native Mac screen recording & screenshots.",
+    toastCta: "Explore Framecho",
+    dismiss: "Dismiss",
   },
 };
 
@@ -405,6 +437,7 @@ const zh: Dictionary = {
     compatibility: "兼容性",
     safety: "安全性",
     download: "下载",
+    star: "星标",
   },
   a11y: {
     mainNav: "主导航",
@@ -414,6 +447,7 @@ const zh: Dictionary = {
     skipToContent: "跳到正文",
     pauseAnimation: "暂停动画",
     playAnimation: "播放动画",
+    starOnGitHub: "在 GitHub 为 FanBar 标星",
   },
   hero: {
     badge: "原生 macOS 菜单栏",
@@ -423,6 +457,7 @@ const zh: Dictionary = {
       "FanBar 是免费开源的原生 macOS 菜单栏应用，可查看温度与风扇转速，支持 macOS 11 及以上的兼容 Apple Silicon 与 Intel Mac。日常由 macOS 自动管理散热；批准签名控制服务后，可设置目标转速或编辑温控曲线。",
     primaryCta: "下载 macOS 版",
     secondaryCta: "查看 GitHub 源码",
+    starCta: "在 GitHub 为 FanBar 标星",
   },
   stats: [
     { value: "11+", label: "macOS Big Sur 及以上版本" },
@@ -606,6 +641,7 @@ const zh: Dictionary = {
     caption: "免费开源 / MACOS 11 及以上 / APPLE SILICON 与 INTEL",
     latest: "最新版本：FanBar {version}，发布于 {date}",
     latestLink: "查看更新内容",
+    starCta: "如果觉得有用，欢迎在 GitHub 标星",
   },
   footer: {
     copyright: "FanBar / GPL-3.0 许可",
@@ -614,6 +650,18 @@ const zh: Dictionary = {
     contact: "联系我们",
     feedback: "欢迎反馈产品问题、使用体验或改进建议。",
     reportBug: "报告问题",
+    donate: "支持 FanBar",
+    donateWhy: "支持公证签名和持续更新",
+  },
+  promo: {
+    eyebrow: "作者的另一款 Mac 应用",
+    name: "Framecho",
+    tagline: "原生 macOS 录屏、截图与视频剪辑工具，核心功能永久免费无水印。",
+    cta: "访问 Framecho",
+    toastLead: "FanBar 已开始下载",
+    toastBody: "顺便看看作者的另一款原生 Mac 工具：Framecho 录屏与截图。",
+    toastCta: "了解 Framecho",
+    dismiss: "关闭提示",
   },
 };
 
@@ -646,6 +694,7 @@ const ru: Dictionary = {
     compatibility: "Совместимость",
     safety: "Безопасность",
     download: "Скачать",
+    star: "Star",
   },
   a11y: {
     mainNav: "Основная навигация",
@@ -655,6 +704,7 @@ const ru: Dictionary = {
     skipToContent: "Перейти к содержанию",
     pauseAnimation: "Остановить анимацию",
     playAnimation: "Запустить анимацию",
+    starOnGitHub: "Поставить звезду FanBar на GitHub",
   },
   hero: {
     badge: "Бесплатно / Открытый код / Нативно для macOS",
@@ -664,6 +714,7 @@ const ru: Dictionary = {
       "FanBar живёт в строке меню: показывает температуру и скорость вентиляторов, позволяет задать фиксированные обороты или кривую по температуре. Работает на macOS 11 и новее, на совместимых Mac с Apple Silicon и Intel.",
     primaryCta: "Скачать для macOS",
     secondaryCta: "Исходный код на GitHub",
+    starCta: "Поставить звезду на GitHub",
   },
   stats: [
     { value: "11+", label: "macOS Big Sur и новее" },
@@ -839,6 +890,7 @@ const ru: Dictionary = {
     caption: "MACOS 11+ / APPLE SILICON И INTEL / DMG И HOMEBREW",
     latest: "Последняя версия: FanBar {version}, {date}",
     latestLink: "Что нового (англ.)",
+    starCta: "Если FanBar полезен, поставьте звезду на GitHub",
     verify: {
       heading: "Проверьте, что у вас оригинал",
       body: "Скачивайте FanBar только с GitHub или через Homebrew. После установки выполните в Терминале:",
@@ -853,6 +905,18 @@ const ru: Dictionary = {
     contact: "Связаться с нами",
     feedback: "Есть вопрос, отзыв или проблема с FanBar? Напишите нам.",
     reportBug: "Сообщить об ошибке",
+    donate: "Поддержать FanBar",
+    donateWhy: "Поддержать подпись и обновления",
+  },
+  promo: {
+    eyebrow: "Другое приложение автора для Mac",
+    name: "Framecho",
+    tagline: "Нативное приложение для записи экрана, скриншотов и монтажа на macOS — база бесплатно и без водяных знаков.",
+    cta: "Открыть Framecho",
+    toastLead: "Загрузка FanBar началась",
+    toastBody: "Посмотрите также Framecho — нативное приложение автора для записи экрана и скриншотов.",
+    toastCta: "Перейти на Framecho",
+    dismiss: "Закрыть",
   },
 };
 

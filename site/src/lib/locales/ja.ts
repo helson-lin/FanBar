@@ -30,6 +30,7 @@ export const ja: Dictionary = {
     compatibility: "互換性",
     safety: "安全性",
     download: "ダウンロード",
+    star: "Star",
   },
   a11y: {
     mainNav: "メインナビゲーション",
@@ -39,6 +40,7 @@ export const ja: Dictionary = {
     skipToContent: "本文へスキップ",
     pauseAnimation: "アニメーションを一時停止",
     playAnimation: "アニメーションを再生",
+    starOnGitHub: "GitHub で FanBar に Star する",
   },
   hero: {
     badge: "無料 / オープンソース / ネイティブ macOS",
@@ -48,6 +50,7 @@ export const ja: Dictionary = {
       "FanBar は無料・オープンソースの Mac 用メニューバーアプリです。温度とファン回転数をリアルタイムで確認し、回転数を固定したり、温度に応じたファンカーブを作成したりできます。macOS 11 以降の対応する Apple シリコン搭載 Mac と Intel Mac で動作します。",
     primaryCta: "macOS 版をダウンロード",
     secondaryCta: "GitHub で見る",
+    starCta: "GitHub で Star する",
   },
   stats: [
     { value: "11+", label: "macOS Big Sur 以降" },
@@ -228,6 +231,7 @@ export const ja: Dictionary = {
     caption: "MACOS 11 以降 / APPLE シリコンと INTEL / DMG と HOMEBREW",
     latest: "最新版：FanBar {version}（{date} 公開）",
     latestLink: "新機能（英語）",
+    starCta: "役に立ったら、GitHub で Star してください",
   },
   footer: {
     copyright: "FanBar / GPL-3.0 ライセンス",
@@ -236,5 +240,17 @@ export const ja: Dictionary = {
     contact: "お問い合わせ",
     feedback: "FanBar の不具合、ご感想、改善のご提案をお寄せください。",
     reportBug: "不具合を報告",
+    donate: "FanBar を支援",
+    donateWhy: "署名と更新を支える",
+  },
+  promo: {
+    eyebrow: "同じ作者のもうひとつの Mac アプリ",
+    name: "Framecho",
+    tagline: "ネイティブ macOS 画面収録・スクリーンショット・動画編集アプリ。基本機能は透かしなしで無料。",
+    cta: "Framecho を見る",
+    toastLead: "FanBar をダウンロードしています",
+    toastBody: "同じ作者のネイティブ Mac 画面収録・スクリーンショットアプリ「Framecho」もどうぞ。",
+    toastCta: "Framecho を見る",
+    dismiss: "閉じる",
   },
 };

@@ -146,7 +146,15 @@ function shotSizes(shot: ScreenshotKey, crop: Crop) {
 
           <figure class="reveal story-panel relative -order-1 aspect-[5/4] overflow-hidden rounded-[20px] md:order-none">
             <picture>
-              <source media={darkMedia} srcset={screenshotSrcSet(story.shot, asset.dark.src, asset.width)} sizes={sizes} />
+              {story.shot === "popover" ? (
+                <>
+                  <source type="image/avif" media={darkMedia} srcset={screenshotSrcSet(story.shot, asset.dark.src, asset.width, "avif")} sizes={sizes} />
+                  <source type="image/webp" media={darkMedia} srcset={screenshotSrcSet(story.shot, asset.dark.src, asset.width)} sizes={sizes} />
+                  <source type="image/avif" srcset={screenshotSrcSet(story.shot, asset.src, asset.width, "avif")} sizes={sizes} />
+                </>
+              ) : (
+                <source media={darkMedia} srcset={screenshotSrcSet(story.shot, asset.dark.src, asset.width)} sizes={sizes} />
+              )}
               <img
                 src={asset.src}
                 srcset={screenshotSrcSet(story.shot, asset.src, asset.width)}
