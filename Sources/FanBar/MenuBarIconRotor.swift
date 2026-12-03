@@ -29,25 +29,36 @@ final class MenuBarIconRotor {
     }
 
     private weak var button: NSButton?
+    /// Hosts the spinning layers inside an NSView so AppKit's recursive
+    /// display invalidation on inactive menu bar transitions reaches `updateLayer()`.
+    private let hostView = RotorHostView()
     /// Painted in the menu bar's text color and cut to the icon by `glyph`.
     private let tint = CALayer()
     /// Carries the template icon as a mask and holds the rotation.
     private let glyph = CALayer()
-    private var appearanceObservation: NSKeyValueObservation?
     private var image: NSImage?
     private(set) var turnsPerSecond = 0.0
 
     private static let spinKey = "spin"
 
     init() {
+        hostView.wantsLayer = true
         tint.mask = glyph
         for layer in [tint, glyph] {
             layer.actions = ["position": NSNull(), "bounds": NSNull(), "contents": NSNull(), "backgroundColor": NSNull()]
         }
+        hostView.onUpdateTint = { [weak self] in
+            guard let self, let button = self.button else { return }
+            self.updateTint(for: button)
+        }
+        hostView.onUpdateScale = { [weak self] in
+            guard let self, let button = self.button else { return }
+            self.updateScale(for: button)
+        }
     }
 
     var isAttached: Bool {
-        tint.superlayer != nil
+        hostView.superview != nil && tint.superlayer != nil
     }
 
     /// Places the rotor over `iconRect` (in the button's coordinates) and starts
@@ -55,16 +66,15 @@ final class MenuBarIconRotor {
     func show(_ image: NSImage, in iconRect: CGRect, on button: NSButton) {
         attachIfNeeded(to: button)
         withoutAnimation {
-            if tint.frame != iconRect {
-                tint.frame = iconRect
-                glyph.frame = CGRect(origin: .zero, size: iconRect.size)
+            if hostView.frame != iconRect {
+                hostView.frame = iconRect
+                tint.frame = CGRect(origin: .zero, size: iconRect.size)
+                glyph.frame = tint.bounds
             }
             if self.image !== image {
                 self.image = image
                 glyph.contents = image
-                let scale = button.window?.backingScaleFactor ?? 2
-                glyph.contentsScale = scale
-                tint.contentsScale = scale
+                updateScale(for: button)
             }
         }
     }
@@ -101,31 +111,41 @@ final class MenuBarIconRotor {
             glyph.removeAnimation(forKey: Self.spinKey)
             tint.removeFromSuperlayer()
         }
-        appearanceObservation = nil
+        hostView.removeFromSuperview()
+        button = nil
         turnsPerSecond = 0
         image = nil
     }
 
     private func attachIfNeeded(to button: NSButton) {
         guard !isAttached || self.button !== button else { return }
-        self.button = button
-        button.wantsLayer = true
-        guard let host = button.layer else { return }
-        withoutAnimation { host.addSublayer(tint) }
-        updateTint(for: button)
-        appearanceObservation = button.observe(\.effectiveAppearance) { [weak self] button, _ in
-            Task { @MainActor in self?.updateTint(for: button) }
+        if hostView.superview !== button {
+            hostView.removeFromSuperview()
+            button.wantsLayer = true
+            button.addSubview(hostView)
         }
+        self.button = button
+        hostView.wantsLayer = true
+        guard let hostLayer = hostView.layer else { return }
+        if tint.superlayer !== hostLayer {
+            withoutAnimation { hostLayer.addSublayer(tint) }
+        }
+        updateTint(for: button)
     }
 
-    /// The live menu bar's text color, so the icon matches its neighbors in
-    /// light and dark menu bars alike.
+    /// The live menu bar's foreground color, including dimmed inactive displays,
+    /// so the spinning icon matches its neighbors in every state.
     private func updateTint(for button: NSButton) {
-        var color = NSColor.labelColor.cgColor
-        button.effectiveAppearance.performAsCurrentDrawingAppearance {
-            color = NSColor.labelColor.cgColor
-        }
+        let color = MenuBarButtonTint.resolvedCGColor(for: button)
         withoutAnimation { tint.backgroundColor = color }
+    }
+
+    private func updateScale(for button: NSButton) {
+        let scale = button.window?.backingScaleFactor ?? 2
+        withoutAnimation {
+            glyph.contentsScale = scale
+            tint.contentsScale = scale
+        }
     }
 
     private func withoutAnimation(_ body: () -> Void) {
@@ -133,5 +153,34 @@ final class MenuBarIconRotor {
         CATransaction.setDisableActions(true)
         body()
         CATransaction.commit()
+    }
+}
+
+/// Transparent flipped layer host so AppKit propagates appearance, backing
+/// scale, and inactive-menu-bar invalidation into `MenuBarIconRotor`.
+@MainActor
+private final class RotorHostView: NSView {
+    var onUpdateTint: (() -> Void)?
+    var onUpdateScale: (() -> Void)?
+
+    override var isFlipped: Bool { true }
+    override var wantsUpdateLayer: Bool { true }
+
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        nil
+    }
+
+    override func updateLayer() {
+        onUpdateTint?()
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        onUpdateTint?()
+    }
+
+    override func viewDidChangeBackingProperties() {
+        super.viewDidChangeBackingProperties()
+        onUpdateScale?()
     }
 }

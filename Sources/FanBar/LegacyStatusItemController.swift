@@ -25,8 +25,8 @@ final class LegacyStatusItemController: NSObject {
     private var refreshScheduled = false
     /// NSStatusBarButton top-aligns a multi-line title and clips it, so the
     /// stacked readout is a separate view centered beside the icon.
-    private lazy var stackedLabel: StackedReadoutView = {
-        let label = StackedReadoutView()
+    private lazy var stackedLabel: MenuBarStackedReadoutView = {
+        let label = MenuBarStackedReadoutView()
         label.translatesAutoresizingMaskIntoConstraints = false
         label.isHidden = true
         return label
@@ -373,45 +373,6 @@ extension LegacyStatusItemController: NSPopoverDelegate {
         activeButton = nil
         controller?.setPanelVisible(false)
         schedulePanelRelease()
-    }
-}
-
-/// Draws the two-line menu bar readout.
-///
-/// AppKit snapshots the status button once per menu bar replicant and assigns
-/// each snapshot's appearance to the button first. An NSTextField answers that
-/// appearance change by invalidating its intrinsic size and display, which
-/// schedules the next snapshot, so the status item never stops redrawing. This
-/// view has no intrinsic size and only repaints when its text changes.
-private final class StackedReadoutView: NSView {
-    private static let lineHeight: CGFloat = 10
-
-    var text = "" {
-        didSet {
-            guard text != oldValue else { return }
-            needsDisplay = true
-        }
-    }
-
-    override var isFlipped: Bool { true }
-
-    override func draw(_ dirtyRect: NSRect) {
-        let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
-        guard !lines.isEmpty else { return }
-        // Resolved at draw time, so it follows each replicant's appearance.
-        let attributes: [NSAttributedString.Key: Any] = [
-            .font: MenuBarButtonContent.stackedFont,
-            .foregroundColor: NSColor.labelColor
-        ]
-        let font = MenuBarButtonContent.stackedFont
-        var y = ((bounds.height - Self.lineHeight * CGFloat(lines.count)) / 2).rounded()
-        for line in lines {
-            // Center each glyph run within its fixed line box.
-            let baselineOffset = (Self.lineHeight - (font.ascender - font.descender)) / 2
-            NSAttributedString(string: String(line), attributes: attributes)
-                .draw(at: NSPoint(x: 0, y: y + baselineOffset))
-            y += Self.lineHeight
-        }
     }
 }
 
