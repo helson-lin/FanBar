@@ -353,6 +353,10 @@ cask のスタイル、ダウンロードのチェックサム、インストー
 
 </div>
 
+## 🧩 開発者のほかのアプリ
+
+- **[Framecho](https://getframecho.com/?utm_source=github&utm_medium=referral&utm_campaign=fanbar_readme)** — macOS 向けのネイティブなスクリーンショット・画面収録・動画編集アプリ。ローカル優先で、基本機能は無料です。
+
 ## 🙏 謝辞とライセンス
 
 Copyright © 2024–2026 Jarin He. FanBar のソースコードは [GNU General Public License v3.0](LICENSE) のもとで提供されています。

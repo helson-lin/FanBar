@@ -386,6 +386,10 @@ workflow checks cask style, the download checksum, installation, and removal.
 
 </div>
 
+## 🧩 More from the developer
+
+- **[Framecho](https://getframecho.com/?utm_source=github&utm_medium=referral&utm_campaign=fanbar_readme)** — Native macOS screenshots, screen recording, and video editing. Local-first, with free core features.
+
 ## 🙏 Acknowledgements and license
 
 Copyright © 2024–2026 Jarin He. FanBar's source code is licensed under the [GNU General Public License v3.0](LICENSE).

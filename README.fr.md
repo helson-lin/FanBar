@@ -384,6 +384,10 @@ contrôle du téléchargement, l’installation et la désinstallation.
 
 </div>
 
+## 🧩 Autres apps du développeur
+
+- **[Framecho](https://getframecho.com/?utm_source=github&utm_medium=referral&utm_campaign=fanbar_readme)** — App native macOS de capture d’écran, d’enregistrement d’écran et de montage vidéo. Données locales par défaut, fonctions essentielles gratuites.
+
 ## 🙏 Remerciements et licence
 
 Copyright © 2024–2026 Jarin He. Le code source de FanBar est distribué sous la [licence publique générale GNU v3.0](LICENSE).

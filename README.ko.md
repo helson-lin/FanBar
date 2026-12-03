@@ -341,6 +341,10 @@ Python 3과 인증된 `gh` CLI가 필요합니다. 초안, 사전 릴리스, uni
 
 </div>
 
+## 🧩 개발자의 다른 앱
+
+- **[Framecho](https://getframecho.com/?utm_source=github&utm_medium=referral&utm_campaign=fanbar_readme)** — 네이티브 macOS 스크린샷, 화면 녹화 및 동영상 편집 앱. 로컬 우선 방식이며 핵심 기능은 무료입니다.
+
 ## 🙏 감사의 말 및 라이선스
 
 Copyright © 2024–2026 Jarin He. FanBar 소스 코드는 [GNU General Public License v3.0](LICENSE)에 따라 제공됩니다.
