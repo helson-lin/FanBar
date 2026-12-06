@@ -88,9 +88,9 @@ final class MenuBarIconRotor {
             if glyph.animation(forKey: Self.spinKey) == nil {
                 let spin = CABasicAnimation(keyPath: "transform.rotation.z")
                 spin.fromValue = 0
-                // The button layer is flipped, so this turns counterclockwise on
-                // screen, the same way as the swapped frames.
-                spin.toValue = -2 * Double.pi
+                // The button layer is flipped, so a positive Z rotation turns
+                // clockwise on screen, matching the swapped frames.
+                spin.toValue = 2 * Double.pi
                 spin.duration = 1
                 spin.repeatCount = .infinity
                 spin.isRemovedOnCompletion = false

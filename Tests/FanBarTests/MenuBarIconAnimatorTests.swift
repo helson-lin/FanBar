@@ -209,6 +209,42 @@ final class MenuBarIconAnimatorTests: XCTestCase {
         XCTAssertLessThanOrEqual(swaps, 13, "4 frames a second over 3 s, plus one for timing slack")
     }
 
+    /// Regression (issue #194): the Intel frame-swapped path must advance
+    /// through frames in the clockwise direction, matching the Apple silicon rotor.
+    func testSwappedFramesAdvanceClockwise() throws {
+        let (animator, button) = makeAnimator()
+        defer { animator.stop() }
+        let upright = MenuBarIconAnimator.staticIcon(style: .fan, isManual: false)
+
+        // At 600 RPM the capped velocity is 64.8°/s, so even a max-clamped
+        // 0.25 s tick advances at most 16.2° (< 30°) and cannot skip index 1.
+        animator.update(rpm: 600, on: button, style: .fan, isManual: false)
+        var firstRotated: NSImage?
+        let deadline = Date().addingTimeInterval(2.5)
+        while Date() < deadline {
+            runMainLoop(for: 0.01)
+            guard let candidate = button.image else { continue }
+            let diffFromUpright = try MenuBarIconRotationCheck.meanAlphaDifference(
+                from: upright, to: candidate, rotatedClockwiseBy: 0
+            )
+            if diffFromUpright > 0.1 {
+                firstRotated = candidate
+                break
+            }
+        }
+
+        let rotated = try XCTUnwrap(firstRotated, "Animator must advance past the 0° frame")
+        let step = MenuBarIconAnimator.frameQuantum
+        let clockwiseDiff = try MenuBarIconRotationCheck.meanAlphaDifference(
+            from: upright, to: rotated, rotatedClockwiseBy: step
+        )
+        let counterClockwiseDiff = try MenuBarIconRotationCheck.meanAlphaDifference(
+            from: upright, to: rotated, rotatedClockwiseBy: -step
+        )
+        XCTAssertLessThan(clockwiseDiff, 0.05)
+        XCTAssertLessThan(clockwiseDiff * 3, counterClockwiseDiff)
+    }
+
     /// The rotor turns the icon in the render server: the button keeps one
     /// image, so no menu bar has to be re-snapshotted while it spins. That
     /// image is a transparent placeholder the size of the icon, so the still

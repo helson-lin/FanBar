@@ -92,6 +92,51 @@ final class MenuBarIconStyleTests: XCTestCase {
         }
     }
 
+    /// Regression (issue #194): positive angles must render a visually
+    /// clockwise turn in screen coordinates, both standalone and when drawn
+    /// into a flipped `NSStatusBarButton`.
+    func testPositiveDegreesRotateGlyphClockwise() throws {
+        for style in MenuBarIconStyle.allCases where style.showsGlyph {
+            let upright = style.image(isManual: false, degrees: 0)
+            let turned = style.image(isManual: false, degrees: 30)
+            let clockwiseDiff = try MenuBarIconRotationCheck.meanAlphaDifference(
+                from: upright, to: turned, rotatedClockwiseBy: 30
+            )
+            let counterClockwiseDiff = try MenuBarIconRotationCheck.meanAlphaDifference(
+                from: upright, to: turned, rotatedClockwiseBy: -30
+            )
+            XCTAssertLessThan(clockwiseDiff, 0.05, "\(style) did not match a 30° clockwise turn")
+            XCTAssertLessThan(
+                clockwiseDiff * 3, counterClockwiseDiff,
+                "\(style) appears rotated counterclockwise instead of clockwise"
+            )
+        }
+
+        // Verify the rendered image keeps the same clockwise orientation when
+        // drawn by a flipped NSStatusBarButton (the Intel menu-bar path).
+        let uprightButtonBitmap = try renderInStatusButton(MenuBarIconStyle.fan.image(isManual: false, degrees: 0))
+        let turnedButtonBitmap = try renderInStatusButton(MenuBarIconStyle.fan.image(isManual: false, degrees: 30))
+        let clockwiseDiff = MenuBarIconRotationCheck.meanAlphaDifference(
+            from: uprightButtonBitmap, to: turnedButtonBitmap, rotatedClockwiseBy: 30
+        )
+        let counterClockwiseDiff = MenuBarIconRotationCheck.meanAlphaDifference(
+            from: uprightButtonBitmap, to: turnedButtonBitmap, rotatedClockwiseBy: -30
+        )
+        XCTAssertLessThan(clockwiseDiff, 0.08)
+        XCTAssertLessThan(clockwiseDiff * 3, counterClockwiseDiff)
+    }
+
+    private func renderInStatusButton(_ image: NSImage) throws -> NSBitmapImageRep {
+        let button = NSStatusBarButton(frame: NSRect(origin: .zero, size: image.size))
+        button.title = ""
+        button.isBordered = false
+        button.imagePosition = .imageOnly
+        button.image = image
+        let bitmap = try XCTUnwrap(button.bitmapImageRepForCachingDisplay(in: button.bounds))
+        button.cacheDisplay(in: button.bounds, to: bitmap)
+        return bitmap
+    }
+
     /// Share of `glyph` ink that also lies on `container` ink.
     private func inkOverlap(_ glyph: NSImage, inside container: NSImage) -> Double {
         let pixels = 72
@@ -154,5 +199,69 @@ final class MenuBarIconStyleTests: XCTestCase {
         // weight bands stay meaningful if the transparent border changes.
         let glyphFraction = Double(MenuBarIconStyle.glyphSide / MenuBarIconStyle.canvasSide)
         return ink / Double(pixels * pixels) / (glyphFraction * glyphFraction)
+    }
+}
+
+/// Shared pixel-level check that compares two rendered icon frames in screen
+/// coordinates (`x` right, `y` down) against an expected clockwise rotation.
+@MainActor
+enum MenuBarIconRotationCheck {
+    static func meanAlphaDifference(
+        from base: NSImage,
+        to target: NSImage,
+        rotatedClockwiseBy degrees: Double,
+        pixels: Int = 80
+    ) throws -> Double {
+        let baseBitmap = try renderBitmap(of: base, pixels: pixels)
+        let targetBitmap = try renderBitmap(of: target, pixels: pixels)
+        return meanAlphaDifference(from: baseBitmap, to: targetBitmap, rotatedClockwiseBy: degrees)
+    }
+
+    static func meanAlphaDifference(
+        from base: NSBitmapImageRep,
+        to target: NSBitmapImageRep,
+        rotatedClockwiseBy degrees: Double
+    ) -> Double {
+        let width = min(base.pixelsWide, target.pixelsWide)
+        let height = min(base.pixelsHigh, target.pixelsHigh)
+        let centerX = Double(width - 1) / 2
+        let centerY = Double(height - 1) / 2
+        let radians = degrees * Double.pi / 180
+        let cosine = cos(radians)
+        let sine = sin(radians)
+        var total = 0.0
+        var samples = 0
+        for y in 0..<height {
+            for x in 0..<width {
+                let offsetX = Double(x) - centerX
+                let offsetY = Double(y) - centerY
+                // Inverse of clockwise rotation in y-down screen coordinates:
+                // forward maps (dx, dy) -> (dx*cos - dy*sin, dx*sin + dy*cos).
+                let sourceX = Int((offsetX * cosine + offsetY * sine + centerX).rounded())
+                let sourceY = Int((-offsetX * sine + offsetY * cosine + centerY).rounded())
+                guard sourceX >= 0, sourceX < width, sourceY >= 0, sourceY < height else { continue }
+                let targetAlpha = Double(target.colorAt(x: x, y: y)?.alphaComponent ?? 0)
+                let baseAlpha = Double(base.colorAt(x: sourceX, y: sourceY)?.alphaComponent ?? 0)
+                total += abs(targetAlpha - baseAlpha)
+                samples += 1
+            }
+        }
+        return samples == 0 ? 1 : total / Double(samples)
+    }
+
+    private static func renderBitmap(of image: NSImage, pixels: Int) throws -> NSBitmapImageRep {
+        let bitmap = try XCTUnwrap(
+            NSBitmapImageRep(
+                bitmapDataPlanes: nil, pixelsWide: pixels, pixelsHigh: pixels,
+                bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
+            )
+        )
+        bitmap.size = image.size
+        NSGraphicsContext.saveGraphicsState()
+        defer { NSGraphicsContext.restoreGraphicsState() }
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
+        image.draw(in: NSRect(origin: .zero, size: image.size))
+        return bitmap
     }
 }
