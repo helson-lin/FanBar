@@ -348,7 +348,6 @@ final class FanController: ObservableObject {
     private let helperBundlePathPreferenceKey = "fanbar.helperBundlePath"
     private let helperBuildVersion: String
     private let helperBundlePath: String
-    private let curveUpdateDeadband: Float = 0.02
 
     /// Drives the solid-hub menu bar glyph: any mode other than macOS's own
     /// automatic control counts as FanBar being in charge.
@@ -1563,9 +1562,12 @@ final class FanController: ObservableObject {
 
         let fraction = targetCurveFraction(for: temperature, force: force)
         curveTemperatureCelsius = temperature
-        if !force,
-           let previous = curveOutputFraction,
-           abs(fraction - previous) < curveUpdateDeadband {
+        guard FanCurveControlTarget.shouldApply(
+            targetFraction: fraction,
+            previousFraction: curveOutputFraction,
+            profile: curveProfile,
+            force: force
+        ) else {
             updateCurveMessage()
             return
         }
