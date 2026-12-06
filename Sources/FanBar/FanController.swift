@@ -204,6 +204,8 @@ final class FanController: ObservableObject {
     private var curvePresetSlots: [FanCoolingPreset: FanCurveProfile]
     /// User-created presets in creation order; each carries its own curve.
     @Published private(set) var customPresets: [CustomCoolingPreset]
+    /// Optional preset applied automatically once when FanBar starts.
+    @Published private(set) var startupCoolingPreset: CoolingPresetID?
     @Published private(set) var highTemperatureNotificationsEnabled: Bool
     /// Last accepted manual target, offered again when selecting Manual.
     @Published private(set) var customFixedRPM: Int?
@@ -307,6 +309,11 @@ final class FanController: ObservableObject {
     private var automaticRestoreRemainingAtSleep: TimeInterval?
     private var reapplyTask: Task<Void, Never>?
     private var helperMigrationAttempted = false
+    private var isMigratingHelper = false
+    private let startupPresetDefaults: UserDefaults?
+    private let readHelperStatus: () -> FanBarServiceStatus
+    private let applyStartupPreset: (FanController, CoolingPresetID) -> Void
+    private var startupPresetCoordinator = StartupPresetCoordinator()
     private var highTemperatureNotificationRequestID = 0
     private var thermalAlertMonitor = ThermalAlertMonitor(
         thresholdCelsius: ThermalAlertSettings.thresholdCelsius
@@ -364,6 +371,11 @@ final class FanController: ObservableObject {
         case sharedContainer
         case directory(URL)
         case disabled
+
+        var usesSharedContainer: Bool {
+            if case .sharedContainer = self { return true }
+            return false
+        }
     }
 
     // Initializes the existing controller dependency graph and restores version-scoped evidence.
@@ -378,13 +390,29 @@ final class FanController: ObservableObject {
         queryRunningHelperBuild: @escaping @Sendable () async -> HelperBuildQuery = { await HelperClient.queryRunningBuild() },
         compatibilityHistoryStore: CompatibilityControlHistoryStore? = nil,
         readUsage: (() -> SystemUsage)? = nil,
-        refreshInterval: TimeInterval? = 2
+        refreshInterval: TimeInterval? = 2,
+        startupPresetDefaults: UserDefaults? = nil,
+        readHelperStatus: (() -> FanBarServiceStatus)? = nil,
+        applyStartupPreset: ((FanController, CoolingPresetID) -> Void)? = nil
     ) {
         let usageReader = SystemUsageReader()
         self.readUsage = readUsage ?? { usageReader.sample() }
         self.makeReadingSource = makeReadingSource
         self.makeDiagnosticSource = makeDiagnosticSource
         self.queryRunningHelperBuild = queryRunningHelperBuild
+        let service = helperService
+        helperMigrationAttempted = readHelperStatus != nil
+        self.readHelperStatus = readHelperStatus ?? {
+            service.refresh()
+            return service.status
+        }
+        self.applyStartupPreset = applyStartupPreset ?? { controller, preset in
+            controller.setCoolingPreset(preset)
+        }
+        self.startupPresetDefaults = StartupPresetPreferences.resolvedDefaults(
+            explicit: startupPresetDefaults,
+            usesSharedContainer: widgetSnapshotDestination.usesSharedContainer
+        )
         if let compatibilityHistoryStore {
             self.compatibilityHistoryStore = compatibilityHistoryStore
         } else if case .sharedContainer = widgetSnapshotDestination {
@@ -403,6 +431,12 @@ final class FanController: ObservableObject {
         curveCoolingPreset = curveSnapshot.selection
         curvePresetSlots = curveSnapshot.slots
         customPresets = curveSnapshot.customPresets
+        let availablePresets = FanCoolingPreset.allCases.map { CoolingPresetID.builtIn($0) }
+            + curveSnapshot.customPresets.map { CoolingPresetID.custom($0.id) }
+        startupCoolingPreset = StartupPresetPreferences.load(
+            available: availablePresets,
+            defaults: self.startupPresetDefaults
+        )
         highTemperatureNotificationsEnabled = UserDefaults.standard.bool(
             forKey: ThermalAlertSettings.notificationsEnabledKey
         )
@@ -624,6 +658,7 @@ final class FanController: ObservableObject {
                 // Permission state has its own actionable row; keep the header focused on fan mode.
                 messageText = LocalizedControlText { fanBarText("由 macOS 自动管理", "Managed automatically by macOS") }
             }
+            applyStartupPresetIfNeeded()
         } catch {
             // Fanless Macs report no fan keys; the temperatures read above are still worth logging.
             temperatureLog.record(thermal: thermal, fans: [], mode: mode)
@@ -857,6 +892,7 @@ final class FanController: ObservableObject {
     }
 
     func setFixedRPM(_ rpm: Int) {
+        startupPresetCoordinator.cancel()
         controlNotice = nil
         applyFixedRPM(rpm, resetsAutomaticRestore: true)
     }
@@ -942,13 +978,55 @@ final class FanController: ObservableObject {
 
     /// Activates a cooling preset by running its temperature curve (menu entry).
     func setCoolingPreset(_ preset: CoolingPresetID) {
+        startupPresetCoordinator.cancel()
         controlNotice = nil
         selectCoolingCurvePreset(preset, enableControl: true, resetsAutomaticRestore: true)
     }
 
     func setAutomatic() {
+        startupPresetCoordinator.cancel()
         controlNotice = nil
         restoreAutomatic(trigger: .user)
+    }
+
+    /// Saves the preset to apply on future launches without changing the active mode now.
+    func setStartupCoolingPreset(_ preset: CoolingPresetID?) {
+        let validated = preset.flatMap { presetExists($0) ? $0 : nil }
+        startupCoolingPreset = validated
+        StartupPresetPreferences.save(validated, defaults: startupPresetDefaults)
+        if startupPresetCoordinator.pendingPreset != nil {
+            startupPresetCoordinator.cancel()
+        }
+    }
+
+    /// Arms the configured startup preset once per launch and applies it as soon
+    /// as the helper and sensor readings are ready.
+    func beginStartupPresetApplication() {
+        startupPresetCoordinator.arm(preset: startupCoolingPreset)
+        applyStartupPresetIfNeeded()
+    }
+
+    private func applyStartupPresetIfNeeded() {
+        guard let preset = startupPresetCoordinator.pendingPreset else { return }
+        guard presetExists(preset) else {
+            startupPresetCoordinator.cancel()
+            return
+        }
+        let profile = curveProfile(for: preset)
+        let hasUsableTemperature = latestThermalReading().flatMap {
+            controlTemperature(from: $0, profile: profile)
+        } != nil
+        let readiness = StartupPresetCoordinator.Readiness(
+            helperEnabled: helperState == .enabled,
+            helperMigrating: isMigratingHelper,
+            hasFans: !fans.isEmpty,
+            hasUsableTemperature: hasUsableTemperature,
+            isBusy: isBusy,
+            isAutomaticMode: mode == .automatic,
+            manualControlUnsupported: manualControlUnsupported
+        )
+        guard let target = startupPresetCoordinator.consumePresetIfReady(readiness) else { return }
+        applyStartupPreset(self, target)
     }
 
     // MARK: Notices and recovery
@@ -1068,6 +1146,7 @@ final class FanController: ObservableObject {
 
     /// Enables smart curve control for the currently selected panel preset.
     func setTemperatureCurveEnabled(_ enabled: Bool) {
+        startupPresetCoordinator.cancel()
         if enabled {
             selectCoolingCurvePreset(
                 curveCoolingPreset,
@@ -1166,6 +1245,9 @@ final class FanController: ObservableObject {
         resetsAutomaticRestore: Bool = false
     ) {
         guard presetExists(preset) else { return }
+        if enableControl {
+            startupPresetCoordinator.cancel()
+        }
         let targetProfile = curveProfile(for: preset)
         if enableControl || mode == .temperatureCurve {
             enableTemperatureCurve(
@@ -1322,6 +1404,13 @@ final class FanController: ObservableObject {
         guard case .custom(let id) = preset,
               let index = customPresets.firstIndex(where: { $0.id == id }) else { return }
         CoolingPresetPreferences.removing(preset)
+        StartupPresetPreferences.removing(preset, defaults: startupPresetDefaults)
+        if startupCoolingPreset == preset {
+            startupCoolingPreset = nil
+        }
+        if startupPresetCoordinator.pendingPreset == preset {
+            startupPresetCoordinator.cancel()
+        }
         if preset == curveCoolingPreset {
             let replacement: CoolingPresetID
             if mode == .temperatureCurve {
@@ -2167,8 +2256,7 @@ final class FanController: ObservableObject {
     }
 
     private func refreshHelperStatus() {
-        helperService.refresh()
-        switch helperService.status {
+        switch readHelperStatus() {
         case .enabled:
             helperState = .enabled
             migrateHelperIfNeeded()
@@ -2220,7 +2308,7 @@ final class FanController: ObservableObject {
         }
 
         helperMigrationAttempted = true
-        Task { @MainActor [weak self] in
+        startHelperMigration { [weak self] in
             guard let self else { return }
             do {
                 try await self.reRegisterHelper()
@@ -2248,6 +2336,17 @@ final class FanController: ObservableObject {
                 }
                 self.refreshHelperStatus()
             }
+        }
+    }
+
+    private func startHelperMigration(_ work: @escaping @MainActor () async -> Void) {
+        isMigratingHelper = true
+        Task { @MainActor [weak self] in
+            defer {
+                self?.isMigratingHelper = false
+                self?.applyStartupPresetIfNeeded()
+            }
+            await work()
         }
     }
 
