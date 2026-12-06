@@ -7,13 +7,13 @@
 2. `StackedReadoutView` 直接以 `.foregroundColor: NSColor.labelColor` 绘制两行文字，没有经过 `NSStatusBarButtonCell` 的模板图像绘制。
 
 修复：
-- 新增 `MenuBarButtonTint`，通过 `NSButtonCell.drawImage(_:withFrame:in:)` 绘制 4×4 模板色块来采样按钮当前实际的前景色（与 `NSStatusBarButton` 原生绘制在活跃、非活跃变暗、`appearsDisabled` 及深浅色模式下完全一致），仅在采样为空时回退到 `labelColor`。
-- `MenuBarIconRotor` 改为通过轻量的 `RotorHostView`（`isFlipped = true`、`wantsUpdateLayer = true`、不拦截点击、无 Core Image 过滤器）承载旋转层，在 `updateLayer()` 与外观变化时刷新着色。
-- 将叠放读数拆为 `MenuBarStackedReadoutView`，缓存模板文字 `NSImage` 并交由父按钮的 `NSButtonCell.drawImage(_:withFrame:in:)` 绘制，同时保持无固有尺寸，不触发多显示器重绘循环。
+- 新增 `MenuBarButtonTint`，通过 `NSButtonCell.drawImage(_:withFrame:in:)` 绘制 4×4 模板色块来采样按钮当前实际的前景色（窗口色彩空间不兼容 8-bit RGBA 上下文时自动回退 sRGB，仅在采样为空时回退到 `labelColor`），并提供 `appearsDisabled` 观察辅助以把状态按钮的变暗切换及时通知给 layer-backed 子视图。
+- `MenuBarIconRotor` 改为通过轻量的 `RotorHostView`（`isFlipped = true`、`wantsUpdateLayer = true`、不拦截点击、无 Core Image 过滤器）承载旋转层，在 `updateLayer()`、外观变化、backing 属性变化及 `appearsDisabled` 切换时刷新着色与缩放比例，并在 `detach()` 中清理半挂载状态。
+- 将叠放读数拆为 `MenuBarStackedReadoutView`，缓存模板文字 `NSImage` 并交由父按钮的 `NSButtonCell.drawImage(_:withFrame:in:)` 绘制，观察父按钮 `appearsDisabled` 触发重绘，同时保持无固有尺寸，不触发多显示器重绘循环。
 
 回归测试：
-- `Tests/FanBarTests/MenuBarIconRotorTests.swift`：`testSpinningIconTintDimsWhenStatusButtonDims` 与 `testButtonTintFallsBackToLabelColorWhenCellDrawsNothing`，覆盖变暗状态、深浅色切换、点击透传、清理与回退路径；原有 `testSpinningIconUsesNoBackdropOrCoreImageFilters` 继续约束无滤镜。
-- `Tests/FanBarTests/MenuBarStackedReadoutViewTests.swift`：`testStackedReadoutDimsWhenStatusButtonDims` 与 `testStackedReadoutRendersStandaloneAndHandlesEmptyState`，验证状态按钮变暗时叠放读数像素亮度随之下调，以及空文本与独立渲染路径。
+- `Tests/FanBarTests/MenuBarIconRotorTests.swift`：`testSpinningIconTintDimsWhenStatusButtonDims`、`testButtonTintRetriesSRGBWhenPreferredColorSpaceIsIncompatible`、`testDetachRemovesHostViewAfterPartialAttachment` 与 `testButtonTintFallsBackToLabelColorWhenCellDrawsNothing`，覆盖深浅色变暗、`appearsDisabled` 自动同步、backing 缩放与着色刷新、非兼容色彩空间回退 sRGB、点击透传与半挂载清理；原有 `testSpinningIconUsesNoBackdropOrCoreImageFilters` 继续约束无滤镜。
+- `Tests/FanBarTests/MenuBarStackedReadoutViewTests.swift`：`testStackedReadoutDimsWhenStatusButtonDims`、`testStackedReadoutInvalidatesCachedTemplateWhenTextChanges` 与 `testStackedReadoutRendersStandaloneAndHandlesEmptyState`，验证深浅色下 `appearsDisabled` 触发重绘与亮度/透明度下调、挂载状态下文本变更失效模板缓存，以及空文本与独立渲染路径。
 
 影响范围：主菜单栏项的旋转图标与「温度与转速（上下排列）」读数渲染。未改动风扇控制、SMC、Helper、XPC 协议、CLI、存储格式或本地化文案。
 

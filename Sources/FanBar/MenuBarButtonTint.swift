@@ -20,27 +20,37 @@ enum MenuBarButtonTint {
 
     /// Resolves the foreground color `button` currently applies to template
     /// images, falling back to `labelColor` if the cell draws nothing.
-    static func resolvedCGColor(for button: NSButton) -> CGColor {
-        if let sampled = sampleCellColor(for: button) {
+    static func resolvedCGColor(
+        for button: NSButton,
+        preferredColorSpace: CGColorSpace? = nil
+    ) -> CGColor {
+        let colorSpace = preferredColorSpace ?? button.window?.colorSpace?.cgColorSpace
+        if let sampled = sampleCellColor(for: button, preferredColorSpace: colorSpace) {
             return sampled
         }
         return fallbackLabelColor(for: button)
     }
 
-    private static func sampleCellColor(for button: NSButton) -> CGColor? {
-        guard let cell = button.cell as? NSButtonCell else { return nil }
-        let colorSpace = button.window?.colorSpace?.cgColorSpace
-            ?? CGColorSpace(name: CGColorSpace.sRGB)
-            ?? CGColorSpaceCreateDeviceRGB()
-        guard let context = CGContext(
-            data: nil,
-            width: sampleSide,
-            height: sampleSide,
-            bitsPerComponent: 8,
-            bytesPerRow: 0,
-            space: colorSpace,
-            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-        ) else {
+    /// Observes `NSStatusBarButton.appearsDisabled` so layer-backed subviews
+    /// refresh when AppKit toggles dimming without invalidating child views.
+    static func observeAppearsDisabled(
+        on button: NSButton,
+        onChange: @escaping @MainActor () -> Void
+    ) -> NSKeyValueObservation? {
+        guard let statusButton = button as? NSStatusBarButton else { return nil }
+        return statusButton.observe(\.appearsDisabled, options: [.old, .new]) { _, change in
+            guard change.oldValue != change.newValue else { return }
+            MainActor.assumeIsolated(onChange)
+        }
+    }
+
+    private static func sampleCellColor(
+        for button: NSButton,
+        preferredColorSpace: CGColorSpace?
+    ) -> CGColor? {
+        guard let cell = button.cell as? NSButtonCell,
+              let context = makeSampleContext(preferredColorSpace: preferredColorSpace)
+        else {
             return nil
         }
 
@@ -59,6 +69,29 @@ enum MenuBarButtonTint {
             return nil
         }
         return sampled.cgColor
+    }
+
+    private static func makeSampleContext(preferredColorSpace: CGColorSpace?) -> CGContext? {
+        let candidates = [
+            preferredColorSpace,
+            CGColorSpace(name: CGColorSpace.sRGB),
+            CGColorSpaceCreateDeviceRGB()
+        ].compactMap { $0 }
+
+        for colorSpace in candidates {
+            if let context = CGContext(
+                data: nil,
+                width: sampleSide,
+                height: sampleSide,
+                bitsPerComponent: 8,
+                bytesPerRow: 0,
+                space: colorSpace,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            ) {
+                return context
+            }
+        }
+        return nil
     }
 
     private static func fallbackLabelColor(for button: NSButton) -> CGColor {

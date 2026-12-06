@@ -11,19 +11,23 @@ import AppKit
 /// replicant's appearance without triggering extra redraws.
 @MainActor
 final class MenuBarStackedReadoutView: NSView {
+    private struct CachedTemplate {
+        let size: NSSize
+        let image: NSImage
+    }
+
     private nonisolated static let lineHeight: CGFloat = 10
 
     var text = "" {
         didSet {
             guard text != oldValue else { return }
             cachedTemplate = nil
-            cachedSize = .zero
             needsDisplay = true
         }
     }
 
-    private var cachedTemplate: NSImage?
-    private var cachedSize: NSSize = .zero
+    private var cachedTemplate: CachedTemplate?
+    private var appearsDisabledObservation: NSKeyValueObservation?
 
     override var isFlipped: Bool { true }
 
@@ -31,10 +35,18 @@ final class MenuBarStackedReadoutView: NSView {
         nil
     }
 
+    override func viewDidMoveToSuperview() {
+        super.viewDidMoveToSuperview()
+        appearsDisabledObservation = (superview as? NSButton).flatMap { button in
+            MenuBarButtonTint.observeAppearsDisabled(on: button) { [weak self] in
+                self?.needsDisplay = true
+            }
+        }
+    }
+
     override func draw(_ dirtyRect: NSRect) {
         guard !text.isEmpty, bounds.width > 0, bounds.height > 0 else { return }
         let lines = text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
-        guard !lines.isEmpty else { return }
 
         if let button = superview as? NSButton, let cell = button.cell as? NSButtonCell {
             let image = templateImage(for: lines, size: bounds.size)
@@ -46,8 +58,8 @@ final class MenuBarStackedReadoutView: NSView {
     }
 
     private func templateImage(for lines: [String], size: NSSize) -> NSImage {
-        if let cachedTemplate, cachedSize == size {
-            return cachedTemplate
+        if let cachedTemplate, cachedTemplate.size == size {
+            return cachedTemplate.image
         }
         let font = MenuBarButtonContent.stackedFont
         let image = NSImage(size: size, flipped: true) { rect in
@@ -55,8 +67,7 @@ final class MenuBarStackedReadoutView: NSView {
             return true
         }
         image.isTemplate = true
-        cachedTemplate = image
-        cachedSize = size
+        cachedTemplate = CachedTemplate(size: size, image: image)
         return image
     }
 

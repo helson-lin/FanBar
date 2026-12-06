@@ -44,19 +44,26 @@ final class MenuBarIconRotorTests: XCTestCase {
         rotor.show(image, in: CGRect(x: 4, y: 3, width: 16, height: 16), on: button)
         let hostView = try XCTUnwrap(button.subviews.first { !initialSubviews.contains(ObjectIdentifier($0)) })
         let tintLayer = try XCTUnwrap(hostView.layer?.sublayers?.first)
+        let glyphLayer = try XCTUnwrap(tintLayer.mask)
         XCTAssertNil(hostView.hitTest(NSPoint(x: 8, y: 8)))
 
         let activeDark = try XCTUnwrap(sRGBColor(tintLayer.backgroundColor))
         XCTAssertGreaterThan(activeDark.redComponent, 0.8)
         XCTAssertGreaterThan(activeDark.alphaComponent, 0.7)
 
+        // Setting `appearsDisabled` must refresh tint without requiring a manual `updateLayer()`.
         button.appearsDisabled = true
-        hostView.updateLayer()
         let dimmedDark = try XCTUnwrap(sRGBColor(tintLayer.backgroundColor))
         XCTAssertLessThan(
             dimmedDark.redComponent * dimmedDark.alphaComponent,
             activeDark.redComponent * activeDark.alphaComponent * 0.6
         )
+
+        // `updateLayer()` also refreshes tint for AppKit's inactive-menu-bar invalidation path.
+        tintLayer.backgroundColor = NSColor.black.cgColor
+        hostView.updateLayer()
+        let refreshedDark = try XCTUnwrap(sRGBColor(tintLayer.backgroundColor))
+        XCTAssertGreaterThan(refreshedDark.redComponent, 0.5)
 
         button.appearsDisabled = false
         button.appearance = NSAppearance(named: .aqua)
@@ -65,9 +72,58 @@ final class MenuBarIconRotorTests: XCTestCase {
         XCTAssertLessThan(activeLight.redComponent, 0.2)
         XCTAssertGreaterThan(activeLight.alphaComponent, 0.7)
 
+        button.appearsDisabled = true
+        let dimmedLight = try XCTUnwrap(sRGBColor(tintLayer.backgroundColor))
+        XCTAssertLessThan(dimmedLight.redComponent, 0.4)
+        XCTAssertLessThan(dimmedLight.alphaComponent, activeLight.alphaComponent * 0.7)
+
+        tintLayer.contentsScale = 1
+        glyphLayer.contentsScale = 1
+        tintLayer.backgroundColor = NSColor.white.cgColor
         hostView.viewDidChangeBackingProperties()
+        let expectedScale = button.window?.backingScaleFactor ?? 2
+        XCTAssertEqual(tintLayer.contentsScale, expectedScale)
+        XCTAssertEqual(glyphLayer.contentsScale, expectedScale)
+        let refreshedLight = try XCTUnwrap(sRGBColor(tintLayer.backgroundColor))
+        XCTAssertLessThan(refreshedLight.redComponent, 0.4)
+
         rotor.detach()
         XCTAssertFalse(rotor.isAttached)
+    }
+
+    func testButtonTintRetriesSRGBWhenPreferredColorSpaceIsIncompatible() throws {
+        let button = NSStatusBarButton(frame: NSRect(x: 0, y: 0, width: 24, height: 22))
+        button.appearance = NSAppearance(named: .darkAqua)
+        let activeDark = try XCTUnwrap(sRGBColor(MenuBarButtonTint.resolvedCGColor(for: button)))
+
+        button.appearsDisabled = true
+        let sampledWithCMYK = try XCTUnwrap(
+            sRGBColor(
+                MenuBarButtonTint.resolvedCGColor(
+                    for: button,
+                    preferredColorSpace: CGColorSpaceCreateDeviceCMYK()
+                )
+            )
+        )
+        XCTAssertLessThan(
+            sampledWithCMYK.redComponent * sampledWithCMYK.alphaComponent,
+            activeDark.redComponent * activeDark.alphaComponent * 0.6
+        )
+    }
+
+    func testDetachRemovesHostViewAfterPartialAttachment() throws {
+        let rotor = MenuBarIconRotor()
+        let button = NSStatusBarButton(frame: NSRect(x: 0, y: 0, width: 24, height: 22))
+        let initialSubviews = Set(button.subviews.map(ObjectIdentifier.init))
+        let image = MenuBarIconAnimator.staticIcon(style: .defaultStyle, isManual: false)
+
+        rotor.show(image, in: CGRect(x: 4, y: 3, width: 16, height: 16), on: button)
+        let hostView = try XCTUnwrap(button.subviews.first { !initialSubviews.contains(ObjectIdentifier($0)) })
+        hostView.layer?.sublayers?.forEach { $0.removeFromSuperlayer() }
+        XCTAssertFalse(rotor.isAttached)
+
+        rotor.detach()
+        XCTAssertNil(hostView.superview)
     }
 
     func testButtonTintFallsBackToLabelColorWhenCellDrawsNothing() throws {
