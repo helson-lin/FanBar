@@ -1,5 +1,23 @@
 # 面板数据与显示问题复盘
 
+## 温控曲线转速卡死在同一数值、实时圆点偏离曲线
+
+根因：`FanCurveProfile.minimumFractionStep`（可在「高级 → 每步最大变化」选为 2%）与 `FanController.curveUpdateDeadband` 同为 32 位浮点数 `Float(0.02)`。`FanCurveControlTarget.fraction` 按 `previousFraction ± 0.02` 限幅后，在 `[0.50, 1.00]` 区间（含 66%）以及多个低区间的 IEEE-754 单精度舍入结果满足 `abs((previous ± 0.02) - previous) == 0.019999981 < Float(0.02)`。`FanController.updateTemperatureCurve` 更新 `curveTemperatureCelsius` 后在死区判断处直接返回，永久丢弃后续升速与降速写入，导致转速锁死且曲线图上的实时圆点脱离曲线（直到切换预设跳过死区才恢复）。此外，当剩余差值小于 2%（例如 `1% → 0%` 停转、`99% → 100%` 满转，或奇数峰值预设 65%/85%/95% 的最后 1%）时，原有死区也会阻止曲线收尾到达端点。
+
+修复：
+- 将死区与是否下发判断提取到纯函数 `FanCurveControlTarget.shouldApply`（常量 `updateDeadband = 0.02`），引入 `roundingTolerance`（`1e-5`）吸收单精度浮点舍入误差，确保 2% 最小步进在 `0%–100%` 任一位置上下调节都不会被死区吞掉，同时继续抑制非端点的 2% 以内抖动。
+- 在 `FanCurveControlTarget.fraction` 中消去多步累积到目标 `1e-5` 以内的单精度尾差，避免降速到 0% 前多出一拍微小正值（仍按硬件最低转速运行）。
+- 对到达曲线下界（如 0% 怠速）或上界（如 100% 满速或预设峰值 65%/85%/95%）的过渡放行死区，避免卡在距端点 1% 处；离开端点的小幅抖动仍受死区抑制。
+- `FanController.updateTemperatureCurve` 改用 `FanCurveControlTarget.shouldApply`，移除重复的私有 `curveUpdateDeadband`。
+
+回归测试位于 `Tests/FanBarTests/FanCurveControlTargetTests.swift`：
+- `testMinimumStepNeverStallsAtDeadbandAcrossAllIntegerPercentages`：遍历 `0%–100%` 全部整数百分比的升速与降速，断言 2% 最小步进永不被死区吞掉。
+- `testExtremePresetAtMinimumStepConvergesFromSixtySixPercentToMaxAndIdle`：复现 #209 截图场景（Extreme 在 88°C 卡在 66%），验证多拍收敛到精确 100% 并降温回精确 0% 怠速。
+- `testAllBuiltInPresetsConvergeEndToEndAtMinimumAndDefaultSteps`：覆盖四个内置预设（含奇数峰值 65%/85%/95%）在 2% 与 5% 步进下的双向端到端收敛。
+- `testSubDeadbandInteriorJitterRemainsSuppressed`、`testEndpointReachabilityFinishesIdleAndMaximumTransitions`、`testForceAndMissingPreviousFractionAlwaysApply`：覆盖非端点抖动抑制、端点可达性、强制重写与失败后无基值恢复。
+
+影响范围：智能温控曲线的步进收敛与死区过滤。未改动 SMC 驱动、Helper、XPC 协议、硬件转速上下限、睡眠交还、CLI、存储格式或本地化文案。
+
 ## 菜单栏变暗时风扇图标与上下叠放读数仍保持高亮
 
 根因：非活跃显示器的菜单栏变暗时，AppKit 会切换状态项的活跃状态并递归标记按钮及其 `NSView` 子视图重绘，但 `NSColor.labelColor` 在深色/浅色外观下仍解析为全亮前景色，只有 `NSStatusBarButtonCell` 自身的模板绘制管线会套用变暗状态。FanBar 的两处自定义绘制均绕过了该管线：

@@ -420,6 +420,14 @@ struct TemperatureFanCurve {
 /// applied output. Output-based hysteresis persists across flat samples and
 /// avoids lowering fan speed while the underlying curve is asking to rise.
 enum FanCurveControlTarget {
+    /// Minimum automatic fraction change before issuing another SMC write.
+    static let updateDeadband: Float = 0.02
+
+    /// Absorbs 32-bit `Float` rounding so a rate-limited step at
+    /// `FanCurveProfile.minimumFractionStep` (0.02) is never dropped by the
+    /// equal 0.02 deadband (e.g. `(0.66 + 0.02) - 0.66 == 0.019999981`).
+    private static let roundingTolerance: Float = 1e-5
+
     static func fraction(
         profile: FanCurveProfile,
         temperature: Double,
@@ -440,10 +448,55 @@ enum FanCurveControlTarget {
         }
 
         let step = profile.maxFractionStepPerUpdate
-        return min(
+        let clamped = min(
             max(hysteresisAdjusted, previousFraction - step),
             previousFraction + step
         )
+        // Drop accumulated Float32 step drift when already within rounding
+        // tolerance of the target so multi-step descents do not leave a tiny
+        // positive sliver (still minimum RPM) one tick before reaching 0%.
+        if abs(hysteresisAdjusted - clamped) <= roundingTolerance {
+            return hysteresisAdjusted
+        }
+        return clamped
+    }
+
+    /// Decides whether a resolved curve target should be written to the SMC.
+    /// Suppresses sub-deadband interior jitter while ensuring rate-limited
+    /// steps at the minimum step size and transitions to the curve's floor
+    /// (such as 0% idle) or ceiling (such as 100% max) always apply.
+    static func shouldApply(
+        targetFraction: Float,
+        previousFraction: Float?,
+        profile: FanCurveProfile? = nil,
+        force: Bool,
+        deadband: Float = updateDeadband
+    ) -> Bool {
+        if force { return true }
+        guard let previousFraction else { return true }
+        if targetFraction == previousFraction { return false }
+        if reachesBoundary(
+            target: targetFraction,
+            previous: previousFraction,
+            profile: profile
+        ) {
+            return true
+        }
+
+        let threshold = max(deadband - roundingTolerance, 0)
+        return abs(targetFraction - previousFraction) >= threshold
+    }
+
+    private static func reachesBoundary(
+        target: Float,
+        previous: Float,
+        profile: FanCurveProfile?
+    ) -> Bool {
+        let floor = profile?.points.map(\.fraction).min() ?? FanCurveProfile.minimumFraction
+        let ceiling = profile?.points.map(\.fraction).max() ?? FanCurveProfile.maximumFraction
+        let reachesFloor = target <= floor && previous > floor
+        let reachesCeiling = target >= ceiling && previous < ceiling
+        return reachesFloor || reachesCeiling
     }
 }
 
