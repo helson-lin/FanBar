@@ -337,4 +337,11 @@ final class FanCurveControlTargetTests: XCTestCase {
             )
         )
     }
+
+    func testCurveProfileFractionBoundsMatchAnchorExtremaAndDefaultWhenEmpty() {
+        XCTAssertEqual(FanCoolingPreset.silent.factoryCurve.fractionBounds, 0.0...0.65)
+        XCTAssertEqual(FanCoolingPreset.extreme.factoryCurve.fractionBounds, 0.0...1.0)
+        let empty = FanCurveProfile(sensor: .cpu, points: [])
+        XCTAssertEqual(empty.fractionBounds, 0.0...1.0)
+    }
 }

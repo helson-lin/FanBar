@@ -10,24 +10,26 @@ enum StartupPresetPreferences {
 
     static func resolvedDefaults(
         explicit: UserDefaults?,
-        usesSharedContainer: Bool
+        persistToStandardDefaults: Bool
     ) -> UserDefaults? {
-        explicit ?? (usesSharedContainer ? .standard : nil)
+        explicit ?? (persistToStandardDefaults ? .standard : nil)
     }
 
     /// Loads the saved startup preset, returning `nil` when unset, malformed,
-    /// or pointing to a custom preset that no longer exists. Dangling tokens
-    /// are cleared so deleted custom presets do not linger in defaults.
+    /// or pointing to a custom preset that no longer exists. Malformed and
+    /// dangling values (including empty strings and non-string entries) are
+    /// cleared so invalid entries do not linger in defaults.
     static func load(
         available: [CoolingPresetID],
         defaults: UserDefaults? = .standard
     ) -> CoolingPresetID? {
         guard let defaults,
-              let token = defaults.string(forKey: preferenceKey),
-              !token.isEmpty else {
+              let storedValue = defaults.object(forKey: preferenceKey) else {
             return nil
         }
-        guard let preset = CoolingPresetID(token: token),
+        guard let token = storedValue as? String,
+              !token.isEmpty,
+              let preset = CoolingPresetID(token: token),
               available.contains(preset) else {
             defaults.removeObject(forKey: preferenceKey)
             return nil
@@ -57,14 +59,31 @@ enum StartupPresetPreferences {
     }
 }
 
+/// Runtime dependencies for startup-preset launch coordination.
+/// Tests override these explicitly instead of touching live helper XPC,
+/// `SMAppService` migration, shared `UserDefaults`, or the system clock.
+struct StartupPresetRuntime {
+    var defaults: UserDefaults?
+    var readHelperStatus: (() -> FanBarServiceStatus)?
+    var skipHelperMigration: Bool = false
+    var applyPreset: ((FanController, CoolingPresetID) -> Void)?
+    var restoreAutomatic: (() -> Void)?
+    var now: () -> Date = Date.init
+}
+
 /// One-shot launch coordinator for the optional startup preset.
-/// Ensures a configured startup preset runs at most once per launch, only when
-/// the helper and sensor readings are ready, and never overrides a later mode
-/// chosen by the user.
+/// Ensures a configured startup preset runs at most once per launch within the
+/// launch readiness window, only when the helper and live sensor readings are
+/// ready, and never overrides a later mode chosen by the user.
 struct StartupPresetCoordinator: Equatable, Sendable {
+    /// Maximum time after launch during which a pending startup preset may
+    /// still apply once helper and sensor readiness arrive, so a late approval
+    /// or sensor recovery hours later cannot take over the fans unexpectedly.
+    static let launchWindow: TimeInterval = 60
+
     enum State: Equatable, Sendable {
         case idle
-        case pending(CoolingPresetID)
+        case pending(CoolingPresetID, armedAt: Date)
         case completed
     }
 
@@ -91,27 +110,51 @@ struct StartupPresetCoordinator: Equatable, Sendable {
     private(set) var state: State = .idle
 
     var pendingPreset: CoolingPresetID? {
-        if case .pending(let preset) = state { return preset }
+        if case .pending(let preset, _) = state { return preset }
         return nil
     }
 
     /// Arms startup application once at launch. Calling again after arming or
     /// completion is a no-op so re-entrancy cannot apply twice.
-    mutating func arm(preset: CoolingPresetID?) {
+    mutating func arm(preset: CoolingPresetID?, at now: Date = Date()) {
         guard state == .idle else { return }
-        state = preset.map(State.pending) ?? .completed
+        state = preset.map { State.pending($0, armedAt: now) } ?? .completed
     }
 
-    /// Cancels any pending startup application so a user mode choice or setting
-    /// change is never overwritten later in the same launch.
+    /// Cancels any current or future startup application for this launch so a
+    /// user mode choice, compatibility test, or failed helper migration is
+    /// never overwritten later in the same launch.
     mutating func cancel() {
         state = .completed
     }
 
-    /// Returns the pending preset once when `readiness.canApply` holds and
-    /// transitions to `.completed`; returns `nil` otherwise.
-    mutating func consumePresetIfReady(_ readiness: Readiness) -> CoolingPresetID? {
-        guard case .pending(let preset) = state, readiness.canApply else {
+    /// Cancels an already-armed pending preset without preventing a future
+    /// `arm(...)` call while still `.idle`.
+    mutating func cancelIfPending() {
+        if case .pending = state {
+            state = .completed
+        }
+    }
+
+    /// Cancels an already-armed pending preset only when it matches `preset`.
+    mutating func cancelIfPending(matching preset: CoolingPresetID) {
+        if case .pending(let pending, _) = state, pending == preset {
+            state = .completed
+        }
+    }
+
+    /// Returns the pending preset once when within `launchWindow` and
+    /// `readiness.canApply` holds, transitioning to `.completed`. Expires to
+    /// `.completed` once `launchWindow` has elapsed.
+    mutating func consumePresetIfReady(_ readiness: Readiness, at now: Date = Date()) -> CoolingPresetID? {
+        guard case .pending(let preset, let armedAt) = state else {
+            return nil
+        }
+        if now.timeIntervalSince(armedAt) > Self.launchWindow {
+            state = .completed
+            return nil
+        }
+        guard readiness.canApply else {
             return nil
         }
         state = .completed
@@ -150,20 +193,20 @@ struct StartupPresetRow: View {
             Spacer(minLength: 12)
             Picker(
                 fanBarText("启动预设", "Startup preset"),
-                selection: Binding(
-                    get: { controller.startupCoolingPreset?.token ?? "" },
-                    set: { controller.setStartupCoolingPreset(CoolingPresetID(token: $0)) }
+                selection: Binding<CoolingPresetID?>(
+                    get: { controller.startupCoolingPreset },
+                    set: { controller.setStartupCoolingPreset($0) }
                 )
             ) {
-                Text(fanBarText("无（自动）", "None (Automatic)")).tag("")
+                Text(fanBarText("无（自动）", "None (Automatic)")).tag(CoolingPresetID?.none)
                 Divider()
                 ForEach(builtInPresets) { preset in
-                    Text(preset.title).tag(preset.id.token)
+                    Text(preset.title).tag(CoolingPresetID?.some(preset.id))
                 }
                 if !customPresets.isEmpty {
                     Divider()
                     ForEach(customPresets) { preset in
-                        Text(preset.title).tag(preset.id.token)
+                        Text(preset.title).tag(CoolingPresetID?.some(preset.id))
                     }
                 }
             }

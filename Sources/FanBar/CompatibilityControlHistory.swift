@@ -7,6 +7,13 @@ struct CompatibilityControlHistory: Codable {
     var manualFailure: CompatibilityControlFailure?
     var curveFailure: CompatibilityControlFailure?
     let recordedAt: Date
+
+    /// True when this exact device/OS/app/helper combination already recorded
+    /// a missing fan mode key (`MODE_KEY_MISSING`) and no mode write succeeded.
+    var indicatesMissingFanModeKey: Bool {
+        guard manual != .requestSucceeded, curve != .requestSucceeded else { return false }
+        return manualFailure?.code == .modeKeyMissing || curveFailure?.code == .modeKeyMissing
+    }
 }
 
 /// Only local control evidence; never contains credentials or a device identifier.

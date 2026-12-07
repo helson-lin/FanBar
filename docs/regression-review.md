@@ -1,5 +1,22 @@
 # 面板数据与显示问题复盘
 
+## 菜单栏旋转风扇图标呈逆时针转动
+
+根因：两条菜单栏图标动画路径的坐标系旋转符号均与屏幕顺时针方向相反：
+1. Apple silicon 路径的 `MenuBarIconRotor` 挂载在 `isFlipped = true`（Y 轴向下）的状态栏按钮与 `RotorHostView` 中，`transform.rotation.z` 从 `0` 动画到 `-2π` 在屏幕空间表现为逆时针。
+2. Intel / 帧替换路径的 `MenuBarIconStyle.rotatedIcon` 在非翻转（Y 轴向上）的 `NSImage` 绘图上下文中向 `NSAffineTransform.rotate(byDegrees:)` 直接传入正角度，同样产生屏幕逆时针旋转。
+
+修复：
+- `MenuBarIconRotor` 将 `transform.rotation.z` 目标值由 `-2π` 改为 `+2π`，在翻转坐标系中沿屏幕顺时针旋转。
+- `MenuBarIconStyle` 将 `NSAffineTransform.rotate(byDegrees:)` 角度取反（`-degrees`），使 `MenuBarIconAnimator` 递增角度帧在屏幕上顺时针步进，与面板内 `SpinningFanGlyph` 一致。保留 0 RPM 惯性停转与转速映射。
+
+回归测试：
+- `Tests/FanBarTests/MenuBarIconRotorTests.swift`：`testRotorAnimationTurnsClockwiseInFlippedButtonGeometry`，验证翻转按钮坐标系下动画目标角为 `+2π` 且单步矩阵将 12 点钟位置旋向 3 点钟方向。
+- `Tests/FanBarTests/MenuBarIconStyleTests.swift`：`testRotatedIconTurnsClockwiseInScreenCoordinates`，以不对称测试图像验证正角度在屏幕坐标中顺时针旋转。
+- `Tests/FanBarTests/MenuBarIconAnimatorTests.swift`：`testAdvancingFramesRotateClockwiseInScreenCoordinates`，验证帧替换路径随时间推进的量化帧在屏幕上顺时针转动。
+
+影响范围：菜单栏动态风扇图标的旋转方向。未改动转速映射、0 RPM 停转、风扇控制、SMC、Helper、XPC 协议、CLI 或文案。
+
 ## 温控曲线转速卡死在同一数值、实时圆点偏离曲线
 
 根因：`FanCurveProfile.minimumFractionStep`（可在「高级 → 每步最大变化」选为 2%）与 `FanController.curveUpdateDeadband` 同为 32 位浮点数 `Float(0.02)`。`FanCurveControlTarget.fraction` 按 `previousFraction ± 0.02` 限幅后，在 `[0.50, 1.00]` 区间（含 66%）以及多个低区间的 IEEE-754 单精度舍入结果满足 `abs((previous ± 0.02) - previous) == 0.019999981 < Float(0.02)`。`FanController.updateTemperatureCurve` 更新 `curveTemperatureCelsius` 后在死区判断处直接返回，永久丢弃后续升速与降速写入，导致转速锁死且曲线图上的实时圆点脱离曲线（直到切换预设跳过死区才恢复）。此外，当剩余差值小于 2%（例如 `1% → 0%` 停转、`99% → 100%` 满转，或奇数峰值预设 65%/85%/95% 的最后 1%）时，原有死区也会阻止曲线收尾到达端点。

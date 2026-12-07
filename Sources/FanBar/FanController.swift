@@ -310,9 +310,8 @@ final class FanController: ObservableObject {
     private var reapplyTask: Task<Void, Never>?
     private var helperMigrationAttempted = false
     private var isMigratingHelper = false
+    private let startupPresetRuntime: StartupPresetRuntime
     private let startupPresetDefaults: UserDefaults?
-    private let readHelperStatus: () -> FanBarServiceStatus
-    private let applyStartupPreset: (FanController, CoolingPresetID) -> Void
     private var startupPresetCoordinator = StartupPresetCoordinator()
     private var highTemperatureNotificationRequestID = 0
     private var thermalAlertMonitor = ThermalAlertMonitor(
@@ -390,27 +389,18 @@ final class FanController: ObservableObject {
         compatibilityHistoryStore: CompatibilityControlHistoryStore? = nil,
         readUsage: (() -> SystemUsage)? = nil,
         refreshInterval: TimeInterval? = 2,
-        startupPresetDefaults: UserDefaults? = nil,
-        readHelperStatus: (() -> FanBarServiceStatus)? = nil,
-        applyStartupPreset: ((FanController, CoolingPresetID) -> Void)? = nil
+        startupPresetRuntime: StartupPresetRuntime = StartupPresetRuntime()
     ) {
         let usageReader = SystemUsageReader()
         self.readUsage = readUsage ?? { usageReader.sample() }
         self.makeReadingSource = makeReadingSource
         self.makeDiagnosticSource = makeDiagnosticSource
         self.queryRunningHelperBuild = queryRunningHelperBuild
-        let service = helperService
-        helperMigrationAttempted = readHelperStatus != nil
-        self.readHelperStatus = readHelperStatus ?? {
-            service.refresh()
-            return service.status
-        }
-        self.applyStartupPreset = applyStartupPreset ?? { controller, preset in
-            controller.setCoolingPreset(preset)
-        }
-        self.startupPresetDefaults = StartupPresetPreferences.resolvedDefaults(
-            explicit: startupPresetDefaults,
-            usesSharedContainer: widgetSnapshotDestination.usesSharedContainer
+        self.startupPresetRuntime = startupPresetRuntime
+        helperMigrationAttempted = startupPresetRuntime.skipHelperMigration
+        startupPresetDefaults = StartupPresetPreferences.resolvedDefaults(
+            explicit: startupPresetRuntime.defaults,
+            persistToStandardDefaults: widgetSnapshotDestination.usesSharedContainer
         )
         if let compatibilityHistoryStore {
             self.compatibilityHistoryStore = compatibilityHistoryStore
@@ -463,6 +453,7 @@ final class FanController: ObservableObject {
             manualControlEvidence = saved.manual
             curveControlEvidence = saved.curve
             controlEvidenceRecordedAt = saved.recordedAt
+            manualControlUnsupported = saved.indicatesMissingFanModeKey
         }
         isLoadingControlHistory = false
         if case .disabled = widgetSnapshotDestination {
@@ -793,8 +784,10 @@ final class FanController: ObservableObject {
     /// Tests start only from system control, so restoration has one unambiguous target.
     func testCompatibilityControl() {
         guard !isBusy, helperState == .enabled, mode == .automatic else { return }
-        // The test drives the fans itself; a pending lockout retry must not resume afterwards.
+        // The test drives the fans itself; neither a lockout retry nor a pending
+        // startup preset may take over afterwards.
         smcLockoutRetrier.cancel()
+        startupPresetCoordinator.cancel()
         isBusy = true
         isTestingCompatibilityControl = true
         compatibilityControlText = LocalizedControlText { fanBarText("正在测试控制能力并恢复系统控制…", "Testing control and restoring system control…") }
@@ -977,7 +970,6 @@ final class FanController: ObservableObject {
 
     /// Activates a cooling preset by running its temperature curve (menu entry).
     func setCoolingPreset(_ preset: CoolingPresetID) {
-        startupPresetCoordinator.cancel()
         controlNotice = nil
         selectCoolingCurvePreset(preset, enableControl: true, resetsAutomaticRestore: true)
     }
@@ -985,6 +977,10 @@ final class FanController: ObservableObject {
     func setAutomatic() {
         startupPresetCoordinator.cancel()
         controlNotice = nil
+        if let restoreOverride = startupPresetRuntime.restoreAutomatic {
+            restoreOverride()
+            return
+        }
         restoreAutomatic(trigger: .user)
     }
 
@@ -993,15 +989,13 @@ final class FanController: ObservableObject {
         let validated = preset.flatMap { presetExists($0) ? $0 : nil }
         startupCoolingPreset = validated
         StartupPresetPreferences.save(validated, defaults: startupPresetDefaults)
-        if startupPresetCoordinator.pendingPreset != nil {
-            startupPresetCoordinator.cancel()
-        }
+        startupPresetCoordinator.cancelIfPending()
     }
 
     /// Arms the configured startup preset once per launch and applies it as soon
-    /// as the helper and sensor readings are ready.
+    /// as the helper and live sensor readings are ready.
     func beginStartupPresetApplication() {
-        startupPresetCoordinator.arm(preset: startupCoolingPreset)
+        startupPresetCoordinator.arm(preset: startupCoolingPreset, at: startupPresetRuntime.now())
         applyStartupPresetIfNeeded()
     }
 
@@ -1012,7 +1006,8 @@ final class FanController: ObservableObject {
             return
         }
         let profile = curveProfile(for: preset)
-        let hasUsableTemperature = latestThermalReading().flatMap {
+        // Require a live reading from this session rather than disk-loaded history.
+        let hasUsableTemperature = compatibilityObservation?.thermal.flatMap {
             controlTemperature(from: $0, profile: profile)
         } != nil
         let readiness = StartupPresetCoordinator.Readiness(
@@ -1024,8 +1019,15 @@ final class FanController: ObservableObject {
             isAutomaticMode: mode == .automatic,
             manualControlUnsupported: manualControlUnsupported
         )
-        guard let target = startupPresetCoordinator.consumePresetIfReady(readiness) else { return }
-        applyStartupPreset(self, target)
+        guard let target = startupPresetCoordinator.consumePresetIfReady(
+            readiness,
+            at: startupPresetRuntime.now()
+        ) else { return }
+        if let applyOverride = startupPresetRuntime.applyPreset {
+            applyOverride(self, target)
+        } else {
+            setCoolingPreset(target)
+        }
     }
 
     // MARK: Notices and recovery
@@ -1145,7 +1147,6 @@ final class FanController: ObservableObject {
 
     /// Enables smart curve control for the currently selected panel preset.
     func setTemperatureCurveEnabled(_ enabled: Bool) {
-        startupPresetCoordinator.cancel()
         if enabled {
             selectCoolingCurvePreset(
                 curveCoolingPreset,
@@ -1243,10 +1244,10 @@ final class FanController: ObservableObject {
         enableControl: Bool = false,
         resetsAutomaticRestore: Bool = false
     ) {
-        guard presetExists(preset) else { return }
         if enableControl {
             startupPresetCoordinator.cancel()
         }
+        guard presetExists(preset) else { return }
         let targetProfile = curveProfile(for: preset)
         if enableControl || mode == .temperatureCurve {
             enableTemperatureCurve(
@@ -1407,9 +1408,7 @@ final class FanController: ObservableObject {
         if startupCoolingPreset == preset {
             startupCoolingPreset = nil
         }
-        if startupPresetCoordinator.pendingPreset == preset {
-            startupPresetCoordinator.cancel()
-        }
+        startupPresetCoordinator.cancelIfPending(matching: preset)
         if preset == curveCoolingPreset {
             let replacement: CoolingPresetID
             if mode == .temperatureCurve {
@@ -2257,8 +2256,16 @@ final class FanController: ObservableObject {
         }
     }
 
+    private func currentHelperStatus() -> FanBarServiceStatus {
+        if let readHelperStatus = startupPresetRuntime.readHelperStatus {
+            return readHelperStatus()
+        }
+        helperService.refresh()
+        return helperService.status
+    }
+
     private func refreshHelperStatus() {
-        switch readHelperStatus() {
+        switch currentHelperStatus() {
         case .enabled:
             helperState = .enabled
             migrateHelperIfNeeded()
@@ -2310,45 +2317,48 @@ final class FanController: ObservableObject {
         }
 
         helperMigrationAttempted = true
-        startHelperMigration { [weak self] in
-            guard let self else { return }
-            do {
-                try await self.reRegisterHelper()
-                self.helperService.refresh()
-                guard self.helperService.status == .enabled else {
-                    self.messageText = LocalizedControlText {
-                        fanBarText("请在系统设置中批准新版控制服务", "Approve the updated control service in System Settings")
-                    }
-                    self.refreshHelperStatus()
-                    return
-                }
-                UserDefaults.standard.set(
-                    self.helperBuildVersion,
-                    forKey: self.helperBuildVersionPreferenceKey
-                )
-                UserDefaults.standard.set(
-                    self.helperBundlePath,
-                    forKey: self.helperBundlePathPreferenceKey
-                )
-                self.refreshHelperStatus()
-            } catch {
-                // Keep the actionable permission state visible; the next launch retries.
-                self.messageText = LocalizedControlText {
-                    fanBarText("控制服务更新失败，请重新打开 FanBar", "Control service update failed; reopen FanBar")
-                }
-                self.refreshHelperStatus()
-            }
+        isMigratingHelper = true
+        Task { @MainActor [weak self] in
+            await self?.runHelperMigration()
         }
     }
 
-    private func startHelperMigration(_ work: @escaping @MainActor () async -> Void) {
+    func runHelperMigration(reRegister: (@MainActor () async throws -> Void)? = nil) async {
         isMigratingHelper = true
-        Task { @MainActor [weak self] in
-            defer {
-                self?.isMigratingHelper = false
-                self?.applyStartupPresetIfNeeded()
+        defer {
+            isMigratingHelper = false
+            applyStartupPresetIfNeeded()
+        }
+        do {
+            if let reRegister {
+                try await reRegister()
+            } else {
+                try await reRegisterHelper()
             }
-            await work()
+            guard currentHelperStatus() == .enabled else {
+                messageText = LocalizedControlText {
+                    fanBarText("请在系统设置中批准新版控制服务", "Approve the updated control service in System Settings")
+                }
+                refreshHelperStatus()
+                return
+            }
+            UserDefaults.standard.set(
+                helperBuildVersion,
+                forKey: helperBuildVersionPreferenceKey
+            )
+            UserDefaults.standard.set(
+                helperBundlePath,
+                forKey: helperBundlePathPreferenceKey
+            )
+            refreshHelperStatus()
+        } catch {
+            // Keep the actionable permission state visible; never apply a startup
+            // preset to an unmigrated helper or overwrite this message.
+            startupPresetCoordinator.cancel()
+            messageText = LocalizedControlText {
+                fanBarText("控制服务更新失败，请重新打开 FanBar", "Control service update failed; reopen FanBar")
+            }
+            refreshHelperStatus()
         }
     }
 
