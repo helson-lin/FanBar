@@ -302,8 +302,12 @@ final class FanController: ObservableObject {
     private var curveLockoutBreaker = SMCWriteLockoutBreaker()
     /// Retries a mode the SMC refused; see `SMCLockoutRecovery`.
     private lazy var smcLockoutRetrier = makeSMCLockoutRetrier()
-    private var wakeObserver: NSObjectProtocol?
-    private var sleepObserver: NSObjectProtocol?
+    private var powerObserver: SystemPowerObserver?
+    /// True from real system sleep (`CPU` powering down) until a full user wake
+    /// or an explicit mode switch. Prevents background curve writes during sleep
+    /// or closed-lid Power Nap DarkWakes, while staying false during FullWake ->
+    /// DarkWake (display off with `caffeinate -s`).
+    private(set) var isPausedForSleep = false
     /// Time left on the restore timer when the Mac went to sleep; standby
     /// does not count toward the manual session.
     private var automaticRestoreRemainingAtSleep: TimeInterval?
@@ -485,25 +489,38 @@ final class FanController: ObservableObject {
         helperClient.onConnectionReset = { [weak self] in
             Task { @MainActor in self?.scheduleReapplyCurrentMode(after: 1) }
         }
-        sleepObserver = NSWorkspace.shared.notificationCenter.addObserver(
-            forName: NSWorkspace.willSleepNotification,
-            object: nil,
-            queue: .main
-        ) { [weak self] _ in
-            Task { @MainActor in self?.pauseAutomaticRestoreForSleep() }
+        let observer = SystemPowerObserver(name: FanBarService.appBundleID) { [weak self] event in
+            if Thread.isMainThread {
+                MainActor.assumeIsolated { self?.handleSystemPowerEvent(event) }
+            } else {
+                Task { @MainActor in self?.handleSystemPowerEvent(event) }
+            }
         }
-        wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(
-            forName: NSWorkspace.didWakeNotification,
-            object: nil,
-            queue: .main
-        ) { [weak self] _ in
-            Task { @MainActor in
-                guard let self else { return }
-                self.resumeAutomaticRestoreAfterWake()
-                self.smcLockoutRetrier.restartAfterWake()
+        observer.start()
+        powerObserver = observer
+    }
+
+    func handleSystemPowerEvent(_ event: SystemPowerEvent) {
+        switch event {
+        case .willSleep:
+            isPausedForSleep = true
+            reapplyTask?.cancel()
+            reapplyTask = nil
+            pauseAutomaticRestoreForSleep()
+        case .didWake(.dark):
+            // Stay paused during background DarkWake after real sleep (e.g. closed-lid
+            // Power Nap) so curve ticks do not reclaim the SMC before returning to sleep.
+            // Explicit CLI or UI switches still lift the pause because the helper is awake.
+            break
+        case .didWake(.full):
+            let shouldReapply = isPausedForSleep
+            isPausedForSleep = false
+            resumeAutomaticRestoreAfterWake()
+            smcLockoutRetrier.restartAfterWake()
+            if shouldReapply {
                 // The SMC may reset fan modes during sleep and answers slowly
                 // right after wake; give it a moment before writing again.
-                self.scheduleReapplyCurrentMode(after: 2)
+                scheduleReapplyCurrentMode(after: 2)
             }
         }
     }
@@ -536,7 +553,7 @@ final class FanController: ObservableObject {
                 } catch {
                     return
                 }
-                guard let self, !Task.isCancelled else { return }
+                guard let self, !Task.isCancelled, !self.isPausedForSleep else { return }
                 guard self.isBusy || self.curveUpdateTask != nil else {
                     self.reapplyCurrentMode()
                     return
@@ -640,7 +657,7 @@ final class FanController: ObservableObject {
             helperClient.setExpectedFanCount(fans.count)
             evaluateThermalAlerts(using: thermal)
             publishWidgetSnapshot(thermal: thermal)
-            if mode == .temperatureCurve {
+            if mode == .temperatureCurve, !isPausedForSleep {
                 updateTemperatureCurve(using: thermal)
             }
             isAvailable = true
@@ -884,6 +901,7 @@ final class FanController: ObservableObject {
     }
 
     func setFixedRPM(_ rpm: Int) {
+        isPausedForSleep = false
         startupPresetCoordinator.cancel()
         controlNotice = nil
         applyFixedRPM(rpm, resetsAutomaticRestore: true)
@@ -975,6 +993,7 @@ final class FanController: ObservableObject {
     }
 
     func setAutomatic() {
+        isPausedForSleep = false
         startupPresetCoordinator.cancel()
         controlNotice = nil
         if let restoreOverride = startupPresetRuntime.restoreAutomatic {
@@ -1000,7 +1019,7 @@ final class FanController: ObservableObject {
     }
 
     private func applyStartupPresetIfNeeded() {
-        guard let preset = startupPresetCoordinator.pendingPreset else { return }
+        guard !isPausedForSleep, let preset = startupPresetCoordinator.pendingPreset else { return }
         guard presetExists(preset) else {
             startupPresetCoordinator.cancel()
             return
@@ -1250,6 +1269,7 @@ final class FanController: ObservableObject {
         guard presetExists(preset) else { return }
         let targetProfile = curveProfile(for: preset)
         if enableControl || mode == .temperatureCurve {
+            isPausedForSleep = false
             enableTemperatureCurve(
                 preset: preset,
                 profile: targetProfile,
@@ -1814,7 +1834,8 @@ final class FanController: ObservableObject {
         let retrier = SMCLockoutRetrier()
         retrier.isReady = { [weak self] in
             guard let self else { return false }
-            return self.mode == .automatic && self.helperState == .enabled && !self.isBusy && self.curveUpdateTask == nil
+            return self.mode == .automatic && self.helperState == .enabled && !self.isBusy
+                && self.curveUpdateTask == nil && !self.isPausedForSleep
         }
         retrier.resolveWrite = { [weak self] in self?.smcLockoutRecoveryWrite(for: $0) }
         retrier.perform = { [weak self, helperClient] write in

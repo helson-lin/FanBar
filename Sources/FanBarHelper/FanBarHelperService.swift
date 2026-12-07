@@ -11,8 +11,11 @@ final class FanBarHelperService: NSObject, NSXPCListenerDelegate, FanBarHelperPr
     private let makeDriver: () throws -> SMCFanDriver
     private var driver: SMCFanDriver?
     private var activeConnections = 0
-    /// Set between the system's will-sleep and has-powered-on messages.
+    /// Set between real system sleep (`CPU` capability clearing) and wake.
     private var isSystemSleeping = false
+    /// Set once any take-control write begins; cleared after a successful hand-back
+    /// so repeated sleep transitions after DarkWake do not poke the SMC unnecessarily.
+    private var needsAutomaticRestore = false
     private let launchBuild: String
 
     init(
@@ -39,6 +42,7 @@ final class FanBarHelperService: NSObject, NSXPCListenerDelegate, FanBarHelperPr
             do {
                 if let driver {
                     try driver.restoreAutomatic()
+                    needsAutomaticRestore = false
                     RuntimeDiagnostics.shared.record(.helper, .restoreAutomatic, .succeeded)
                 }
                 RuntimeDiagnostics.shared.record(.helper, .shutdown, .succeeded)
@@ -50,19 +54,21 @@ final class FanBarHelperService: NSObject, NSXPCListenerDelegate, FanBarHelperPr
         }
     }
 
-    /// Runs before the system sleeps; sleep waits for it to return. A fan held in
-    /// manual mode through sleep and dark wakes can leave the SMC refusing every
-    /// mode write until a restart (issue 114), so macOS gets the fans back first.
-    /// The app re-applies its mode after wake.
+    /// Runs before real system sleep (`CPU` powering down); sleep waits for it to
+    /// return. A fan held in manual mode through sleep and dark wakes can leave the
+    /// SMC refusing every mode write until a restart (issue 114), so macOS gets the
+    /// fans back first. The app re-applies its mode after wake.
     func prepareForSleep() {
         hardwareQueue.sync {
             isSystemSleeping = true
-            // Never open the SMC just to go to sleep.
-            guard let driver else { return }
+            // Never open the SMC just to go to sleep, and skip redundant SMC writes
+            // when fans were never taken or were already handed back cleanly.
+            guard let driver, needsAutomaticRestore else { return }
             Self.log.notice("System will sleep; restoring automatic fan control")
             RuntimeDiagnostics.shared.record(.helper, .recovery, .started)
             do {
                 try driver.restoreAutomatic()
+                needsAutomaticRestore = false
                 RuntimeDiagnostics.shared.record(.helper, .recovery, .succeeded)
             } catch {
                 RuntimeDiagnostics.shared.record(.helper, .recovery, .failed, code: Self.diagnosticCode(error))
@@ -111,6 +117,7 @@ final class FanBarHelperService: NSObject, NSXPCListenerDelegate, FanBarHelperPr
                 RuntimeDiagnostics.shared.record(.helper, .recovery, .started)
                 do {
                     try driver.restoreAutomatic()
+                    self.needsAutomaticRestore = false
                     RuntimeDiagnostics.shared.record(.helper, .recovery, .succeeded)
                 } catch {
                     RuntimeDiagnostics.shared.record(.helper, .recovery, .failed, code: Self.diagnosticCode(error))
@@ -242,7 +249,14 @@ final class FanBarHelperService: NSObject, NSXPCListenerDelegate, FanBarHelperPr
             }
             RuntimeDiagnostics.shared.record(.helper, action, .started, requestID: requestID)
             do {
-                try body(self.connectedDriver())
+                let driver = try self.connectedDriver()
+                if action != .restoreAutomatic {
+                    self.needsAutomaticRestore = true
+                }
+                try body(driver)
+                if action == .restoreAutomatic {
+                    self.needsAutomaticRestore = false
+                }
                 let elapsed = Date().timeIntervalSince(start)
                 RuntimeDiagnostics.shared.record(.helper, action, .succeeded, requestID: requestID, durationMS: elapsed * 1000)
                 Self.log.notice("\(operation, privacy: .public) succeeded in \(elapsed, format: .fixed(precision: 2))s")

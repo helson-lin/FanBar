@@ -1,5 +1,21 @@
 # 面板数据与显示问题复盘
 
+## 无头或关屏保活（DarkWake）被误判为系统休眠
+
+根因：Root Helper 的 `SystemPowerObserver` 之前使用旧版 `IORegisterForSystemPower`（`kIOAppPowerStateInterest`），主程序 `FanController` 监听 `NSWorkspace.willSleepNotification` / `didWakeNotification`。在 macOS 内核 `IOPMrootDomain` 中，系统从 FullWake 降级到 DarkWake（失去显示/图形能力，但尚未检查 `PreventSystemSleep` 断言）时就会向所有旧版应用客户端广播 `kIOMessageSystemWillSleep`。当机器在无头模式或关闭显示器时通过 `caffeinate -s` 保持系统不休眠，DarkWake → 真实休眠会被内核取消、机器保持在 DarkWake 持续运行，但旧版通知要等到重新点亮显示器进入 FullWake 才会收到唤醒事件。结果 Helper 在整个无头运行期间将 `isSystemSleeping` 锁死为 `true`，把风扇交回 macOS（转速无法保持 0 RPM 或曲线目标），并拒绝所有预设与手动切换请求（`SYSTEM_SLEEPING`）；主程序也误暂停自动交还计时器。
+
+修复：
+- 将电源观察器抽到 `FanBarShared/SystemPowerObserver.swift`，新增纯状态机 `SystemPowerStateMachine` 与运行时动态加载（`dlsym`）的 `IOPMConnectionAPI`，优先通过 `IOPMConnection` 监听系统能力位（`kIOPMCapabilityCPU`、`kIOPMCapabilityVideo`、`kIOPMEarlyWakeNotification`），仅在 `IOPMConnection` 不可用时回退到 `IORegisterForSystemPower`。
+- FullWake → DarkWake 期间 CPU 能力位保持开启，状态维持 `.awake`，既不交还风扇也不锁定写入；只有 CPU 能力位清零（真正进入系统休眠 `SYSTEM_WILL_SLEEP_TO_S0`）时才触发 `.willSleep`，并在同步执行完 `driver.restoreAutomatic()` 之后再调用 `IOPMConnectionAcknowledgeEvent` 放行休眠（保留 #114 的硬件保护）。
+- 区分真实休眠后的后台 DarkWake 与用户完整唤醒（FullWake）：Helper 在真实休眠唤醒（含 SSH/WoL 无头唤醒）后解除写入拦截，并记录 `needsAutomaticRestore`，避免休眠后的短暂 DarkWake 抖动反复触发冗余 SMC 写入；主程序 `FanController` 改用同一 `SystemPowerObserver`，在真实休眠及休眠后的后台 DarkWake 期间暂停后台曲线轮询与唤醒重施，直到收到 FullWake 或用户/CLI 主动切换模式。
+
+回归测试：
+- `Tests/FanBarHelperTests/SystemPowerObserverTests.swift`：`testHeadlessDarkWakeFromFullWakeNeverTriggersSleep`、`testRealSleepClearsCPUCapabilityAndRecoversOnFullWake`、`testDarkWakeAfterRealSleepTransitionsCleanlyToSleepOrFullWake`、`testCapabilityConnectionHoldsRealSleepUntilHandlerReturnsAndSkipsDarkWake`、`testCapabilityConnectionFailuresCleanUpAndFallBackToLegacySystemPower`，以及旧路径映射与时序测试。
+- `Tests/FanBarHelperTests/FanBarHelperServiceTests.swift`：`testHeadlessDarkWakeKeepsFanControlAndAllowsPresetSwitches`、`testSleepAfterReadOnlyQueriesOrCleanHandBackSkipsRedundantSMCWrites`、`testFailedSleepHandBackRetriesOnNextSleep`。
+- `Tests/FanBarTests/FanControllerSleepTests.swift`：`testFullWakeToDarkWakeNeverPausesController`、`testRealSleepPausesControllerAcrossBackgroundDarkWakeUntilFullWake`、`testExplicitControlSwitchDuringDarkWakeAfterSleepResumesController`。
+
+影响范围：Helper 与主程序的系统休眠/唤醒状态检测。未改动 `FanBarHelperProtocol` XPC 签名、SMC 转速上下限校验、硬件解锁逻辑、CLI 契约、存储格式或本地化文案。
+
 ## 菜单栏旋转风扇图标呈逆时针转动
 
 根因：两条菜单栏图标动画路径的坐标系旋转符号均与屏幕顺时针方向相反：
