@@ -4,8 +4,8 @@ import SwiftUI
 import XCTest
 @testable import FanBar
 
-final class StartupPresetTests: XCTestCase {
-    private static let touchedStandardKeys = [
+enum StartupPresetTestFixture {
+    static let touchedStandardKeys = [
         CustomCoolingPresetStore.preferenceKey,
         CoolingPresetPreferences.preferenceKey,
         CoolingPresetPreferences.legacyPreferenceKey,
@@ -14,38 +14,36 @@ final class StartupPresetTests: XCTestCase {
         FanCurvePreferences.slotsKey,
         FanCurvePreferences.legacyProfileKey
     ]
-    private var savedStandardDefaults: [String: Any] = [:]
 
-    override func setUp() {
-        super.setUp()
+    static func saveAndClearStandardDefaults() -> [String: Any] {
         let defaults = UserDefaults.standard
-        savedStandardDefaults = [:]
-        for key in Self.touchedStandardKeys {
-            if let value = defaults.object(forKey: key) { savedStandardDefaults[key] = value }
+        var saved: [String: Any] = [:]
+        for key in touchedStandardKeys {
+            if let value = defaults.object(forKey: key) { saved[key] = value }
             defaults.removeObject(forKey: key)
         }
+        return saved
     }
 
-    override func tearDown() {
+    static func restoreStandardDefaults(_ saved: [String: Any]) {
         let defaults = UserDefaults.standard
-        for key in Self.touchedStandardKeys {
-            if let value = savedStandardDefaults[key] {
+        for key in touchedStandardKeys {
+            if let value = saved[key] {
                 defaults.set(value, forKey: key)
             } else {
                 defaults.removeObject(forKey: key)
             }
         }
-        super.tearDown()
     }
 
-    private func makeTemporaryDefaults() throws -> UserDefaults {
+    static func makeTemporaryDefaults(for testCase: XCTestCase) throws -> UserDefaults {
         let suite = "StartupPresetTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-        addTeardownBlock { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }
+        testCase.addTeardownBlock { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }
         return defaults
     }
 
-    private final class ConfigurableReadingSource: FanReadingSource {
+    final class ConfigurableReadingSource: FanReadingSource {
         var readings: [FanReading]
         var thermal: ThermalReading
 
@@ -64,22 +62,49 @@ final class StartupPresetTests: XCTestCase {
     }
 
     @MainActor
-    private func makeController(
+    static func makeController(
         defaults: UserDefaults,
         source: FanReadingSource = FakeFanReadingSource(),
         helperStatus: @escaping () -> FanBarServiceStatus = { .enabled },
-        onApply: @escaping (CoolingPresetID) -> Void = { _ in }
+        compatibilityHistoryStore: CompatibilityControlHistoryStore? = nil,
+        now: @escaping () -> Date = Date.init,
+        onApply: @escaping (CoolingPresetID) -> Void = { _ in },
+        onRestoreAutomatic: @escaping () -> Void = {}
     ) -> FanController {
         FanController(
             notificationCenter: nil,
             widgetSnapshotDestination: .disabled,
             makeReadingSource: { source },
+            compatibilityHistoryStore: compatibilityHistoryStore,
             readUsage: { SystemUsage() },
             refreshInterval: nil,
-            startupPresetDefaults: defaults,
-            readHelperStatus: helperStatus,
-            applyStartupPreset: { _, preset in onApply(preset) }
+            startupPresetRuntime: StartupPresetRuntime(
+                defaults: defaults,
+                readHelperStatus: helperStatus,
+                skipHelperMigration: true,
+                applyPreset: { _, preset in onApply(preset) },
+                restoreAutomatic: onRestoreAutomatic,
+                now: now
+            )
         )
+    }
+}
+
+final class StartupPresetTests: XCTestCase {
+    private var savedStandardDefaults: [String: Any] = [:]
+
+    override func setUp() {
+        super.setUp()
+        savedStandardDefaults = StartupPresetTestFixture.saveAndClearStandardDefaults()
+    }
+
+    override func tearDown() {
+        StartupPresetTestFixture.restoreStandardDefaults(savedStandardDefaults)
+        super.tearDown()
+    }
+
+    private func makeTemporaryDefaults() throws -> UserDefaults {
+        try StartupPresetTestFixture.makeTemporaryDefaults(for: self)
     }
 
     // MARK: - Preferences
@@ -109,9 +134,9 @@ final class StartupPresetTests: XCTestCase {
         StartupPresetPreferences.save(.builtIn(.performance), defaults: nil)
         XCTAssertFalse(StartupPresetPreferences.removing(.builtIn(.performance), defaults: nil))
 
-        XCTAssertTrue(StartupPresetPreferences.resolvedDefaults(explicit: defaults, usesSharedContainer: false) === defaults)
-        XCTAssertTrue(StartupPresetPreferences.resolvedDefaults(explicit: nil, usesSharedContainer: true) === UserDefaults.standard)
-        XCTAssertNil(StartupPresetPreferences.resolvedDefaults(explicit: nil, usesSharedContainer: false))
+        XCTAssertTrue(StartupPresetPreferences.resolvedDefaults(explicit: defaults, persistToStandardDefaults: false) === defaults)
+        XCTAssertTrue(StartupPresetPreferences.resolvedDefaults(explicit: nil, persistToStandardDefaults: true) === UserDefaults.standard)
+        XCTAssertNil(StartupPresetPreferences.resolvedDefaults(explicit: nil, persistToStandardDefaults: false))
     }
 
     func testPreferencesCleanUpMalformedAndDeletedCustomTokens() throws {
@@ -122,6 +147,11 @@ final class StartupPresetTests: XCTestCase {
 
         defaults.set("", forKey: StartupPresetPreferences.preferenceKey)
         XCTAssertNil(StartupPresetPreferences.load(available: builtIns, defaults: defaults))
+        XCTAssertNil(defaults.object(forKey: StartupPresetPreferences.preferenceKey))
+
+        defaults.set(42, forKey: StartupPresetPreferences.preferenceKey)
+        XCTAssertNil(StartupPresetPreferences.load(available: builtIns, defaults: defaults))
+        XCTAssertNil(defaults.object(forKey: StartupPresetPreferences.preferenceKey))
 
         defaults.set("builtin:99", forKey: StartupPresetPreferences.preferenceKey)
         XCTAssertNil(StartupPresetPreferences.load(available: builtIns, defaults: defaults))
@@ -174,6 +204,43 @@ final class StartupPresetTests: XCTestCase {
         cancelled.cancel()
         XCTAssertEqual(cancelled.state, .completed)
         XCTAssertNil(cancelled.consumePresetIfReady(ready))
+
+        // cancelIfPending leaves .idle armed-capable, while cancelling .pending.
+        var idleEdited = StartupPresetCoordinator()
+        idleEdited.cancelIfPending()
+        XCTAssertEqual(idleEdited.state, .idle)
+        idleEdited.arm(preset: .builtIn(.silent))
+        idleEdited.cancelIfPending(matching: .builtIn(.performance))
+        XCTAssertEqual(idleEdited.pendingPreset, .builtIn(.silent))
+        idleEdited.cancelIfPending(matching: .builtIn(.silent))
+        XCTAssertEqual(idleEdited.state, .completed)
+    }
+
+    func testCoordinatorExpiresPendingPresetAfterLaunchWindow() {
+        let ready = StartupPresetCoordinator.Readiness(
+            helperEnabled: true,
+            helperMigrating: false,
+            hasFans: true,
+            hasUsableTemperature: true,
+            isBusy: false,
+            isAutomaticMode: true,
+            manualControlUnsupported: false
+        )
+        let launchTime = Date(timeIntervalSince1970: 1_700_000_000)
+
+        var withinWindow = StartupPresetCoordinator()
+        withinWindow.arm(preset: .builtIn(.performance), at: launchTime)
+        XCTAssertEqual(
+            withinWindow.consumePresetIfReady(ready, at: launchTime.addingTimeInterval(StartupPresetCoordinator.launchWindow)),
+            .builtIn(.performance)
+        )
+
+        var expired = StartupPresetCoordinator()
+        expired.arm(preset: .builtIn(.performance), at: launchTime)
+        let afterWindow = launchTime.addingTimeInterval(StartupPresetCoordinator.launchWindow + 1)
+        XCTAssertNil(expired.consumePresetIfReady(ready, at: afterWindow))
+        XCTAssertEqual(expired.state, .completed)
+        XCTAssertNil(expired.consumePresetIfReady(ready, at: launchTime))
     }
 
     func testCoordinatorReadinessBlocksWhenAnyGuardFails() {
@@ -216,211 +283,6 @@ final class StartupPresetTests: XCTestCase {
             XCTAssertNil(coordinator.consumePresetIfReady(blocked))
             XCTAssertEqual(coordinator.pendingPreset, .builtIn(.performance))
         }
-    }
-
-    // MARK: - Controller lifecycle
-
-    @MainActor
-    func testControllerAppliesStartupPresetOnceAndDoesNotReapplyAfterSwitchingToAutomatic() throws {
-        let defaults = try makeTemporaryDefaults()
-        StartupPresetPreferences.save(.builtIn(.performance), defaults: defaults)
-        var applied: [CoolingPresetID] = []
-        let controller = makeController(defaults: defaults, onApply: { applied.append($0) })
-
-        XCTAssertEqual(controller.startupCoolingPreset, .builtIn(.performance))
-        XCTAssertTrue(applied.isEmpty)
-
-        controller.beginStartupPresetApplication()
-        XCTAssertEqual(applied, [.builtIn(.performance)])
-
-        // Repeated launches/ticks and returning to Automatic never re-trigger.
-        controller.beginStartupPresetApplication()
-        controller.refresh()
-        controller.setAutomatic()
-        controller.refresh()
-        XCTAssertEqual(applied, [.builtIn(.performance)])
-        XCTAssertEqual(controller.startupCoolingPreset, .builtIn(.performance))
-    }
-
-    @MainActor
-    func testControllerDoesNotApplyOrShowFailureBannerWhenHelperIsUnavailableAtLaunch() throws {
-        let defaults = try makeTemporaryDefaults()
-        StartupPresetPreferences.save(.builtIn(.extreme), defaults: defaults)
-        var helperStatus = FanBarServiceStatus.requiresApproval
-        var applied: [CoolingPresetID] = []
-        let controller = makeController(
-            defaults: defaults,
-            helperStatus: { helperStatus },
-            onApply: { applied.append($0) }
-        )
-
-        controller.beginStartupPresetApplication()
-        XCTAssertTrue(applied.isEmpty)
-        XCTAssertEqual(controller.mode, .automatic)
-        XCTAssertNil(controller.modeActionFeedback)
-
-        for status in [FanBarServiceStatus.notRegistered, .unavailable, .requiresApproval] {
-            helperStatus = status
-            controller.refresh()
-            XCTAssertTrue(applied.isEmpty)
-            XCTAssertNil(controller.modeActionFeedback)
-        }
-
-        // Approving the helper during launch allows the pending startup preset to apply once.
-        helperStatus = .enabled
-        controller.refresh()
-        XCTAssertEqual(applied, [.builtIn(.extreme)])
-
-        controller.refresh()
-        XCTAssertEqual(applied, [.builtIn(.extreme)])
-    }
-
-    @MainActor
-    func testControllerWaitsForFansAndStartupPresetSensorTemperature() throws {
-        let defaults = try makeTemporaryDefaults()
-        let ssdPreset = CustomCoolingPreset(
-            name: "SSD Cool",
-            symbol: .snow,
-            curve: FanCurveProfile(
-                sensor: .ssd,
-                points: FanCoolingPreset.balanced.factoryCurve.points
-            )
-        )
-        CustomCoolingPresetStore.save([ssdPreset])
-        let customID = CoolingPresetID.custom(ssdPreset.id)
-        StartupPresetPreferences.save(customID, defaults: defaults)
-
-        let source = ConfigurableReadingSource(
-            readings: [],
-            thermal: ThermalReading(sampledAt: Date(), cpuCelsius: 52, gpuCelsius: 48, ssdCelsius: nil)
-        )
-        var applied: [CoolingPresetID] = []
-        let controller = makeController(defaults: defaults, source: source, onApply: { applied.append($0) })
-
-        // Fanless / missing SSD temperature: stays quiet and does not apply.
-        controller.beginStartupPresetApplication()
-        XCTAssertTrue(applied.isEmpty)
-        XCTAssertNil(controller.modeActionFeedback)
-
-        // Fans appear, but SSD sensor still reads nil.
-        source.readings = FakeFanReadingSource().readings
-        controller.refresh()
-        XCTAssertTrue(applied.isEmpty)
-        XCTAssertNil(controller.modeActionFeedback)
-
-        // SSD reading arrives: startup preset applies once.
-        source.thermal = ThermalReading(sampledAt: Date(), cpuCelsius: 52, gpuCelsius: 48, ssdCelsius: 41)
-        controller.refresh()
-        XCTAssertEqual(applied, [customID])
-
-        controller.refresh()
-        XCTAssertEqual(applied, [customID])
-    }
-
-    @MainActor
-    func testStartupPresetStaysIndependentOfDayToDayPresetSwitchingAcrossLaunches() throws {
-        let defaults = try makeTemporaryDefaults()
-        var firstLaunchApplied: [CoolingPresetID] = []
-        let firstLaunch = makeController(defaults: defaults, onApply: { firstLaunchApplied.append($0) })
-
-        // Default is off: launching applies nothing.
-        firstLaunch.beginStartupPresetApplication()
-        XCTAssertTrue(firstLaunchApplied.isEmpty)
-
-        // Choosing Performance in Settings persists for future launches without applying now.
-        firstLaunch.setStartupCoolingPreset(.builtIn(.performance))
-        firstLaunch.refresh()
-        XCTAssertTrue(firstLaunchApplied.isEmpty)
-        XCTAssertEqual(firstLaunch.startupCoolingPreset, .builtIn(.performance))
-
-        // Switching the editor or mode during the day leaves Startup preset untouched.
-        firstLaunch.selectCoolingCurvePreset(.builtIn(.silent), enableControl: false)
-        firstLaunch.setAutomatic()
-        XCTAssertEqual(firstLaunch.curveCoolingPreset, .builtIn(.silent))
-        XCTAssertEqual(firstLaunch.startupCoolingPreset, .builtIn(.performance))
-
-        // Next launch applies Performance again even though Silent was last selected.
-        var secondLaunchApplied: [CoolingPresetID] = []
-        let secondLaunch = makeController(defaults: defaults, onApply: { secondLaunchApplied.append($0) })
-        XCTAssertEqual(secondLaunch.curveCoolingPreset, .builtIn(.silent))
-        XCTAssertEqual(secondLaunch.startupCoolingPreset, .builtIn(.performance))
-        secondLaunch.beginStartupPresetApplication()
-        XCTAssertEqual(secondLaunchApplied, [.builtIn(.performance)])
-    }
-
-    @MainActor
-    func testUserModeOrSettingChangeCancelsPendingStartupPreset() throws {
-        let defaults = try makeTemporaryDefaults()
-        StartupPresetPreferences.save(.builtIn(.performance), defaults: defaults)
-        var helperStatus = FanBarServiceStatus.notRegistered
-        var applied: [CoolingPresetID] = []
-        let controller = makeController(
-            defaults: defaults,
-            helperStatus: { helperStatus },
-            onApply: { applied.append($0) }
-        )
-
-        controller.beginStartupPresetApplication()
-        controller.setStartupCoolingPreset(nil)
-        helperStatus = .enabled
-        controller.refresh()
-        XCTAssertTrue(applied.isEmpty)
-        XCTAssertNil(controller.startupCoolingPreset)
-
-        // Setting a missing custom preset normalizes to nil.
-        controller.setStartupCoolingPreset(.custom(UUID()))
-        XCTAssertNil(controller.startupCoolingPreset)
-
-        // Manual mode action before helper becomes ready also cancels pending startup preset.
-        StartupPresetPreferences.save(.builtIn(.silent), defaults: defaults)
-        helperStatus = .notRegistered
-        let second = makeController(
-            defaults: defaults,
-            helperStatus: { helperStatus },
-            onApply: { applied.append($0) }
-        )
-        second.beginStartupPresetApplication()
-        second.setAutomatic()
-        helperStatus = .enabled
-        second.refresh()
-        XCTAssertTrue(applied.isEmpty)
-    }
-
-    @MainActor
-    func testDeletingCustomStartupPresetResetsPreferenceAndCancelsPending() throws {
-        let defaults = try makeTemporaryDefaults()
-        var helperStatus = FanBarServiceStatus.requiresApproval
-        var applied: [CoolingPresetID] = []
-        let controller = makeController(
-            defaults: defaults,
-            helperStatus: { helperStatus },
-            onApply: { applied.append($0) }
-        )
-        let night = try XCTUnwrap(controller.createCustomPreset(name: "Night", symbol: .moon, copying: .builtIn(.silent)))
-        let gaming = try XCTUnwrap(controller.createCustomPreset(name: "Gaming", symbol: .gamecontroller, copying: .builtIn(.extreme)))
-        controller.setStartupCoolingPreset(night)
-        controller.beginStartupPresetApplication()
-
-        // Deleting an unrelated custom preset keeps the startup preset.
-        controller.deleteCustomPreset(gaming)
-        XCTAssertEqual(controller.startupCoolingPreset, night)
-
-        // Deleting the chosen startup preset clears preference and cancels pending launch apply.
-        controller.deleteCustomPreset(night)
-        XCTAssertNil(controller.startupCoolingPreset)
-        XCTAssertNil(defaults.object(forKey: StartupPresetPreferences.preferenceKey))
-
-        helperStatus = .enabled
-        controller.refresh()
-        XCTAssertTrue(applied.isEmpty)
-
-        // Launching with a dangling custom preset UUID clears it back to nil.
-        StartupPresetPreferences.save(.custom(UUID()), defaults: defaults)
-        let relaunched = makeController(defaults: defaults, onApply: { applied.append($0) })
-        XCTAssertNil(relaunched.startupCoolingPreset)
-        XCTAssertNil(defaults.object(forKey: StartupPresetPreferences.preferenceKey))
-        relaunched.beginStartupPresetApplication()
-        XCTAssertTrue(applied.isEmpty)
     }
 
     // MARK: - Deletion copy & UI rendering
@@ -468,7 +330,7 @@ final class StartupPresetTests: XCTestCase {
     @MainActor
     func testStartupPresetRowRendersWithBuiltInAndCustomPresets() throws {
         let defaults = try makeTemporaryDefaults()
-        let controller = makeController(defaults: defaults)
+        let controller = StartupPresetTestFixture.makeController(defaults: defaults)
 
         func renderRow() throws {
             let host = NSHostingView(

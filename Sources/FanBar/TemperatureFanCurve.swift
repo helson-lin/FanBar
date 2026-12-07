@@ -140,6 +140,13 @@ struct FanCurveProfile: Codable, Equatable, Sendable {
         points.map(\.fraction).max() ?? 0
     }
 
+    /// Lowest and highest fraction across the curve's anchor points.
+    var fractionBounds: ClosedRange<Float> {
+        let lower = points.map(\.fraction).min() ?? Self.minimumFraction
+        let upper = points.map(\.fraction).max() ?? Self.maximumFraction
+        return lower...max(lower, upper)
+    }
+
     /// Returns a copy with a control point inserted after `id`, keeping the
     /// temperature ordering: the midpoint of the gap when a later point
     /// exists, otherwise 5°C above the last point. Returns nil when the point
@@ -469,8 +476,7 @@ enum FanCurveControlTarget {
         targetFraction: Float,
         previousFraction: Float?,
         profile: FanCurveProfile? = nil,
-        force: Bool,
-        deadband: Float = updateDeadband
+        force: Bool
     ) -> Bool {
         if force { return true }
         guard let previousFraction else { return true }
@@ -483,7 +489,7 @@ enum FanCurveControlTarget {
             return true
         }
 
-        let threshold = max(deadband - roundingTolerance, 0)
+        let threshold = max(updateDeadband - roundingTolerance, 0)
         return abs(targetFraction - previousFraction) >= threshold
     }
 
@@ -492,10 +498,10 @@ enum FanCurveControlTarget {
         previous: Float,
         profile: FanCurveProfile?
     ) -> Bool {
-        let floor = profile?.points.map(\.fraction).min() ?? FanCurveProfile.minimumFraction
-        let ceiling = profile?.points.map(\.fraction).max() ?? FanCurveProfile.maximumFraction
-        let reachesFloor = target <= floor && previous > floor
-        let reachesCeiling = target >= ceiling && previous < ceiling
+        let bounds = profile?.fractionBounds
+            ?? (FanCurveProfile.minimumFraction...FanCurveProfile.maximumFraction)
+        let reachesFloor = target <= bounds.lowerBound && previous > bounds.lowerBound
+        let reachesCeiling = target >= bounds.upperBound && previous < bounds.upperBound
         return reachesFloor || reachesCeiling
     }
 }
