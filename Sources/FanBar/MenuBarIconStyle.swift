@@ -56,8 +56,9 @@ enum MenuBarIconStyle: String, CaseIterable, Identifiable {
     static let canvasSide: CGFloat = 20
     private static let designGrid: CGFloat = 17
 
-    /// Renders a template frame. Manual control is marked by shape — a solid
-    /// hub — never by tint alone, since menu bar extras are monochrome.
+    /// Renders a template frame rotated clockwise by `degrees`. Manual control
+    /// is marked by shape — a solid hub — never by tint alone, since menu bar
+    /// extras are monochrome.
     func image(isManual: Bool, degrees: Double = 0, alpha: CGFloat = 1) -> NSImage {
         guard showsGlyph else {
             let image = NSImage(size: .zero)
@@ -73,7 +74,9 @@ enum MenuBarIconStyle: String, CaseIterable, Identifiable {
             context.cgContext.beginTransparencyLayer(auxiliaryInfo: nil)
             let transform = NSAffineTransform()
             transform.translateX(by: rect.midX, yBy: rect.midY)
-            transform.rotate(byDegrees: degrees)
+            // The drawing context is non-flipped (Y-up), so negating `degrees`
+            // turns the rendered glyph clockwise on screen.
+            transform.rotate(byDegrees: -degrees)
             transform.concat()
             NSColor.black.setFill()
             NSColor.black.setStroke()

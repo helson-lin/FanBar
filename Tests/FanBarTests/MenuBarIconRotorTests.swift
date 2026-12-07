@@ -139,6 +139,91 @@ final class MenuBarIconRotorTests: XCTestCase {
         XCTAssertGreaterThan(fallback.alphaComponent, 0.7)
     }
 
+    /// Regression (issue #194): the Core Animation rotor must rotate visually
+    /// clockwise in the status button's flipped layer geometry.
+    func testSpinningRotorTurnsClockwiseOnScreen() throws {
+        let rootView = NSView(frame: NSRect(x: 0, y: 0, width: 40, height: 40))
+        rootView.wantsLayer = true
+        let window = NSWindow(contentRect: rootView.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+        window.contentView = rootView
+        defer { window.contentView = nil }
+
+        let button = NSStatusBarButton(frame: NSRect(x: 8, y: 9, width: 24, height: 22))
+        button.title = ""
+        button.isBordered = false
+        rootView.addSubview(button)
+
+        let rotor = MenuBarIconRotor()
+        defer { rotor.detach() }
+        let initialSubviews = Set(button.subviews.map(ObjectIdentifier.init))
+        rotor.show(twelveOClockMarker(), in: CGRect(x: 2, y: 1, width: 20, height: 20), on: button)
+        rotor.setTurnsPerSecond(1)
+        rootView.layoutSubtreeIfNeeded()
+        CATransaction.flush()
+
+        let hostView = try XCTUnwrap(button.subviews.first { !initialSubviews.contains(ObjectIdentifier($0)) })
+        let tintLayer = try XCTUnwrap(hostView.layer?.sublayers?.first)
+        let glyphLayer = try XCTUnwrap(tintLayer.mask)
+        let spin = try XCTUnwrap(glyphLayer.animation(forKey: "spin") as? CABasicAnimation)
+        let fromAngle = try XCTUnwrap(spin.fromValue as? Double)
+        let toAngle = try XCTUnwrap(spin.toValue as? Double)
+
+        XCTAssertEqual(spin.keyPath, "transform.rotation.z")
+        XCTAssertEqual(fromAngle, 0, accuracy: 1e-9)
+        XCTAssertEqual(toAngle, 2 * Double.pi, accuracy: 1e-9)
+        XCTAssertTrue(glyphLayer.contentsAreFlipped())
+
+        // Empirically verify the rendered direction: in screen coordinates
+        // (y increases downward), a quarter turn must move a 12-o'clock marker
+        // to 3 o'clock (to the right of center), never 9 o'clock (left).
+        let rootLayer = try XCTUnwrap(rootView.layer)
+        glyphLayer.removeAllAnimations()
+        let upright = try renderedInkCentroid(of: rootLayer, size: 40)
+        XCTAssertEqual(upright.x, 19.5, accuracy: 1.5)
+        XCTAssertLessThan(upright.y, 15, "Marker must start near 12 o'clock")
+
+        let quarterTurn = fromAngle + (toAngle - fromAngle) * 0.25
+        glyphLayer.transform = CATransform3DMakeRotation(quarterTurn, 0, 0, 1)
+        let turned = try renderedInkCentroid(of: rootLayer, size: 40)
+        XCTAssertGreaterThan(turned.x, 24, "Quarter turn must move marker to 3 o'clock (clockwise)")
+        XCTAssertEqual(turned.y, 19.5, accuracy: 1.5)
+    }
+
+    private func twelveOClockMarker() -> NSImage {
+        let image = NSImage(size: NSSize(width: 20, height: 20), flipped: false) { rect in
+            NSColor.black.setFill()
+            NSBezierPath(ovalIn: NSRect(x: rect.midX - 2, y: rect.maxY - 5, width: 4, height: 4)).fill()
+            return true
+        }
+        image.isTemplate = true
+        return image
+    }
+
+    private func renderedInkCentroid(of layer: CALayer, size: Int) throws -> CGPoint {
+        let bitmap = try XCTUnwrap(
+            NSBitmapImageRep(
+                bitmapDataPlanes: nil, pixelsWide: size, pixelsHigh: size,
+                bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
+            )
+        )
+        let context = try XCTUnwrap(NSGraphicsContext(bitmapImageRep: bitmap)).cgContext
+        layer.render(in: context)
+        var weightedX = 0.0
+        var weightedY = 0.0
+        var totalAlpha = 0.0
+        for y in 0..<size {
+            for x in 0..<size {
+                let alpha = Double(bitmap.colorAt(x: x, y: y)?.alphaComponent ?? 0)
+                weightedX += Double(x) * alpha
+                weightedY += Double(y) * alpha
+                totalAlpha += alpha
+            }
+        }
+        XCTAssertGreaterThan(totalAlpha, 0, "Rendered layer must contain visible ink")
+        return CGPoint(x: weightedX / totalAlpha, y: weightedY / totalAlpha)
+    }
+
     private func sRGBColor(_ cgColor: CGColor?) -> NSColor? {
         guard let cgColor else { return nil }
         return NSColor(cgColor: cgColor)?.usingColorSpace(.sRGB)
