@@ -21,10 +21,16 @@ public struct SystemPowerCapabilities: OptionSet, Sendable, Equatable {
     public static let cpu = Self(rawValue: 0x0001)
     /// `kIOPMCapabilityVideo`: set during FullWake; clear during DarkWake.
     public static let video = Self(rawValue: 0x0002)
+    /// `kIOPMCapabilityAudio`: set when audio output is supported during FullWake.
+    public static let audio = Self(rawValue: 0x0004)
+    /// `kIOPMCapabilityNetwork`: set when network connectivity is active.
+    public static let network = Self(rawValue: 0x0008)
+    /// `kIOPMCapabilityDisk`: set when internal storage is active.
+    public static let disk = Self(rawValue: 0x0010)
     /// `kIOPMEarlyWakeNotification`: advisory sent at `SYSTEM_WILL_WAKE` before hardware is ready.
     public static let earlyWake = Self(rawValue: 0x8000)
     /// `kIOPMSleepWakeInterest`: CPU | Video | Audio | Network | Disk (`0x001F`).
-    public static let sleepWakeInterest = Self(rawValue: 0x001F)
+    public static let sleepWakeInterest: Self = [.cpu, .video, .audio, .network, .disk]
 }
 
 /// Whether the Mac woke from real sleep into a headless/background DarkWake or a full user wake.
@@ -217,22 +223,41 @@ public final class SystemPowerObserver {
         case legacySystemPower
     }
 
-    private static let log = Logger(subsystem: FanBarService.helperBundleID, category: "power")
+    private enum ActiveTransport {
+        case stopped
+        case capabilityConnection(connection: OpaquePointer, runLoop: CFRunLoop)
+        case legacySystemPower(
+            runLoop: CFRunLoop,
+            source: CFRunLoopSource,
+            rootPort: io_connect_t,
+            notifyPort: IONotificationPortRef,
+            notifier: io_object_t
+        )
+    }
 
+    private let log: Logger
     private let name: String
     private let onEvent: (SystemPowerEvent) -> Void
     private let capabilityAPI: IOPMConnectionAPI?
     private let allowPowerChange: (io_connect_t, Int) -> Void
 
     private var stateMachine = SystemPowerStateMachine()
-    private var capabilityConnection: OpaquePointer?
-    private var scheduledRunLoop: CFRunLoop?
-    private var legacyRunLoopSource: CFRunLoopSource?
-    private var rootPort: io_connect_t = IO_OBJECT_NULL
-    private var notifyPort: IONotificationPortRef?
-    private var notifier: io_object_t = IO_OBJECT_NULL
+    private var activeTransport: ActiveTransport = .stopped
 
-    public private(set) var transport: Transport = .stopped
+    public var transport: Transport {
+        switch activeTransport {
+        case .stopped: .stopped
+        case .capabilityConnection: .capabilityConnection
+        case .legacySystemPower: .legacySystemPower
+        }
+    }
+
+    private var legacyRootPort: io_connect_t {
+        if case .legacySystemPower(_, _, let rootPort, _, _) = activeTransport {
+            return rootPort
+        }
+        return IO_OBJECT_NULL
+    }
 
     public init(
         name: String,
@@ -240,6 +265,7 @@ public final class SystemPowerObserver {
         allowPowerChange: @escaping (io_connect_t, Int) -> Void = { _ = IOAllowPowerChange($0, $1) },
         onEvent: @escaping (SystemPowerEvent) -> Void
     ) {
+        self.log = Logger(subsystem: name, category: "power")
         self.name = name
         self.capabilityAPI = capabilityAPI
         self.allowPowerChange = allowPowerChange
@@ -254,39 +280,26 @@ public final class SystemPowerObserver {
         if startCapabilityConnection(on: runLoop) {
             return true
         }
-        Self.log.notice("IOPMConnection unavailable for \(self.name, privacy: .public); falling back to IORegisterForSystemPower")
+        log.notice("IOPMConnection unavailable for \(self.name, privacy: .public); falling back to IORegisterForSystemPower")
         return startLegacyPowerRegistration(on: runLoop)
     }
 
     /// Unregisters notifications and releases all IOKit resources. Idempotent.
     public func stop() {
-        switch transport {
+        switch activeTransport {
         case .stopped:
-            break
-        case .capabilityConnection:
-            if let api = capabilityAPI, let connection = capabilityConnection {
-                if let runLoop = scheduledRunLoop {
-                    _ = api.unscheduleFromRunLoop(connection, runLoop, CFRunLoopMode.commonModes.rawValue)
-                }
+            return
+        case .capabilityConnection(let connection, let runLoop):
+            if let api = capabilityAPI {
+                _ = api.unscheduleFromRunLoop(connection, runLoop, CFRunLoopMode.commonModes.rawValue)
                 _ = api.release(connection)
             }
-            capabilityConnection = nil
-            scheduledRunLoop = nil
-            transport = .stopped
-        case .legacySystemPower:
-            if let runLoop = scheduledRunLoop, let source = legacyRunLoopSource {
-                CFRunLoopRemoveSource(runLoop, source, .commonModes)
-            }
-            if notifier != IO_OBJECT_NULL { IODeregisterForSystemPower(&notifier) }
-            if let notifyPort { IONotificationPortDestroy(notifyPort) }
-            if rootPort != IO_OBJECT_NULL { IOServiceClose(rootPort) }
-            legacyRunLoopSource = nil
-            scheduledRunLoop = nil
-            notifyPort = nil
-            notifier = IO_OBJECT_NULL
-            rootPort = IO_OBJECT_NULL
-            transport = .stopped
+        case .legacySystemPower(let runLoop, let source, let rootPort, let notifyPort, var notifier):
+            CFRunLoopRemoveSource(runLoop, source, .commonModes)
+            Self.releaseLegacyResources(rootPort: rootPort, notifyPort: notifyPort, notifier: &notifier)
         }
+        activeTransport = .stopped
+        stateMachine = SystemPowerStateMachine()
     }
 
     deinit {
@@ -315,10 +328,10 @@ public final class SystemPowerObserver {
         let notificationID = Int(bitPattern: argument)
         switch LegacyMessage(messageType: messageType) {
         case .canSleep:
-            allowPowerChange(rootPort, notificationID)
+            allowPowerChange(legacyRootPort, notificationID)
         case .willSleep:
             onEvent(stateMachine.handleLegacySleep())
-            allowPowerChange(rootPort, notificationID)
+            allowPowerChange(legacyRootPort, notificationID)
         case .wake:
             onEvent(stateMachine.handleLegacyWake())
         case nil:
@@ -355,33 +368,42 @@ public final class SystemPowerObserver {
             return false
         }
 
-        capabilityConnection = connection
-        scheduledRunLoop = runLoop
-        transport = .capabilityConnection
+        activeTransport = .capabilityConnection(connection: connection, runLoop: runLoop)
         return true
     }
 
     private func startLegacyPowerRegistration(on runLoop: CFRunLoop) -> Bool {
         let context = Unmanaged.passUnretained(self).toOpaque()
-        rootPort = IORegisterForSystemPower(context, &notifyPort, { context, _, messageType, argument in
+        var notifyPort: IONotificationPortRef?
+        var notifier: io_object_t = IO_OBJECT_NULL
+        let rootPort = IORegisterForSystemPower(context, &notifyPort, { context, _, messageType, argument in
             guard let context else { return }
             Unmanaged<SystemPowerObserver>.fromOpaque(context).takeUnretainedValue()
                 .handleLegacyMessage(messageType, argument: argument)
         }, &notifier)
         guard rootPort != IO_OBJECT_NULL, let notifyPort else {
-            if notifier != IO_OBJECT_NULL { IODeregisterForSystemPower(&notifier) }
-            if let notifyPort { IONotificationPortDestroy(notifyPort) }
-            if rootPort != IO_OBJECT_NULL { IOServiceClose(rootPort) }
-            notifier = IO_OBJECT_NULL
-            self.notifyPort = nil
-            rootPort = IO_OBJECT_NULL
+            Self.releaseLegacyResources(rootPort: rootPort, notifyPort: notifyPort, notifier: &notifier)
             return false
         }
         let source = IONotificationPortGetRunLoopSource(notifyPort).takeUnretainedValue()
         CFRunLoopAddSource(runLoop, source, .commonModes)
-        legacyRunLoopSource = source
-        scheduledRunLoop = runLoop
-        transport = .legacySystemPower
+        activeTransport = .legacySystemPower(
+            runLoop: runLoop,
+            source: source,
+            rootPort: rootPort,
+            notifyPort: notifyPort,
+            notifier: notifier
+        )
         return true
+    }
+
+    private static func releaseLegacyResources(
+        rootPort: io_connect_t,
+        notifyPort: IONotificationPortRef?,
+        notifier: inout io_object_t
+    ) {
+        if notifier != IO_OBJECT_NULL { IODeregisterForSystemPower(&notifier) }
+        if let notifyPort { IONotificationPortDestroy(notifyPort) }
+        if rootPort != IO_OBJECT_NULL { IOServiceClose(rootPort) }
     }
 }

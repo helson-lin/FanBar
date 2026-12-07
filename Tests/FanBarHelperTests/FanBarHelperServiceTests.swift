@@ -291,8 +291,11 @@ final class FanBarHelperServiceTests: XCTestCase {
         XCTAssertEqual(factory.smc.bytes("F0md"), [1])
         XCTAssertEqual(factory.smc.rpm("F0Tg"), 0)
 
+        let darkWake: SystemPowerCapabilities = [.cpu, .network, .disk]
+        let sleep: SystemPowerCapabilities = []
+
         // Display turns off while `caffeinate -s` keeps CPU running (FullWake -> DarkWake).
-        observer.handleCapabilityNotification(connection: connection, token: 0, rawCapabilities: 0x0019)
+        observer.handleCapabilityNotification(connection: connection, token: 0, rawCapabilities: darkWake.rawValue)
         XCTAssertEqual(factory.smc.bytes("F0md"), [1], "DarkWake must not hand fans back to macOS")
         XCTAssertEqual(factory.smc.rpm("F0Tg"), 0)
         XCTAssertTrue(acknowledged.isEmpty)
@@ -302,7 +305,7 @@ final class FanBarHelperServiceTests: XCTestCase {
         XCTAssertEqual(factory.smc.bytes("F0md"), [1])
 
         // Once `caffeinate -s` exits and real system sleep begins (CPU cleared), fans return to macOS.
-        observer.handleCapabilityNotification(connection: connection, token: 55, rawCapabilities: 0x0000)
+        observer.handleCapabilityNotification(connection: connection, token: 55, rawCapabilities: sleep.rawValue)
         XCTAssertEqual(factory.smc.bytes("F0md"), [0])
         XCTAssertEqual(factory.smc.rpm("F0Tg"), 0)
         XCTAssertEqual(acknowledged, [55])
@@ -312,7 +315,7 @@ final class FanBarHelperServiceTests: XCTestCase {
         XCTAssertEqual(HelperControlFailure.decode(reply: try XCTUnwrap(refused.message))?.code, .systemSleeping)
 
         // Waking into DarkWake (e.g. SSH/WoL) lifts the sleep hold so explicit control works again.
-        observer.handleCapabilityNotification(connection: connection, token: 0, rawCapabilities: 0x0019)
+        observer.handleCapabilityNotification(connection: connection, token: 0, rawCapabilities: darkWake.rawValue)
         XCTAssertTrue(write { service.setCoolingPreset(FanCoolingPreset.balanced.rawValue, reply: $0) }.ok)
         XCTAssertEqual(factory.smc.bytes("F0md"), [1])
     }

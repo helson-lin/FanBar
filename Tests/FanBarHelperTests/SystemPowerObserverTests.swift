@@ -3,11 +3,11 @@ import IOKit
 import XCTest
 
 final class SystemPowerObserverTests: XCTestCase {
-    private static let darkWakeCaps: UInt32 = 0x0019 // CPU | Disk | Network
-    private static let fullWakeCaps: UInt32 = 0x001F // CPU | Video | Audio | Network | Disk
-    private static let sleepCaps: UInt32 = 0x0000
-    private static let earlyDarkWakeCaps: UInt32 = 0x8019
-    private static let earlyFullWakeCaps: UInt32 = 0x801F
+    private static let darkWakeCaps: SystemPowerCapabilities = [.cpu, .network, .disk]
+    private static let fullWakeCaps: SystemPowerCapabilities = .sleepWakeInterest
+    private static let sleepCaps: SystemPowerCapabilities = []
+    private static let earlyDarkWakeCaps: SystemPowerCapabilities = [.earlyWake, .cpu, .network, .disk]
+    private static let earlyFullWakeCaps: SystemPowerCapabilities = [.earlyWake, .sleepWakeInterest]
 
     private final class Recorder {
         var events: [String] = []
@@ -99,11 +99,11 @@ final class SystemPowerObserverTests: XCTestCase {
         var machine = SystemPowerStateMachine()
 
         // Monitor turned off or RDP/SSH disconnected while `caffeinate -s` keeps CPU awake.
-        XCTAssertNil(machine.handle(capabilities: SystemPowerCapabilities(rawValue: Self.darkWakeCaps)))
+        XCTAssertNil(machine.handle(capabilities: Self.darkWakeCaps))
         XCTAssertEqual(machine.phase, .awake)
 
         // Monitor turned back on or RDP reconnected without ever entering real sleep.
-        XCTAssertNil(machine.handle(capabilities: SystemPowerCapabilities(rawValue: Self.fullWakeCaps)))
+        XCTAssertNil(machine.handle(capabilities: Self.fullWakeCaps))
         XCTAssertEqual(machine.phase, .awake)
     }
 
@@ -111,48 +111,48 @@ final class SystemPowerObserverTests: XCTestCase {
         var machine = SystemPowerStateMachine()
 
         // Full -> Dark (no sleep yet) -> Real sleep (CPU cleared).
-        XCTAssertNil(machine.handle(capabilities: SystemPowerCapabilities(rawValue: Self.darkWakeCaps)))
-        XCTAssertEqual(machine.handle(capabilities: SystemPowerCapabilities(rawValue: Self.sleepCaps)), .willSleep)
+        XCTAssertNil(machine.handle(capabilities: Self.darkWakeCaps))
+        XCTAssertEqual(machine.handle(capabilities: Self.sleepCaps), .willSleep)
         XCTAssertEqual(machine.phase, .sleeping)
 
         // Duplicate sleep notification does not emit a second willSleep.
-        XCTAssertNil(machine.handle(capabilities: SystemPowerCapabilities(rawValue: Self.sleepCaps)))
+        XCTAssertNil(machine.handle(capabilities: Self.sleepCaps))
         XCTAssertEqual(machine.phase, .sleeping)
 
         // Early wake fires before hardware and SMC are ready, so stay sleeping.
-        XCTAssertNil(machine.handle(capabilities: SystemPowerCapabilities(rawValue: Self.earlyFullWakeCaps)))
+        XCTAssertNil(machine.handle(capabilities: Self.earlyFullWakeCaps))
         XCTAssertEqual(machine.phase, .sleeping)
 
         // Full wake completes.
-        XCTAssertEqual(machine.handle(capabilities: SystemPowerCapabilities(rawValue: Self.fullWakeCaps)), .didWake(.full))
+        XCTAssertEqual(machine.handle(capabilities: Self.fullWakeCaps), .didWake(.full))
         XCTAssertEqual(machine.phase, .awake)
     }
 
     func testDarkWakeAfterRealSleepTransitionsCleanlyToSleepOrFullWake() {
         var machine = SystemPowerStateMachine()
 
-        XCTAssertEqual(machine.handle(capabilities: SystemPowerCapabilities(rawValue: Self.sleepCaps)), .willSleep)
-        XCTAssertNil(machine.handle(capabilities: SystemPowerCapabilities(rawValue: Self.earlyDarkWakeCaps)))
+        XCTAssertEqual(machine.handle(capabilities: Self.sleepCaps), .willSleep)
+        XCTAssertNil(machine.handle(capabilities: Self.earlyDarkWakeCaps))
         XCTAssertEqual(machine.phase, .sleeping)
 
         // Wake into DarkWake (e.g. Power Nap, SSH/WoL wake, or aborted sleep).
-        XCTAssertEqual(machine.handle(capabilities: SystemPowerCapabilities(rawValue: Self.darkWakeCaps)), .didWake(.dark))
+        XCTAssertEqual(machine.handle(capabilities: Self.darkWakeCaps), .didWake(.dark))
         XCTAssertEqual(machine.phase, .darkWakeAfterSleep)
 
         // Duplicate DarkWake notification is a no-op.
-        XCTAssertNil(machine.handle(capabilities: SystemPowerCapabilities(rawValue: Self.darkWakeCaps)))
+        XCTAssertNil(machine.handle(capabilities: Self.darkWakeCaps))
 
         // Going back to sleep from DarkWake must hand fans back again.
-        XCTAssertEqual(machine.handle(capabilities: SystemPowerCapabilities(rawValue: Self.sleepCaps)), .willSleep)
+        XCTAssertEqual(machine.handle(capabilities: Self.sleepCaps), .willSleep)
         XCTAssertEqual(machine.phase, .sleeping)
 
         // Another DarkWake followed by user opening lid / turning monitor on promotes to FullWake.
-        XCTAssertEqual(machine.handle(capabilities: SystemPowerCapabilities(rawValue: Self.darkWakeCaps)), .didWake(.dark))
-        XCTAssertEqual(machine.handle(capabilities: SystemPowerCapabilities(rawValue: Self.fullWakeCaps)), .didWake(.full))
+        XCTAssertEqual(machine.handle(capabilities: Self.darkWakeCaps), .didWake(.dark))
+        XCTAssertEqual(machine.handle(capabilities: Self.fullWakeCaps), .didWake(.full))
         XCTAssertEqual(machine.phase, .awake)
 
         // Subsequent display-off DarkWake while awake stays awake.
-        XCTAssertNil(machine.handle(capabilities: SystemPowerCapabilities(rawValue: Self.darkWakeCaps)))
+        XCTAssertNil(machine.handle(capabilities: Self.darkWakeCaps))
         XCTAssertEqual(machine.phase, .awake)
     }
 
@@ -177,22 +177,24 @@ final class SystemPowerObserverTests: XCTestCase {
         let context = recorder.capturedContext
 
         // Headless DarkWake (token 0): no sleep, no acknowledgement.
-        handler(context, connection, 0, Self.darkWakeCaps)
+        handler(context, connection, 0, Self.darkWakeCaps.rawValue)
         XCTAssertTrue(recorder.events.isEmpty)
 
         // Real system sleep (non-zero token): willSleep runs strictly before ack.
-        handler(context, connection, 42, Self.sleepCaps)
+        handler(context, connection, 42, Self.sleepCaps.rawValue)
         XCTAssertEqual(recorder.events, ["willSleep", "ack:42"])
 
         // Duplicate sleep token still gets acknowledged so macOS never stalls for 30s.
-        handler(context, connection, 43, Self.sleepCaps)
+        handler(context, connection, 43, Self.sleepCaps.rawValue)
         XCTAssertEqual(recorder.events, ["willSleep", "ack:42", "ack:43"])
 
         // Early wake is ignored; full wake lifts the hold without acknowledging.
-        handler(context, connection, 0, Self.earlyFullWakeCaps)
-        handler(context, connection, 0, Self.fullWakeCaps)
+        handler(context, connection, 0, Self.earlyFullWakeCaps.rawValue)
+        handler(context, connection, 0, Self.fullWakeCaps.rawValue)
         XCTAssertEqual(recorder.events, ["willSleep", "ack:42", "ack:43", "didWake:full"])
 
+        // Stopping while sleeping resets the state machine so restarting begins awake.
+        handler(context, connection, 44, Self.sleepCaps.rawValue)
         observer.stop()
         XCTAssertEqual(observer.transport, .stopped)
         XCTAssertEqual(recorder.events.suffix(2), ["unschedule", "release"])
@@ -201,6 +203,12 @@ final class SystemPowerObserverTests: XCTestCase {
         observer.stop()
         XCTAssertEqual(recorder.unscheduleCount, 1)
         XCTAssertEqual(recorder.releaseCount, 1)
+
+        XCTAssertTrue(observer.start())
+        let restartedHandler = try XCTUnwrap(recorder.capturedHandler)
+        restartedHandler(recorder.capturedContext, connection, 0, Self.darkWakeCaps.rawValue)
+        XCTAssertEqual(recorder.events.last, "release", "Restarted observer starts awake so DarkWake emits nothing")
+        observer.stop()
     }
 
     func testCapabilityConnectionFailuresCleanUpAndFallBackToLegacySystemPower() throws {

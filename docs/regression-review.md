@@ -7,12 +7,12 @@
 修复：
 - 将电源观察器抽到 `FanBarShared/SystemPowerObserver.swift`，新增纯状态机 `SystemPowerStateMachine` 与运行时动态加载（`dlsym`）的 `IOPMConnectionAPI`，优先通过 `IOPMConnection` 监听系统能力位（`kIOPMCapabilityCPU`、`kIOPMCapabilityVideo`、`kIOPMEarlyWakeNotification`），仅在 `IOPMConnection` 不可用时回退到 `IORegisterForSystemPower`。
 - FullWake → DarkWake 期间 CPU 能力位保持开启，状态维持 `.awake`，既不交还风扇也不锁定写入；只有 CPU 能力位清零（真正进入系统休眠 `SYSTEM_WILL_SLEEP_TO_S0`）时才触发 `.willSleep`，并在同步执行完 `driver.restoreAutomatic()` 之后再调用 `IOPMConnectionAcknowledgeEvent` 放行休眠（保留 #114 的硬件保护）。
-- 区分真实休眠后的后台 DarkWake 与用户完整唤醒（FullWake）：Helper 在真实休眠唤醒（含 SSH/WoL 无头唤醒）后解除写入拦截，并记录 `needsAutomaticRestore`，避免休眠后的短暂 DarkWake 抖动反复触发冗余 SMC 写入；主程序 `FanController` 改用同一 `SystemPowerObserver`，在真实休眠及休眠后的后台 DarkWake 期间暂停后台曲线轮询与唤醒重施，直到收到 FullWake 或用户/CLI 主动切换模式。
+- 区分真实休眠后的后台 DarkWake 与用户完整唤醒（FullWake）：Helper 在真实休眠唤醒（含 SSH/WoL 无头唤醒）后解除写入拦截，并记录 `needsAutomaticRestore`，避免休眠后的短暂 DarkWake 抖动反复触发冗余 SMC 写入；主程序通过新增的纯协调器 `SystemPowerSleepCoordinator` 与可注入的 `SystemPowerRuntime` 接入同一 `SystemPowerObserver`，在真实休眠及休眠后的后台 DarkWake 期间暂停后台曲线轮询、延迟曲线写入、启动预设、锁死重试与唤醒重施，跨 `Sleep → DarkWake → Sleep` 保留首次休眠剩余的自动交还倒计时，且仅在用户/CLI 显式切换真正成功后才解除休眠暂停。
 
 回归测试：
 - `Tests/FanBarHelperTests/SystemPowerObserverTests.swift`：`testHeadlessDarkWakeFromFullWakeNeverTriggersSleep`、`testRealSleepClearsCPUCapabilityAndRecoversOnFullWake`、`testDarkWakeAfterRealSleepTransitionsCleanlyToSleepOrFullWake`、`testCapabilityConnectionHoldsRealSleepUntilHandlerReturnsAndSkipsDarkWake`、`testCapabilityConnectionFailuresCleanUpAndFallBackToLegacySystemPower`，以及旧路径映射与时序测试。
 - `Tests/FanBarHelperTests/FanBarHelperServiceTests.swift`：`testHeadlessDarkWakeKeepsFanControlAndAllowsPresetSwitches`、`testSleepAfterReadOnlyQueriesOrCleanHandBackSkipsRedundantSMCWrites`、`testFailedSleepHandBackRetriesOnNextSleep`。
-- `Tests/FanBarTests/FanControllerSleepTests.swift`：`testFullWakeToDarkWakeNeverPausesController`、`testRealSleepPausesControllerAcrossBackgroundDarkWakeUntilFullWake`、`testExplicitControlSwitchDuringDarkWakeAfterSleepResumesController`。
+- `Tests/FanBarTests/FanControllerSleepTests.swift`：`testSleepCoordinatorPreservesRemainingTimerAcrossSleepDarkWakeSleepCycles`、`testSleepCoordinatorLiftsPauseOnSwitchAndResumesPausedTimerWhenNotResetting`、`testFullWakeToDarkWakeKeepsCurveTicksAndRestoreTimerActive`、`testRealSleepAndPostSleepDarkWakeSuppressCurveTicksDeferredApplyAndConnectionResetUntilFullWake`、`testSleepDarkWakeSleepPreservesRemainingRestoreTimerAcrossStandby`、`testFailedOrRejectedSwitchDuringSleepOrDarkWakeKeepsPauseAndReappliesOnFullWake`、`testSuccessfulExplicitSwitchDuringDarkWakeResumesControlAndRestoresFrozenTimerWhenNotResetting`、`testStartupPresetAndSMCLockoutRecoveryWaitWhilePausedForSleep`。
 
 影响范围：Helper 与主程序的系统休眠/唤醒状态检测。未改动 `FanBarHelperProtocol` XPC 签名、SMC 转速上下限校验、硬件解锁逻辑、CLI 契约、存储格式或本地化文案。
 
