@@ -423,13 +423,7 @@ struct PresetActionsMenu: View {
 
 /// Destructive confirmation with Cancel as the default button.
 enum CustomPresetDeletion {
-    @MainActor
-    static func confirm(controller: FanController, preset: CoolingPresetID) {
-        let name = controller.presetTitle(for: preset)
-        let isRunning = controller.curveCoolingPreset == preset && controller.mode == .temperatureCurve
-        let alert = NSAlert()
-        alert.alertStyle = .warning
-        alert.messageText = fanBarFormat("删除“%@”？", "Delete “%@”?", name)
+    static func informativeText(isRunning: Bool, isStartupPreset: Bool) -> String {
         var detail = fanBarText(
             "这个预设的曲线会一起删除，删除后不能撤销。",
             "Its curve is deleted too. This can't be undone."
@@ -440,7 +434,26 @@ enum CustomPresetDeletion {
                 "This preset is in use. FanBar will switch to Balanced."
             )
         }
-        alert.informativeText = detail
+        if isStartupPreset {
+            detail += "\n\n" + fanBarText(
+                "启动预设也会重置为“无（自动）”。",
+                "Startup preset will also reset to None (Automatic)."
+            )
+        }
+        return detail
+    }
+
+    @MainActor
+    static func confirm(controller: FanController, preset: CoolingPresetID) {
+        let name = controller.presetTitle(for: preset)
+        let isRunning = controller.curveCoolingPreset == preset && controller.mode == .temperatureCurve
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = fanBarFormat("删除“%@”？", "Delete “%@”?", name)
+        alert.informativeText = informativeText(
+            isRunning: isRunning,
+            isStartupPreset: controller.startupCoolingPreset == preset
+        )
         alert.addButton(withTitle: fanBarText("取消", "Cancel"))
         let delete = alert.addButton(withTitle: fanBarText("删除", "Delete"))
         delete.hasDestructiveAction = true

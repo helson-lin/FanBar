@@ -251,6 +251,8 @@ struct FanBarSettingsView: View {
         SettingsSection(title: "FanBar") {
             launchAtLoginRow
             SettingsChrome.rowDivider
+            StartupPresetRow(controller: controller)
+            SettingsChrome.rowDivider
             languageRow
             SettingsChrome.rowDivider
             AppIconPickerRow()

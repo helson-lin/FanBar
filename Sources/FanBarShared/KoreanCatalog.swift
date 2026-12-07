@@ -18,6 +18,11 @@ enum KoreanCatalog {
         "If nothing changes, once more after the hand-back. With the panel open, it shows there instead.":
             "변경하지 않으면 제어권 반환 후 한 번 더 알립니다. 패널이 열려 있으면 패널에 표시합니다.",
         "Launch at login": "로그인 시 실행",
+        "Startup preset": "시작 시 프리셋",
+        "Applied each time FanBar starts": "FanBar를 시작할 때마다 자동으로 적용합니다",
+        "Switching modes later won't change this setting.": "나중에 다른 모드로 전환해도 이 설정은 바뀌지 않습니다.",
+        "None (Automatic)": "없음(자동)",
+        "Startup preset will also reset to None (Automatic).": "시작 시 프리셋도 없음(자동)으로 초기화됩니다.",
         "Manual modes last": "수동 모드 유지 시간",
         "Notify me when it gets too hot": "온도가 너무 높으면 알림",
         "Once per hot spell": "고온 상태가 이어지는 동안 한 번만",

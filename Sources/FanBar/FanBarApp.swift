@@ -22,6 +22,7 @@ final class FanBarAppDelegate: NSObject, NSApplicationDelegate {
         LegacyStatusItemController.shared.install(controller: controller)
         CLIServer.shared.start(controller: controller)
         RaycastScriptsInstaller.shared.syncIfSetUp()
+        controller.beginStartupPresetApplication()
         // Optional local launch convenience; appearance always follows macOS.
         if CommandLine.arguments.contains("--show-panel") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
