@@ -114,7 +114,7 @@ final class FakeSMC: SMCKeyStore, @unchecked Sendable {
 
     // MARK: Test controls and inspection
 
-    func failWrites(to name: String, code: Int32) {
+    func failWrites(to name: String, code: Int32?) {
         lock.withLock { failures[name] = code }
     }
 

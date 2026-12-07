@@ -275,7 +275,7 @@ final class FanController: ObservableObject {
     private let makeDiagnosticSource: @Sendable () throws -> FanReadingSource
     private let queryRunningHelperBuild: @Sendable () async -> HelperBuildQuery
     private var localClient: FanReadingSource?
-    private let helperClient = HelperClient()
+    private let helperClient: any FanControlClient
     private let helperService = FanBarServiceManager()
     private let loginItemService = FanBarLoginItemManager()
     private var refreshTimer: Timer?
@@ -302,11 +302,10 @@ final class FanController: ObservableObject {
     private var curveLockoutBreaker = SMCWriteLockoutBreaker()
     /// Retries a mode the SMC refused; see `SMCLockoutRecovery`.
     private lazy var smcLockoutRetrier = makeSMCLockoutRetrier()
-    private var wakeObserver: NSObjectProtocol?
-    private var sleepObserver: NSObjectProtocol?
-    /// Time left on the restore timer when the Mac went to sleep; standby
-    /// does not count toward the manual session.
-    private var automaticRestoreRemainingAtSleep: TimeInterval?
+    private let systemPowerRuntime: SystemPowerRuntime
+    private var powerObserver: AnyObject?
+    private var sleepCoordinator = SystemPowerSleepCoordinator()
+    var isPausedForSleep: Bool { sleepCoordinator.isPausedForSleep }
     private var reapplyTask: Task<Void, Never>?
     private var helperMigrationAttempted = false
     private var isMigratingHelper = false
@@ -389,8 +388,15 @@ final class FanController: ObservableObject {
         compatibilityHistoryStore: CompatibilityControlHistoryStore? = nil,
         readUsage: (() -> SystemUsage)? = nil,
         refreshInterval: TimeInterval? = 2,
-        startupPresetRuntime: StartupPresetRuntime = StartupPresetRuntime()
+        startupPresetRuntime: StartupPresetRuntime = StartupPresetRuntime(),
+        helperClient: any FanControlClient = HelperClient(),
+        systemPowerRuntime: SystemPowerRuntime? = nil
     ) {
+        self.helperClient = helperClient
+        self.systemPowerRuntime = SystemPowerRuntime.resolved(
+            explicit: systemPowerRuntime,
+            liveByDefault: widgetSnapshotDestination.usesSharedContainer
+        )
         let usageReader = SystemUsageReader()
         self.readUsage = readUsage ?? { usageReader.sample() }
         self.makeReadingSource = makeReadingSource
@@ -483,34 +489,46 @@ final class FanController: ObservableObject {
             }
         }
         helperClient.onConnectionReset = { [weak self] in
-            Task { @MainActor in self?.scheduleReapplyCurrentMode(after: 1) }
-        }
-        sleepObserver = NSWorkspace.shared.notificationCenter.addObserver(
-            forName: NSWorkspace.willSleepNotification,
-            object: nil,
-            queue: .main
-        ) { [weak self] _ in
-            Task { @MainActor in self?.pauseAutomaticRestoreForSleep() }
-        }
-        wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(
-            forName: NSWorkspace.didWakeNotification,
-            object: nil,
-            queue: .main
-        ) { [weak self] _ in
             Task { @MainActor in
                 guard let self else { return }
-                self.resumeAutomaticRestoreAfterWake()
-                self.smcLockoutRetrier.restartAfterWake()
-                // The SMC may reset fan modes during sleep and answers slowly
-                // right after wake; give it a moment before writing again.
-                self.scheduleReapplyCurrentMode(after: 2)
+                self.scheduleReapplyCurrentMode(after: min(1, self.systemPowerRuntime.reapplyDelay))
             }
+        }
+        powerObserver = self.systemPowerRuntime.startObserver { [weak self] event in
+            self?.handleSystemPowerEvent(event)
         }
     }
 
-    private func pauseAutomaticRestoreForSleep() {
-        guard let deadline = automaticRestoreDeadline else { return }
-        automaticRestoreRemainingAtSleep = max(0, deadline.timeIntervalSinceNow)
+    func handleSystemPowerEvent(_ event: SystemPowerEvent) {
+        let effect = sleepCoordinator.handle(
+            event,
+            automaticRestoreDeadline: automaticRestoreDeadline,
+            now: systemPowerRuntime.now()
+        )
+        if effect.cancelReapply {
+            reapplyTask?.cancel()
+            reapplyTask = nil
+        }
+        if effect.clearPendingCurveApply {
+            pendingCurveHardwareApply = false
+        }
+        if effect.pauseRestoreTimer {
+            pauseAutomaticRestoreTasks()
+        }
+        if let remaining = effect.resumeRestoreInterval {
+            resumeAutomaticRestore(remaining: remaining)
+        }
+        if effect.restartLockoutRetrier {
+            smcLockoutRetrier.restartAfterWake()
+        }
+        if effect.scheduleReapply {
+            // The SMC may reset fan modes during sleep and answers slowly
+            // right after wake; give it a moment before writing again.
+            scheduleReapplyCurrentMode(after: systemPowerRuntime.reapplyDelay)
+        }
+    }
+
+    private func pauseAutomaticRestoreTasks() {
         automaticRestoreTask?.cancel()
         automaticRestoreTask = nil
         // Rescheduled from the remaining time on wake, warning included.
@@ -518,25 +536,40 @@ final class FanController: ObservableObject {
         automaticRestoreWarningTask = nil
     }
 
-    private func resumeAutomaticRestoreAfterWake() {
-        guard let remaining = automaticRestoreRemainingAtSleep else { return }
-        automaticRestoreRemainingAtSleep = nil
+    private func resumeAutomaticRestore(remaining: TimeInterval) {
         guard mode != .automatic, automaticRestoreDuration != .never else { return }
         scheduleAutomaticRestore(interval: remaining)
     }
 
+    private func completeControlSwitch(resetsAutomaticRestore: Bool) {
+        let resumeInterval = sleepCoordinator.noteExplicitControlSwitchSucceeded(
+            resetsAutomaticRestore: resetsAutomaticRestore
+        )
+        if resetsAutomaticRestore {
+            scheduleAutomaticRestore()
+        } else if let resumeInterval {
+            resumeAutomaticRestore(remaining: resumeInterval)
+        }
+    }
+
+    private func completeAutomaticRestoreSwitch(trigger: RestoreTrigger) {
+        guard trigger == .user else { return }
+        _ = sleepCoordinator.noteExplicitControlSwitchSucceeded(resetsAutomaticRestore: true)
+    }
+
     private func scheduleReapplyCurrentMode(after delay: TimeInterval) {
         reapplyTask?.cancel()
+        let retryDelay = systemPowerRuntime.reapplyDelay
         reapplyTask = Task { @MainActor [weak self] in
             // Retry a few times; the first write after wake or a reset can time out.
             for attempt in 0..<3 {
-                let wait = attempt == 0 ? delay : 2
+                let wait = attempt == 0 ? delay : retryDelay
                 do {
                     try await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
                 } catch {
                     return
                 }
-                guard let self, !Task.isCancelled else { return }
+                guard let self, !Task.isCancelled, !self.isPausedForSleep else { return }
                 guard self.isBusy || self.curveUpdateTask != nil else {
                     self.reapplyCurrentMode()
                     return
@@ -640,7 +673,7 @@ final class FanController: ObservableObject {
             helperClient.setExpectedFanCount(fans.count)
             evaluateThermalAlerts(using: thermal)
             publishWidgetSnapshot(thermal: thermal)
-            if mode == .temperatureCurve {
+            if mode == .temperatureCurve, !isPausedForSleep {
                 updateTemperatureCurve(using: thermal)
             }
             isAvailable = true
@@ -938,9 +971,7 @@ final class FanController: ObservableObject {
                 // Remember the accepted target, including values that match a preset.
                 customFixedRPM = rememberedRPM
                 clearTemperatureCurveState()
-                if resetsAutomaticRestore {
-                    scheduleAutomaticRestore()
-                }
+                completeControlSwitch(resetsAutomaticRestore: resetsAutomaticRestore)
                 messageText = LocalizedControlText { fanBarFormat("固定目标：%d RPM", "Fixed target: %d RPM", rpm) }
                 if let readings = try? await helperClient.fans() {
                     fans = readings
@@ -978,6 +1009,7 @@ final class FanController: ObservableObject {
         startupPresetCoordinator.cancel()
         controlNotice = nil
         if let restoreOverride = startupPresetRuntime.restoreAutomatic {
+            completeAutomaticRestoreSwitch(trigger: .user)
             restoreOverride()
             return
         }
@@ -1000,7 +1032,7 @@ final class FanController: ObservableObject {
     }
 
     private func applyStartupPresetIfNeeded() {
-        guard let preset = startupPresetCoordinator.pendingPreset else { return }
+        guard !isPausedForSleep, let preset = startupPresetCoordinator.pendingPreset else { return }
         guard presetExists(preset) else {
             startupPresetCoordinator.cancel()
             return
@@ -1443,7 +1475,7 @@ final class FanController: ObservableObject {
     }
 
     private func scheduleCurveHardwareApply() {
-        guard mode == .temperatureCurve, !isBusy else { return }
+        guard mode == .temperatureCurve, !isBusy, !isPausedForSleep else { return }
         if curveUpdateTask != nil {
             pendingCurveHardwareApply = true
             return
@@ -1610,9 +1642,7 @@ final class FanController: ObservableObject {
                 mode = .temperatureCurve
                 curveTemperatureCelsius = temperature
                 curveOutputFraction = fraction
-                if resetsAutomaticRestore {
-                    scheduleAutomaticRestore()
-                }
+                completeControlSwitch(resetsAutomaticRestore: resetsAutomaticRestore)
                 updateCurveMessage()
                 if let readings = try? await helperClient.fans() {
                     fans = readings
@@ -1633,6 +1663,7 @@ final class FanController: ObservableObject {
     private func updateTemperatureCurve(using reading: ThermalReading, force: Bool = false) {
         guard mode == .temperatureCurve,
               !isBusy,
+              !isPausedForSleep,
               curveUpdateTask == nil else { return }
         guard let temperature = controlTemperature(from: reading) else {
             curveMissingTemperatureSamples += 1
@@ -1810,11 +1841,18 @@ final class FanController: ObservableObject {
         smcLockoutRetrier.start(resumable, duration: sessionDuration)
     }
 
+    var canAttemptSMCLockoutRecovery: Bool {
+        mode == .automatic
+            && helperState == .enabled
+            && !isBusy
+            && curveUpdateTask == nil
+            && !isPausedForSleep
+    }
+
     private func makeSMCLockoutRetrier() -> SMCLockoutRetrier {
         let retrier = SMCLockoutRetrier()
         retrier.isReady = { [weak self] in
-            guard let self else { return false }
-            return self.mode == .automatic && self.helperState == .enabled && !self.isBusy && self.curveUpdateTask == nil
+            self?.canAttemptSMCLockoutRecovery ?? false
         }
         retrier.resolveWrite = { [weak self] in self?.smcLockoutRecoveryWrite(for: $0) }
         retrier.perform = { [weak self, helperClient] write in
@@ -1916,6 +1954,7 @@ final class FanController: ObservableObject {
             mode = .automatic
             clearTemperatureCurveState()
             clearAutomaticRestore()
+            completeAutomaticRestoreSwitch(trigger: trigger)
             messageText = LocalizedControlText { [state = helperState] in state.title }
             announceHandBack(of: resumable, trigger: trigger, duration: sessionDuration)
             return
@@ -1932,6 +1971,7 @@ final class FanController: ObservableObject {
                 mode = .automatic
                 clearTemperatureCurveState()
                 clearAutomaticRestore()
+                completeAutomaticRestoreSwitch(trigger: trigger)
                 messageText = LocalizedControlText {
                     triggeredByTimer
                         ? fanBarText("定时结束，已恢复 macOS 自动控制", "Timer ended; macOS automatic control restored")
@@ -1994,7 +2034,7 @@ final class FanController: ObservableObject {
     private func scheduleAutomaticRestore(interval overrideInterval: TimeInterval? = nil) {
         automaticRestoreTask?.cancel()
         cancelHandBackWarning()
-        automaticRestoreRemainingAtSleep = nil
+        sleepCoordinator.clearSavedRestoreRemaining()
         guard mode != .automatic, automaticRestoreDuration != .never else {
             automaticRestoreDeadline = nil
             automaticRestoreTask = nil
@@ -2005,7 +2045,7 @@ final class FanController: ObservableObject {
         let interval = overrideInterval
             ?? automaticRestoreTestInterval
             ?? TimeInterval(automaticRestoreDuration.rawValue)
-        let deadline = Date().addingTimeInterval(interval)
+        let deadline = systemPowerRuntime.now().addingTimeInterval(interval)
         automaticRestoreDeadline = deadline
         automaticRestoreTask = Task { @MainActor [weak self] in
             do {
@@ -2070,7 +2110,7 @@ final class FanController: ObservableObject {
     private func clearAutomaticRestore() {
         automaticRestoreTask?.cancel()
         cancelHandBackWarning()
-        automaticRestoreRemainingAtSleep = nil
+        sleepCoordinator.clearSavedRestoreRemaining()
         automaticRestoreTask = nil
         automaticRestoreDeadline = nil
         // Back in Automatic: the next manual session starts from the default.

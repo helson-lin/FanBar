@@ -1,4 +1,5 @@
 import Darwin
+import FanBarShared
 import Foundation
 
 @main
@@ -22,7 +23,14 @@ enum FanBarHelperMain {
             }
             source.resume()
         }
-        let power = SystemPowerObserver(willSleep: service.prepareForSleep, didWake: service.systemDidWake)
+        let power = SystemPowerObserver(name: FanBarService.helperBundleID) { event in
+            switch event {
+            case .willSleep:
+                service.prepareForSleep()
+            case .didWake:
+                service.systemDidWake()
+            }
+        }
         power.start()
         withExtendedLifetime(power) {
             service.run()
