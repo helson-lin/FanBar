@@ -47,11 +47,17 @@ enum MenuBarDisplayMode: String, CaseIterable, Identifiable {
 struct MenuBarStatusLabel: View {
     @AppStorage(FanBarLanguage.preferenceKey)
     private var languageRawValue = FanBarLanguage.defaultValue
+    @AppStorage(FanBarTemperatureUnit.preferenceKey)
+    private var temperatureUnitRawValue = FanBarTemperatureUnit.defaultValue
 
     @ObservedObject var controller: FanController
     let displayMode: MenuBarDisplayMode
     @AppStorage(MenuBarIconStyle.preferenceKey)
     private var iconStyleRawValue = MenuBarIconStyle.defaultStyle.rawValue
+
+    private var temperatureUnit: FanBarTemperatureUnit {
+        FanBarTemperatureUnit.resolved(rawValue: temperatureUnitRawValue)
+    }
 
     private var iconStyle: MenuBarIconStyle {
         MenuBarIconStyle(rawValue: iconStyleRawValue) ?? .defaultStyle
@@ -77,7 +83,7 @@ struct MenuBarStatusLabel: View {
             }
         }
         .accessibilityLabel(accessibilityText)
-        .help(controller.temperatureHistory.last?.cpuTemperatureSummary ?? "FanBar")
+        .help(controller.temperatureHistory.last?.cpuTemperatureSummary(in: temperatureUnit) ?? "FanBar")
         .environment(\.locale, (FanBarLanguage(rawValue: languageRawValue) ?? .system).locale)
     }
 
@@ -100,7 +106,7 @@ struct MenuBarStatusLabel: View {
 
     private var temperatureText: String {
         guard let temperature = controller.temperatureHistory.last?.cpuDisplayCelsius else { return "—°" }
-        return "\(Int(temperature.rounded()))°"
+        return temperatureUnit.formatCompact(celsius: temperature)
     }
 
     private var fanSpeedText: String {

@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		15BA906ADE5F86FB79DE050F /* FanBarLocalization.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C3C791EFC602F759607EBE0 /* FanBarLocalization.swift */; };
+		F4E3D2C1B0A9876543210FED /* FanBarTemperatureUnit.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9B8C7D6E5F40123456789AB /* FanBarTemperatureUnit.swift */; };
 		1F7711404DEAD0B0659C14B4 /* FanRotorGraphic.swift in Sources */ = {isa = PBXBuildFile; fileRef = F68E66A5FCC1BBE8B65F0526 /* FanRotorGraphic.swift */; };
 		2CB7D494029D93095B046AE1 /* FanBarHelperProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A957640307F9ED72D57FAD2 /* FanBarHelperProtocol.swift */; };
 		41CC93F8B9493F08A33C5259 /* FanCoolingTarget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2781FCFA937F348B3339C592 /* FanCoolingTarget.swift */; };
@@ -64,6 +65,7 @@
 		7E1D2C3B4A5968778695A4B3 /* ru */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ru; path = ru.lproj/Localizable.strings; sourceTree = "<group>"; };
 		E4F5061728394A5B6C7D8E9F /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/Localizable.strings; sourceTree = "<group>"; };
 		8C3C791EFC602F759607EBE0 /* FanBarLocalization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FanBarLocalization.swift; sourceTree = "<group>"; };
+		A9B8C7D6E5F40123456789AB /* FanBarTemperatureUnit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FanBarTemperatureUnit.swift; sourceTree = "<group>"; };
 		97784821F2D14033EF845CB1 /* FanBarWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FanBarWidget.swift; sourceTree = "<group>"; };
 		9B032E80DAEC693E5D8B5C8E /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
 		9CB0153673E40FB503D274F0 /* FanBarWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = FanBarWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -122,6 +124,7 @@
 			children = (
 				1A957640307F9ED72D57FAD2 /* FanBarHelperProtocol.swift */,
 				8C3C791EFC602F759607EBE0 /* FanBarLocalization.swift */,
+				A9B8C7D6E5F40123456789AB /* FanBarTemperatureUnit.swift */,
 				6276DCECF184DF8F8B970D0A /* FanBarWidgetSnapshot.swift */,
 				5FF642B6B04CBC5F67042A9D /* FanCoolingPreset.swift */,
 				2781FCFA937F348B3339C592 /* FanCoolingTarget.swift */,
@@ -334,6 +337,7 @@
 			files = (
 				2CB7D494029D93095B046AE1 /* FanBarHelperProtocol.swift in Sources */,
 				15BA906ADE5F86FB79DE050F /* FanBarLocalization.swift in Sources */,
+				F4E3D2C1B0A9876543210FED /* FanBarTemperatureUnit.swift in Sources */,
 				F153551F202B24CA7E1285BE /* FanBarWidgetSnapshot.swift in Sources */,
 				B714236B779246B84C35650D /* FanCoolingPreset.swift in Sources */,
 				41CC93F8B9493F08A33C5259 /* FanCoolingTarget.swift in Sources */,

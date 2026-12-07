@@ -1,7 +1,7 @@
 import { Action, ActionPanel, Detail, Icon, Keyboard } from "@raycast/api";
 import { usePromise } from "@raycast/utils";
 import { RecoveryActions, failureMarkdown } from "./lib/components";
-import { FanBarStatus, formatCelsius, formatRPM, modeLabel, restoreLabel, runFanBar } from "./lib/fanbar";
+import { FanBarStatus, formatRPM, formatTemperature, modeLabel, restoreLabel, runFanBar } from "./lib/fanbar";
 
 export default function FanStatus() {
   const { data, error, isLoading, revalidate } = usePromise(async () => (await runFanBar(["status"])).status, [], {
@@ -79,7 +79,11 @@ function StatusMetadata(props: { status: FanBarStatus }) {
       />
       <Detail.Metadata.Separator />
       {temperatures.map(([label, value]) => (
-        <Detail.Metadata.Label key={label} title={label} text={value === undefined ? "—" : formatCelsius(value)} />
+        <Detail.Metadata.Label
+          key={label}
+          title={label}
+          text={value === undefined ? "—" : formatTemperature(value, status.temperatureUnit)}
+        />
       ))}
     </Detail.Metadata>
   );

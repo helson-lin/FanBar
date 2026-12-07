@@ -15,6 +15,8 @@ final class TraditionalChineseConverterTests: XCTestCase {
             converter.convert("恢复当前预设的默认曲线"),
             "恢復目前預設的初始曲線"
         )
+        XCTAssertEqual(converter.convert("摄氏度 (°C)"), "攝氏 (°C)")
+        XCTAssertEqual(converter.convert("华氏度 (°F)"), "華氏 (°F)")
     }
 
     func testKeepsFormatSpecifiersIntact() {

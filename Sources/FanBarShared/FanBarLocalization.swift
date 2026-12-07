@@ -189,6 +189,8 @@ final class TraditionalChineseConverter: @unchecked Sendable {
         ("性能", "效能"),
         ("高級", "進階"),
         ("通用", "一般"),
+        ("攝氏度", "攝氏"),
+        ("華氏度", "華氏"),
         ("“", "「"),
         ("”", "」"),
     ]

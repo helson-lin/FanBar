@@ -95,7 +95,8 @@ enum KoreanCatalog {
             "CPU 알림은 평균 온도를 기준으로 하며, 최고 온도 그래프는 순간 최고값을 보여 줍니다.",
         "Alert %d°": "경고 %d°",
         "Click it to open this panel": "클릭하여 패널 열기",
-        "Default %.0f°C. The panel and the curve's alert line use the same value.": "기본값은 %.0f°C입니다. 패널과 곡선의 경고선에 같은 값을 사용합니다.",
+        "Default %@. The panel and the curve's alert line use the same value.":
+            "기본값은 %@입니다. 패널과 곡선의 경고선에 같은 값을 사용합니다.",
         "Look for this in the menu bar": "메뉴 막대에서 이 아이콘을 찾으세요",
         "Max %d%%": "최대 %d%%",
         "On the right: this Mac’s live readings.": "오른쪽: 이 Mac의 실시간 측정값입니다.",

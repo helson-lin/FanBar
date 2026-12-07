@@ -81,8 +81,12 @@ struct ThermalReading: Codable, Equatable, Sendable {
     var cpuDisplayCelsius: Double? { cpuHottestCelsius ?? cpuCelsius }
 
     var cpuTemperatureSummary: String {
+        cpuTemperatureSummary(in: .current)
+    }
+
+    func cpuTemperatureSummary(in unit: FanBarTemperatureUnit) -> String {
         func label(_ value: Double?) -> String {
-            value.map { "\(Int($0.rounded()))°C" } ?? "—"
+            value.map { unit.formatWhole(celsius: $0) } ?? "—"
         }
         return fanBarFormat(
             "CPU 平均 %@ · 最高 %@", "CPU average %@ · highest %@",

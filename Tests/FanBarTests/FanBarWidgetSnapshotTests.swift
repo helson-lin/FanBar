@@ -27,7 +27,8 @@ final class FanBarWidgetSnapshotTests: XCTestCase {
             cpuCelsius: 62.5,
             mode: .fixed,
             isAvailable: true,
-            language: .traditionalChinese
+            language: .traditionalChinese,
+            temperatureUnit: .fahrenheit
         )
 
         try snapshot.save(containerDirectory: container)
@@ -89,5 +90,6 @@ final class FanBarWidgetSnapshotTests: XCTestCase {
         """
         let snapshot = try JSONDecoder().decode(FanBarWidgetSnapshot.self, from: Data(json.utf8))
         XCTAssertEqual(snapshot.language, .english)
+        XCTAssertEqual(snapshot.temperatureUnit, .celsius)
     }
 }

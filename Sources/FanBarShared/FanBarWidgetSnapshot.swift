@@ -69,6 +69,9 @@ public struct FanBarWidgetSnapshot: Codable, Equatable, Sendable {
     /// The resolved interface language (never `.system`), so the sandboxed
     /// widget renders in the language FanBar itself is showing.
     public let language: FanBarLanguage
+    /// The resolved temperature unit (never `.system`), so the sandboxed
+    /// widget renders in the scale FanBar itself is showing.
+    public let temperatureUnit: FanBarTemperatureUnit
 
     public init(
         updatedAt: Date = Date(),
@@ -76,7 +79,8 @@ public struct FanBarWidgetSnapshot: Codable, Equatable, Sendable {
         cpuCelsius: Double?,
         mode: Mode,
         isAvailable: Bool,
-        language: FanBarLanguage
+        language: FanBarLanguage,
+        temperatureUnit: FanBarTemperatureUnit = .celsius
     ) {
         self.updatedAt = updatedAt
         self.fans = fans
@@ -84,10 +88,11 @@ public struct FanBarWidgetSnapshot: Codable, Equatable, Sendable {
         self.mode = mode
         self.isAvailable = isAvailable
         self.language = language
+        self.temperatureUnit = temperatureUnit.resolved
     }
 
     private enum CodingKeys: String, CodingKey {
-        case updatedAt, fans, cpuCelsius, mode, isAvailable, language
+        case updatedAt, fans, cpuCelsius, mode, isAvailable, language, temperatureUnit
     }
 
     /// Snapshots written before Traditional Chinese existed carried only an
@@ -111,6 +116,10 @@ public struct FanBarWidgetSnapshot: Codable, Equatable, Sendable {
             let isEnglish = try legacy.decode(Bool.self, forKey: .isEnglish)
             language = isEnglish ? .english : .chinese
         }
+        temperatureUnit = (try container.decodeIfPresent(
+            FanBarTemperatureUnit.self,
+            forKey: .temperatureUnit
+        ) ?? .celsius).resolved
     }
 
     /// Resolves the shared snapshot file location inside the App Group container.

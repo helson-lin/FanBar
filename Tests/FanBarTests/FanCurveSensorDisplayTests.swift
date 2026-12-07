@@ -4,11 +4,14 @@ import XCTest
 
 final class FanCurveSensorDisplayTests: XCTestCase {
     private var savedLanguage: Any?
+    private var savedUnit: Any?
 
     override func setUpWithError() throws {
         try super.setUpWithError()
         savedLanguage = UserDefaults.standard.object(forKey: FanBarLanguage.preferenceKey)
+        savedUnit = UserDefaults.standard.object(forKey: FanBarTemperatureUnit.preferenceKey)
         UserDefaults.standard.set(FanBarLanguage.english.rawValue, forKey: FanBarLanguage.preferenceKey)
+        UserDefaults.standard.set(FanBarTemperatureUnit.celsius.rawValue, forKey: FanBarTemperatureUnit.preferenceKey)
     }
 
     override func tearDownWithError() throws {
@@ -16,6 +19,11 @@ final class FanCurveSensorDisplayTests: XCTestCase {
             UserDefaults.standard.set(savedLanguage, forKey: FanBarLanguage.preferenceKey)
         } else {
             UserDefaults.standard.removeObject(forKey: FanBarLanguage.preferenceKey)
+        }
+        if let savedUnit {
+            UserDefaults.standard.set(savedUnit, forKey: FanBarTemperatureUnit.preferenceKey)
+        } else {
+            UserDefaults.standard.removeObject(forKey: FanBarTemperatureUnit.preferenceKey)
         }
         try super.tearDownWithError()
     }
@@ -107,5 +115,18 @@ final class FanCurveSensorDisplayTests: XCTestCase {
         // A profile that already follows the battery keeps it selectable.
         XCTAssertEqual(FanCurveSensor.selectable(reading: reading(battery: nil, installed: nil), current: .battery),
                        FanCurveSensor.allCases)
+    }
+
+    @MainActor
+    func testDescriptionAndModeLineFormatInFahrenheit() {
+        let reading = ThermalReading(sampledAt: Date(), cpuCelsius: 55, gpuCelsius: 70, ssdCelsius: 40)
+        XCTAssertEqual(
+            FanCurveSensor.cpu.controlDescription(for: reading, unit: .fahrenheit),
+            "Following CPU average at 131°"
+        )
+        XCTAssertEqual(
+            FanMenu.modeDescription(for: .temperatureCurve, sensor: .gpu, reading: reading, fanCount: 2, unit: .fahrenheit),
+            "Following GPU at 158°"
+        )
     }
 }

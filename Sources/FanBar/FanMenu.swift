@@ -18,6 +18,8 @@ struct FanMenu: View {
     private var panelAnimationEnabled = true
     @AppStorage(FanBarLanguage.preferenceKey)
     private var languageRawValue = FanBarLanguage.defaultValue
+    @AppStorage(FanBarTemperatureUnit.preferenceKey)
+    private var temperatureUnitRawValue = FanBarTemperatureUnit.defaultValue
 
     @AppStorage(AppIconChoice.preferenceKey)
     private var appIconRawValue = AppIconChoice.classic.rawValue
@@ -342,12 +344,16 @@ struct FanMenu: View {
         return [fanBarFormat("%@温度很高", "%@ is very hot", part), fanBarText("系统已提速", "macOS has sped up the fans")]
     }
 
+    private var temperatureUnit: FanBarTemperatureUnit {
+        FanBarTemperatureUnit.resolved(rawValue: temperatureUnitRawValue)
+    }
+
     /// Scoped to the fans: their state and who drives them, plus the restore countdown while FanBar does.
     private var subtitle: some View {
         let isAlert = focus?.isAlert == true
         let parts = isAlert
             ? focus.map { Self.alertStatusParts($0, mode: controller.mode) } ?? []
-            : Self.calmStatusParts(isManual: isManual, focus: focus)
+            : Self.calmStatusParts(isManual: isManual, focus: focus, unit: temperatureUnit)
         let indicatorWidth: CGFloat = level == .hot ? Self.hotIndicatorWidth : Self.calmIndicatorWidth
         let weight: NSFont.Weight = isAlert ? .semibold : .regular
         let trailingWidth = isManual ? Self.restoreMenuWidth : 0
@@ -406,11 +412,15 @@ struct FanMenu: View {
     }
 
     /// "风扇正常 · macOS 控制 · CPU 65°": names what is normal and who is in control.
-    static func calmStatusParts(isManual: Bool, focus: ThermalFocus?) -> [String] {
+    static func calmStatusParts(
+        isManual: Bool,
+        focus: ThermalFocus?,
+        unit: FanBarTemperatureUnit = .current
+    ) -> [String] {
         let owner = isManual ? fanBarText("FanBar 控制", "FanBar in control") : fanBarText("macOS 控制", "macOS in control")
         var parts = [fanBarText("风扇正常", "Fans normal"), owner]
         if !isManual, let focus {
-            parts.append("\(focus.part.headerName) \(Int(focus.celsius.rounded()))°")
+            parts.append("\(focus.part.headerName) \(unit.formatCompact(celsius: focus.celsius))")
         }
         return parts
     }
@@ -598,7 +608,8 @@ struct FanMenu: View {
                 for: controller.mode,
                 sensor: controller.curveProfile.sensor,
                 reading: controller.temperatureHistory.last,
-                fanCount: controller.fans.count
+                fanCount: controller.fans.count,
+                unit: temperatureUnit
             ))
                 .lineLimit(1)
             Spacer(minLength: 4)
@@ -612,13 +623,14 @@ struct FanMenu: View {
         for mode: FanController.Mode,
         sensor: FanCurveSensor,
         reading: ThermalReading?,
-        fanCount: Int
+        fanCount: Int,
+        unit: FanBarTemperatureUnit = .current
     ) -> String {
         switch mode {
         case .automatic:
             return fanBarText("交由 macOS 自动调节", "Controlled by macOS")
         case .temperatureCurve:
-            return sensor.controlDescription(for: reading)
+            return sensor.controlDescription(for: reading, unit: unit)
         case .fixed:
             return fanCount > 1
                 ? fanBarText("双风扇保持同一转速", "Fans hold the same speed")
@@ -1056,15 +1068,7 @@ struct FanMenu: View {
     }
 
     private func overheatDetail(_ focus: ThermalFocus) -> String {
-        let reading = fanBarFormat(
-            "%@ %d°，已超过 %d° 告警线。",
-            "%@ is at %d°, past its %d° limit.",
-            focus.part.name,
-            Int(focus.celsius.rounded()),
-            Int(focus.part.hotThreshold)
-        )
-        guard controller.mode == .automatic else { return reading }
-        return reading + fanBarText("当前为自动模式，macOS 可能正在降频。", " macOS is in control and may be throttling.")
+        ThermalAlertFormatting.overheatDetail(for: focus, mode: controller.mode, unit: temperatureUnit)
     }
 
     private var unavailableState: some View {

@@ -173,7 +173,8 @@ enum CLICommandHandler {
             },
             cpuCelsius: reading?.cpuCelsius,
             gpuCelsius: reading?.gpuCelsius,
-            ssdCelsius: reading?.ssdCelsius
+            ssdCelsius: reading?.ssdCelsius,
+            temperatureUnit: FanBarTemperatureUnit.current
         )
     }
 
