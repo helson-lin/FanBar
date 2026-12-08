@@ -1,6 +1,4 @@
-import AppKit
 import FanBarShared
-import SwiftUI
 import XCTest
 @testable import FanBar
 
@@ -84,7 +82,11 @@ final class TemperatureUnitTests: XCTestCase {
         XCTAssertEqual(FanBarTemperatureUnit.systemUnit(for: Locale(identifier: "ja_JP"), on: macOS13), .celsius)
     }
 
-    func testSystemUnitFallsBackToAppleTemperatureUnitAndFormatterOnMacOS11And12() {
+    func testSystemUnitFallsBackToAppleTemperatureUnitAndFormatterOnMacOS11And12() throws {
+        let suite = "TemperatureUnitTests.macOS11.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+
         for major in [11, 12] {
             let os = OperatingSystemVersion(majorVersion: major, minorVersion: 0, patchVersion: 0)
             XCTAssertEqual(
@@ -105,6 +107,32 @@ final class TemperatureUnitTests: XCTestCase {
             )
             XCTAssertEqual(
                 FanBarTemperatureUnit.systemUnit(for: Locale(identifier: "en_GB"), appleTemperatureUnit: nil, on: os),
+                .celsius
+            )
+            // Non-Latin scripts (e.g. Arabic "32°‏ف") must still resolve Fahrenheit accurately.
+            XCTAssertEqual(
+                FanBarTemperatureUnit.systemUnit(for: Locale(identifier: "ar_US"), appleTemperatureUnit: nil, on: os),
+                .fahrenheit
+            )
+            XCTAssertEqual(
+                FanBarTemperatureUnit.systemUnit(for: Locale(identifier: "ar_SA@mu=fahrenhe"), appleTemperatureUnit: nil, on: os),
+                .fahrenheit
+            )
+            XCTAssertEqual(
+                FanBarTemperatureUnit.systemUnit(for: Locale(identifier: "ar_SA"), appleTemperatureUnit: nil, on: os),
+                .celsius
+            )
+
+            // `current(defaults:locale:on:)` honors `AppleTemperatureUnit` on macOS 11–12.
+            defaults.removeObject(forKey: FanBarTemperatureUnit.preferenceKey)
+            defaults.set("Fahrenheit", forKey: "AppleTemperatureUnit")
+            XCTAssertEqual(
+                FanBarTemperatureUnit.current(defaults: defaults, locale: Locale(identifier: "zh_CN"), on: os),
+                .fahrenheit
+            )
+            defaults.set("Celsius", forKey: "AppleTemperatureUnit")
+            XCTAssertEqual(
+                FanBarTemperatureUnit.current(defaults: defaults, locale: Locale(identifier: "en_US"), on: os),
                 .celsius
             )
         }
@@ -280,75 +308,41 @@ final class TemperatureUnitTests: XCTestCase {
         XCTAssertEqual(updated.cpuCelsius, 65)
     }
 
-    @MainActor
-    func testViewsRepaintWhenTemperatureUnitChanges() throws {
-        let source = FakeFanReadingSource(cpuCelsius: 65)
-        let controller = FanController(
-            notificationCenter: nil,
-            widgetSnapshotDestination: .disabled,
-            makeReadingSource: { source },
-            readUsage: { SystemUsage() },
-            refreshInterval: nil
-        )
-        let sample = ThermalReading(
-            sampledAt: Date(), cpuCelsius: 65, gpuCelsius: 60, ssdCelsius: 42, cpuHottestCelsius: 70
-        )
-        let cases: [(String, () -> AnyView)] = [
-            ("curve-editor", { AnyView(FanCurveEditorView(controller: controller)) }),
-            ("chart", { AnyView(TemperatureChart(samples: [sample], range: .constant(.tenMinutes), alertThreshold: 90)) }),
-            ("menu", { AnyView(FanMenu(controller: controller)) }),
-            ("menu-bar-label", { AnyView(MenuBarStatusLabel(controller: controller, displayMode: .cpuTemperature)) })
-        ]
-        for (name, make) in cases {
-            UserDefaults.standard.set(FanBarTemperatureUnit.celsius.rawValue, forKey: FanBarTemperatureUnit.preferenceKey)
-            let host = NSHostingView(rootView: make().frame(width: 560, height: 640, alignment: .topLeading))
-            let window = NSWindow(
-                contentRect: NSRect(x: 0, y: 0, width: 560, height: 640),
-                styleMask: [.titled], backing: .buffered, defer: false
-            )
-            let referenceWindow = NSWindow(
-                contentRect: NSRect(x: 0, y: 0, width: 560, height: 640),
-                styleMask: [.titled], backing: .buffered, defer: false
-            )
-            window.contentView = host
-            window.orderFront(nil)
-            referenceWindow.orderBack(nil)
-            defer {
-                window.orderOut(nil)
-                referenceWindow.orderOut(nil)
-                window.contentView = nil
-                referenceWindow.contentView = nil
+    func testNotificationObserverTokenUnregistersOnDeinit() {
+        final class DeliveryCounter: @unchecked Sendable {
+            private let lock = NSLock()
+            private var value = 0
+
+            var count: Int {
+                lock.lock()
+                defer { lock.unlock() }
+                return value
             }
-            RunLoop.current.run(until: Date().addingTimeInterval(0.15))
-            host.layoutSubtreeIfNeeded()
 
-            UserDefaults.standard.set(
-                FanBarTemperatureUnit.fahrenheit.rawValue,
-                forKey: FanBarTemperatureUnit.preferenceKey
-            )
-            RunLoop.current.run(until: Date().addingTimeInterval(0.25))
-            host.layoutSubtreeIfNeeded()
-            let actual = try snapshot(host)
-
-            let fresh = NSHostingView(rootView: make().frame(width: 560, height: 640, alignment: .topLeading))
-            fresh.frame = host.frame
-            referenceWindow.contentView = fresh
-            RunLoop.current.run(until: Date().addingTimeInterval(0.25))
-            fresh.layoutSubtreeIfNeeded()
-            let expected = try snapshot(fresh)
-            referenceWindow.contentView = nil
-
-            if actual != expected {
-                let difference = try LanguageRefreshRendering.difference(actual, expected)
-                XCTAssertLessThan(difference, 0.03, "\(name) retained stale Celsius text after switching to Fahrenheit")
+            func increment() {
+                lock.lock()
+                value += 1
+                lock.unlock()
             }
         }
-    }
 
-    @MainActor
-    private func snapshot(_ view: NSView) throws -> Data {
-        let bitmap = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
-        view.cacheDisplay(in: view.bounds, to: bitmap)
-        return try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
+        let center = NotificationCenter()
+        let name = Notification.Name("TemperatureUnitTests.observerLifecycle")
+        let counter = DeliveryCounter()
+
+        var token: NotificationObserverToken? = NotificationObserverToken(
+            center: center,
+            name: name,
+            queue: nil
+        ) { _ in
+            counter.increment()
+        }
+        center.post(name: name, object: nil)
+        XCTAssertEqual(counter.count, 1)
+
+        token = nil
+        _ = token
+        center.post(name: name, object: nil)
+        XCTAssertEqual(counter.count, 1)
     }
 }

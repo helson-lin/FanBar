@@ -24,7 +24,10 @@ public enum FanBarTemperatureUnit: String, CaseIterable, Identifiable, Codable, 
 
     /// Resolves `.system` to `.celsius` or `.fahrenheit` using the current system locale.
     public var resolved: FanBarTemperatureUnit {
-        resolved(locale: .autoupdatingCurrent)
+        resolved(
+            locale: .autoupdatingCurrent,
+            appleTemperatureUnit: UserDefaults.standard.string(forKey: Self.appleTemperatureUnitKey)
+        )
     }
 
     public func resolved(
@@ -94,8 +97,10 @@ public enum FanBarTemperatureUnit: String, CaseIterable, Identifiable, Codable, 
         let formatter = MeasurementFormatter()
         formatter.locale = locale
         formatter.unitOptions = .naturalScale
-        let sample = formatter.string(from: Measurement(value: 0, unit: UnitTemperature.celsius))
-        return sample.contains("F") || sample.contains("℉") ? .fahrenheit : .celsius
+        let natural = formatter.string(from: Measurement(value: 0, unit: UnitTemperature.celsius))
+        formatter.unitOptions = .providedUnit
+        let fahrenheit = formatter.string(from: Measurement(value: 32, unit: UnitTemperature.fahrenheit))
+        return natural == fahrenheit ? .fahrenheit : .celsius
     }
 
     private static func parsedAppleTemperatureUnit(_ value: String?) -> FanBarTemperatureUnit? {

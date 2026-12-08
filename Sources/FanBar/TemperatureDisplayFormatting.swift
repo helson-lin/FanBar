@@ -32,6 +32,83 @@ enum FanCurveAxisScale {
     }
 }
 
+/// Fitted Y-axis domain, tick spacing and warning-line clearance for `TemperatureChart`.
+enum TemperatureChartScale {
+    private struct Spec {
+        let emptyRange: ClosedRange<Double>
+        let padding: Double
+        let baseStep: Double
+        let minimumSpan: Double
+        let wideSpanThreshold: Double
+        let wideStep: Double
+        let clearanceFloor: Double
+        let clearanceFraction: Double
+
+        static func forUnit(_ unit: FanBarTemperatureUnit) -> Self {
+            switch unit.resolved {
+            case .fahrenheit:
+                Self(
+                    emptyRange: 60...220,
+                    padding: 10,
+                    baseStep: 20,
+                    minimumSpan: 80,
+                    wideSpanThreshold: 100,
+                    wideStep: 40,
+                    clearanceFloor: 8,
+                    clearanceFraction: 0.08
+                )
+            case .celsius, .system:
+                Self(
+                    emptyRange: 20...100,
+                    padding: 5,
+                    baseStep: 10,
+                    minimumSpan: 40,
+                    wideSpanThreshold: 60,
+                    wideStep: 20,
+                    clearanceFloor: 4,
+                    clearanceFraction: 0
+                )
+            }
+        }
+    }
+
+    /// Fits the visible readings with air on round multiples, tall enough that the
+    /// traces fill the plot instead of hugging the floor under a distant alert line.
+    static func fitted(
+        to values: [Double],
+        unit: FanBarTemperatureUnit = .celsius
+    ) -> ClosedRange<Double> {
+        let spec = Spec.forUnit(unit)
+        guard let low = values.min(), let high = values.max() else { return spec.emptyRange }
+        let lower = max(0, ((low - spec.padding) / spec.baseStep).rounded(.down) * spec.baseStep)
+        let upper = max(
+            ((high + spec.padding) / spec.baseStep).rounded(.up) * spec.baseStep,
+            lower + spec.minimumSpan
+        )
+        return lower...upper
+    }
+
+    /// Every 10°C / 20°F, widening to 20°C / 40°F when the range is tall enough to crowd the axis.
+    static func ticks(
+        in domain: ClosedRange<Double>,
+        unit: FanBarTemperatureUnit = .celsius
+    ) -> [Double] {
+        let spec = Spec.forUnit(unit)
+        let span = domain.upperBound - domain.lowerBound
+        let step = span > spec.wideSpanThreshold ? spec.wideStep : spec.baseStep
+        return Array(stride(from: domain.lowerBound, through: domain.upperBound, by: step))
+    }
+
+    /// Minimum distance between a grid tick and the alert line before the grid label yields.
+    static func warningLineClearance(
+        in domain: ClosedRange<Double>,
+        unit: FanBarTemperatureUnit = .celsius
+    ) -> Double {
+        let spec = Spec.forUnit(unit)
+        return max(spec.clearanceFloor, (domain.upperBound - domain.lowerBound) * spec.clearanceFraction)
+    }
+}
+
 /// Pure formatting helpers for curve editor chips, summaries and status text.
 enum FanCurveDisplayFormatting {
     static func pointSummary(
@@ -150,5 +227,26 @@ enum ThermalAlertFormatting {
             "当前为自动模式，macOS 可能正在降频。",
             " macOS is in control and may be throttling."
         )
+    }
+}
+
+/// Holds a block-based `NotificationCenter` observer and unregisters it on deallocation.
+final class NotificationObserverToken {
+    private let center: NotificationCenter
+    private let token: NSObjectProtocol
+
+    init(
+        center: NotificationCenter = .default,
+        name: Notification.Name,
+        object: Any? = nil,
+        queue: OperationQueue? = .main,
+        using block: @escaping @Sendable (Notification) -> Void
+    ) {
+        self.center = center
+        token = center.addObserver(forName: name, object: object, queue: queue, using: block)
+    }
+
+    deinit {
+        center.removeObserver(token)
     }
 }

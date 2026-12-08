@@ -104,8 +104,8 @@ extension KoreanCatalog {
         "Increase temperature": "온도 높이기",
         "Interface language": "인터페이스 언어",
         "Temperature unit": "온도 단위",
-        "Follows macOS System Settings › General › Language & Region.":
-            "macOS의 ‘시스템 설정 › 일반 › 언어 및 지역’ 온도 설정을 따릅니다.",
+        "Automatic follows the temperature setting in macOS System Settings › General › Language & Region.":
+            "‘자동’은 macOS ‘시스템 설정 › 일반 › 언어 및 지역’의 온도 설정을 따릅니다.",
         "It lives in the menu bar at the top of your screen and does not appear in the Dock.": "화면 상단의 메뉴 막대에 표시되며 Dock에는 나타나지 않습니다.",
         "Keep the menu bar minimal: only the icon, or FanBar when the icon is None.":
             "메뉴 막대를 간결하게 유지하고 아이콘만 표시합니다. 아이콘이 없음이면 FanBar라고 표시합니다.",

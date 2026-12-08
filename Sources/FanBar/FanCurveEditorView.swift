@@ -75,6 +75,7 @@ struct FanCurveEditorView: View {
                 currentFraction: controller.curveOutputFraction,
                 currentSummary: controller.curveOutputSummary,
                 alertThresholdCelsius: controller.highTemperatureThresholdCelsius,
+                temperatureUnit: temperatureUnit,
                 onPointChange: { id, celsius, fraction in
                     controller.updateCurvePoint(
                         id: id,
@@ -426,8 +427,8 @@ struct FanCurveCanvas: View {
 
     @Environment(\.colorScheme) private var colorScheme
     private var alertPalette: PanelPalette { PanelPalette(colorScheme: colorScheme) }
-    private var temperatureUnit: FanBarTemperatureUnit {
-        FanBarTemperatureUnit.resolved(rawValue: temperatureUnitRawValue)
+    private var resolvedTemperatureUnit: FanBarTemperatureUnit {
+        temperatureUnit?.resolved ?? FanBarTemperatureUnit.resolved(rawValue: temperatureUnitRawValue)
     }
 
     let profile: FanCurveProfile
@@ -437,6 +438,7 @@ struct FanCurveCanvas: View {
     /// Target RPM and curve output for the live reading, shown beside the marker.
     var currentSummary: String?
     var alertThresholdCelsius: Double = ThermalAlertSettings.thresholdCelsius
+    var temperatureUnit: FanBarTemperatureUnit?
     var onPointChange: (UUID, Double, Float) -> Void
 
     @State private var draggingPointID: UUID?
@@ -458,7 +460,7 @@ struct FanCurveCanvas: View {
 
     /// Major X ticks across the full temperature domain in the selected unit.
     private var temperatureTicks: [FanCurveAxisScale.Tick] {
-        FanCurveAxisScale.ticks(for: temperatureUnit)
+        FanCurveAxisScale.ticks(for: resolvedTemperatureUnit)
     }
 
     /// Subtle grid remains precise while labels use a calmer 20% cadence.
@@ -555,7 +557,7 @@ struct FanCurveCanvas: View {
                     .help(FanCurveDisplayFormatting.pointSummary(
                         celsius: point.celsius,
                         fraction: point.fraction,
-                        unit: temperatureUnit
+                        unit: resolvedTemperatureUnit
                     ))
                     .accessibilityElement()
                     .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -567,7 +569,7 @@ struct FanCurveCanvas: View {
                     .accessibilityValue(FanCurveDisplayFormatting.pointAccessibilityValue(
                         celsius: point.celsius,
                         fraction: point.fraction,
-                        unit: temperatureUnit
+                        unit: resolvedTemperatureUnit
                     ))
                     .accessibilityHint(fanBarText(
                         "使用自定义操作调整温度或转速",
@@ -616,7 +618,7 @@ struct FanCurveCanvas: View {
             celsius: celsius,
             fraction: fraction,
             summary: currentSummary,
-            unit: temperatureUnit
+            unit: resolvedTemperatureUnit
         )
         // Keep the label inside the plot: flip it left of the guide past the middle.
         let labelOnLeft = location.x > plot.midX
@@ -683,7 +685,7 @@ struct FanCurveCanvas: View {
             // Same warm step and wording as the panel's alert line.
             Text(FanCurveDisplayFormatting.alertLineLabel(
                 thresholdCelsius: alertThresholdCelsius,
-                unit: temperatureUnit
+                unit: resolvedTemperatureUnit
             ))
                 .font(.system(size: 10, weight: .medium).monospacedDigit())
                 .foregroundColor(alertPalette.warmInk)
@@ -784,7 +786,7 @@ struct FanCurveCanvas: View {
             Text(FanCurveDisplayFormatting.pointSummary(
                 celsius: point.celsius,
                 fraction: point.fraction,
-                unit: temperatureUnit
+                unit: resolvedTemperatureUnit
             ))
             .font(.system(size: 9).monospacedDigit())
             .padding(.horizontal, 6)

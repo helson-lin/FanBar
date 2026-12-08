@@ -17,7 +17,6 @@ final class LegacyStatusItemController: NSObject {
     private var observation: AnyCancellable?
     private var feedbackObservation: AnyCancellable?
     private var defaultsObservation: NSObjectProtocol?
-    private var localeObservation: NSObjectProtocol?
     private var localMouseMonitor: Any?
     private var globalMouseMonitor: Any?
     private let iconAnimator = MenuBarIconAnimator()
@@ -83,15 +82,6 @@ final class LegacyStatusItemController: NSObject {
                 if !SwitchFeedbackPreferences.isEnabled {
                     self?.iconAnimator.stop()
                 }
-                self?.scheduleRefresh()
-            }
-        }
-        localeObservation = NotificationCenter.default.addObserver(
-            forName: NSLocale.currentLocaleDidChangeNotification,
-            object: nil,
-            queue: .main
-        ) { [weak self] _ in
-            Task { @MainActor in
                 self?.scheduleRefresh()
             }
         }

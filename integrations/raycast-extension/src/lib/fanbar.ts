@@ -206,15 +206,11 @@ export function formatRPM(value: number): string {
   return `${value.toLocaleString("en-US")} RPM`;
 }
 
-export function formatCelsius(value: number): string {
-  return `${Math.round(value)}°C`;
-}
-
 export function formatTemperature(celsius: number, unit: FanBarTemperatureUnit = "celsius"): string {
   if (unit === "fahrenheit") {
     return `${Math.round((celsius * 9) / 5 + 32)}°F`;
   }
-  return formatCelsius(celsius);
+  return `${Math.round(celsius)}°C`;
 }
 
 export function modeLabel(status: FanBarStatus): string {

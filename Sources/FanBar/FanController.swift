@@ -304,7 +304,7 @@ final class FanController: ObservableObject {
     private lazy var smcLockoutRetrier = makeSMCLockoutRetrier()
     private let systemPowerRuntime: SystemPowerRuntime
     private var powerObserver: AnyObject?
-    private var localeObserver: NSObjectProtocol?
+    private var localeObserver: NotificationObserverToken?
     private var sleepCoordinator = SystemPowerSleepCoordinator()
     var isPausedForSleep: Bool { sleepCoordinator.isPausedForSleep }
     private var reapplyTask: Task<Void, Never>?
@@ -498,10 +498,8 @@ final class FanController: ObservableObject {
         powerObserver = self.systemPowerRuntime.startObserver { [weak self] event in
             self?.handleSystemPowerEvent(event)
         }
-        localeObserver = NotificationCenter.default.addObserver(
-            forName: NSLocale.currentLocaleDidChangeNotification,
-            object: nil,
-            queue: .main
+        localeObserver = NotificationObserverToken(
+            name: NSLocale.currentLocaleDidChangeNotification
         ) { [weak self] _ in
             Task { @MainActor in self?.refreshDisplayPreferences() }
         }
@@ -2506,7 +2504,7 @@ final class FanController: ObservableObject {
         let isAvailabilityTransition = previous?.isAvailable != snapshot.isAvailable
         let isDisplayPreferenceChange = previous?.language != snapshot.language
             || previous?.temperatureUnit != snapshot.temperatureUnit
-        let contentUnchanged = previous.map { isWidgetSnapshotContentEqual($0, snapshot) } ?? false
+        let contentUnchanged = previous?.hasSameDisplayContent(as: snapshot) ?? false
 
         guard isAvailabilityTransition || isDisplayPreferenceChange || !contentUnchanged else { return }
 
@@ -2539,25 +2537,6 @@ final class FanController: ObservableObject {
                 || previous?.mode != snapshot.mode
             requestWidgetTimelineReloadIfNeeded(force: shouldReloadImmediately)
         }
-    }
-
-    /// Compares snapshot content while ignoring `updatedAt`, which changes on
-    /// every refresh tick and would otherwise defeat the write floor above.
-    /// The CPU temperature is compared at the whole-degree precision the
-    /// widget actually renders, so sensor noise below that does not count as
-    /// a change worth writing.
-    private func isWidgetSnapshotContentEqual(
-        _ lhs: FanBarWidgetSnapshot,
-        _ rhs: FanBarWidgetSnapshot
-    ) -> Bool {
-        let lhsCPU = lhs.cpuCelsius.map { lhs.temperatureUnit.roundedDegrees(fromCelsius: $0) }
-        let rhsCPU = rhs.cpuCelsius.map { rhs.temperatureUnit.roundedDegrees(fromCelsius: $0) }
-        return lhs.fans == rhs.fans
-            && lhsCPU == rhsCPU
-            && lhs.mode == rhs.mode
-            && lhs.isAvailable == rhs.isAvailable
-            && lhs.language == rhs.language
-            && lhs.temperatureUnit == rhs.temperatureUnit
     }
 
     private func requestWidgetTimelineReloadIfNeeded(force: Bool = false) {

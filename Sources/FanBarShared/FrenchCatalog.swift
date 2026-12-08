@@ -388,8 +388,8 @@ enum FrenchCatalog {
         "Increase temperature": "Augmenter la température",
         "Interface language": "Langue de l’interface",
         "Temperature unit": "Unité de température",
-        "Follows macOS System Settings › General › Language & Region.":
-            "Suit le réglage de Réglages Système › Général › Langue et région.",
+        "Automatic follows the temperature setting in macOS System Settings › General › Language & Region.":
+            "Automatique suit le réglage de température dans Réglages Système › Général › Langue et région.",
         "It lives in the menu bar at the top of your screen and does not appear in the Dock.": "L’app se trouve dans la barre des menus en haut de l’écran et n’apparaît pas dans le Dock.",
         "Keep the menu bar minimal: only the icon, or FanBar when the icon is None.":
             "Gardez une barre des menus épurée : seulement l’icône, ou FanBar lorsque l’icône est « Aucun ».",

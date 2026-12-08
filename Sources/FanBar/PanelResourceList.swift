@@ -34,6 +34,7 @@ struct PanelResourceList: View {
     var topApps: TopAppsSnapshot?
 
     @Binding var expanded: Resource?
+    var temperatureUnit: FanBarTemperatureUnit?
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.focusedMenuBarResource) private var focusedResource
 
@@ -426,7 +427,7 @@ struct PanelResourceList: View {
         case .warm: palette.warmInk
         case .hot: palette.hot
         }
-        let unit = FanBarTemperatureUnit.resolved(rawValue: temperatureUnitRawValue)
+        let unit = temperatureUnit?.resolved ?? FanBarTemperatureUnit.resolved(rawValue: temperatureUnitRawValue)
         return Text(" · \(unit.formatWhole(celsius: celsius))").foregroundColor(color)
     }
 

@@ -83,52 +83,6 @@ enum TemperatureChartTimeAxis {
     }
 }
 
-enum TemperatureChartScale {
-    /// Fits the visible readings with air on round multiples, tall enough that the
-    /// traces fill the plot instead of hugging the floor under a distant alert line.
-    static func fitted(
-        to values: [Double],
-        unit: FanBarTemperatureUnit = .celsius
-    ) -> ClosedRange<Double> {
-        switch unit.resolved {
-        case .fahrenheit:
-            guard let low = values.min(), let high = values.max() else { return 60...220 }
-            let lower = max(0, ((low - 10) / 20).rounded(.down) * 20)
-            let upper = max(((high + 10) / 20).rounded(.up) * 20, lower + 80)
-            return lower...upper
-        case .celsius, .system:
-            guard let low = values.min(), let high = values.max() else { return 20...100 }
-            let lower = max(0, ((low - 5) / 10).rounded(.down) * 10)
-            let upper = max(((high + 5) / 10).rounded(.up) * 10, lower + 40)
-            return lower...upper
-        }
-    }
-
-    /// Every 10°C / 20°F, widening to 20°C / 40°F when the range is tall enough to crowd the axis.
-    static func ticks(
-        in domain: ClosedRange<Double>,
-        unit: FanBarTemperatureUnit = .celsius
-    ) -> [Double] {
-        let span = domain.upperBound - domain.lowerBound
-        let step: Double = switch unit.resolved {
-        case .fahrenheit: span > 100 ? 40 : 20
-        case .celsius, .system: span > 60 ? 20 : 10
-        }
-        return Array(stride(from: domain.lowerBound, through: domain.upperBound, by: step))
-    }
-
-    /// Minimum distance between a grid tick and the alert line before the grid label yields.
-    static func warningLineClearance(
-        in domain: ClosedRange<Double>,
-        unit: FanBarTemperatureUnit = .celsius
-    ) -> Double {
-        switch unit.resolved {
-        case .fahrenheit: max(8, (domain.upperBound - domain.lowerBound) * 0.08)
-        case .celsius, .system: 4
-        }
-    }
-}
-
 enum TemperatureHistoryStore {
     static let preferenceKey = "fanbar.temperatureHistory"
 
@@ -185,20 +139,27 @@ struct TemperatureChart: View {
     /// Everything the controller retains, newest last. `samples` narrows it to the selected window.
     let allSamples: [ThermalReading]
     let alertThreshold: Double
+    private let temperatureUnitOverride: FanBarTemperatureUnit?
     @Binding var range: TemperatureChartRange
 
     @State private var hiddenSeries: Set<TemperatureSeries> = []
     @Environment(\.colorScheme) private var colorScheme
 
-    init(samples: [ThermalReading], range: Binding<TemperatureChartRange>, alertThreshold: Double) {
+    init(
+        samples: [ThermalReading],
+        range: Binding<TemperatureChartRange>,
+        alertThreshold: Double,
+        temperatureUnit: FanBarTemperatureUnit? = nil
+    ) {
         self.alertThreshold = ThermalAlertSettings.clampedThreshold(alertThreshold)
         allSamples = samples
+        temperatureUnitOverride = temperatureUnit?.resolved
         _range = range
     }
 
     private var palette: PanelPalette { PanelPalette(colorScheme: colorScheme) }
     private var temperatureUnit: FanBarTemperatureUnit {
-        FanBarTemperatureUnit.resolved(rawValue: temperatureUnitRawValue)
+        temperatureUnitOverride ?? FanBarTemperatureUnit.resolved(rawValue: temperatureUnitRawValue)
     }
 
     /// The newest sample always stays inside the window, so the legend and axis

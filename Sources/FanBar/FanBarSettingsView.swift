@@ -358,10 +358,6 @@ struct FanBarSettingsView: View {
     private var temperatureUnitRow: some View {
         HStack {
             Text(fanBarText("温度单位", "Temperature unit"))
-                .help(fanBarText(
-                    "跟随 macOS“系统设置 › 通用 › 语言与地区”中的温度单位。",
-                    "Follows macOS System Settings › General › Language & Region."
-                ))
             Spacer(minLength: 12)
             Picker(
                 fanBarText("温度单位", "Temperature unit"),
@@ -382,6 +378,10 @@ struct FanBarSettingsView: View {
             .fixedSize()
         }
         .settingsRow()
+        .help(fanBarText(
+            "“自动”跟随 macOS“系统设置 › 通用 › 语言与地区”中的温度设置。",
+            "Automatic follows the temperature setting in macOS System Settings › General › Language & Region."
+        ))
     }
 
     /// Version, manual check and the automatic-check switch share one row,

@@ -92,4 +92,38 @@ final class FanBarWidgetSnapshotTests: XCTestCase {
         XCTAssertEqual(snapshot.language, .english)
         XCTAssertEqual(snapshot.temperatureUnit, .celsius)
     }
+
+    func testDisplayContentEqualityTracksDisplayedDegreesAndPreferences() {
+        func make(
+            updatedAt: Date = Date(timeIntervalSince1970: 100),
+            cpuCelsius: Double? = 65.0,
+            language: FanBarLanguage = .english,
+            unit: FanBarTemperatureUnit = .celsius
+        ) -> FanBarWidgetSnapshot {
+            FanBarWidgetSnapshot(
+                updatedAt: updatedAt,
+                fans: [FanBarWidgetSnapshot.Fan(index: 0, currentRPM: 1_800, minimumRPM: 1_200, maximumRPM: 5_000, isManual: false)],
+                cpuCelsius: cpuCelsius,
+                mode: .automatic,
+                isAvailable: true,
+                language: language,
+                temperatureUnit: unit
+            )
+        }
+
+        // Timestamp changes alone do not count as a display-content change.
+        XCTAssertTrue(make(updatedAt: Date(timeIntervalSince1970: 100)).hasSameDisplayContent(
+            as: make(updatedAt: Date(timeIntervalSince1970: 200))
+        ))
+        // Sub-degree Celsius noise that stays at 65°C is ignored in Celsius,
+        // but 65.0°C (149°F) vs 65.4°C (150°F) changes the rendered Fahrenheit integer.
+        XCTAssertTrue(make(cpuCelsius: 65.0, unit: .celsius).hasSameDisplayContent(
+            as: make(cpuCelsius: 65.4, unit: .celsius)
+        ))
+        XCTAssertFalse(make(cpuCelsius: 65.0, unit: .fahrenheit).hasSameDisplayContent(
+            as: make(cpuCelsius: 65.4, unit: .fahrenheit)
+        ))
+        XCTAssertFalse(make(unit: .celsius).hasSameDisplayContent(as: make(unit: .fahrenheit)))
+        XCTAssertFalse(make(language: .english).hasSameDisplayContent(as: make(language: .japanese)))
+    }
 }

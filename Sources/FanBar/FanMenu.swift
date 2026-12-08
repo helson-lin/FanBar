@@ -241,7 +241,8 @@ struct FanMenu: View {
                     animates: animatesPanel,
                     modules: monitorModules,
                     topApps: controller.topApps,
-                    expanded: $expandedResource
+                    expanded: $expandedResource,
+                    temperatureUnit: temperatureUnit
                 )
                 .padding(.horizontal, Self.padding)
                 .id("resources")
@@ -250,8 +251,12 @@ struct FanMenu: View {
 
             if controller.isAvailable {
                 divider
-                TemperatureChart(samples: controller.temperatureHistory, range: $chartRange,
-                                 alertThreshold: controller.highTemperatureThresholdCelsius)
+                TemperatureChart(
+                    samples: controller.temperatureHistory,
+                    range: $chartRange,
+                    alertThreshold: controller.highTemperatureThresholdCelsius,
+                    temperatureUnit: temperatureUnit
+                )
                     .padding(.horizontal, Self.padding)
                     .padding(.vertical, PanelLayout.rowVerticalPadding)
             }

@@ -122,6 +122,22 @@ public struct FanBarWidgetSnapshot: Codable, Equatable, Sendable {
         ) ?? .celsius).resolved
     }
 
+    /// Compares snapshot content while ignoring `updatedAt`, which changes on
+    /// every refresh tick and would otherwise defeat the write floor.
+    /// The CPU temperature is compared at the whole-degree precision the
+    /// widget actually renders, so sensor noise below that does not count as
+    /// a change worth writing.
+    public func hasSameDisplayContent(as other: FanBarWidgetSnapshot) -> Bool {
+        let lhsCPU = cpuCelsius.map { temperatureUnit.roundedDegrees(fromCelsius: $0) }
+        let rhsCPU = other.cpuCelsius.map { other.temperatureUnit.roundedDegrees(fromCelsius: $0) }
+        return fans == other.fans
+            && lhsCPU == rhsCPU
+            && mode == other.mode
+            && isAvailable == other.isAvailable
+            && language == other.language
+            && temperatureUnit == other.temperatureUnit
+    }
+
     /// Resolves the shared snapshot file location inside the App Group container.
     ///
     /// - Parameter containerDirectory: Overrides the App Group container

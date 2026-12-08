@@ -395,8 +395,8 @@ enum RussianCatalog {
         "Increase temperature": "Увеличить температуру",
         "Interface language": "Язык интерфейса",
         "Temperature unit": "Единица температуры",
-        "Follows macOS System Settings › General › Language & Region.":
-            "Используется единица из «Системные настройки › Основные › Язык и регион».",
+        "Automatic follows the temperature setting in macOS System Settings › General › Language & Region.":
+            "«Автоматически» использует единицу температуры из «Системные настройки › Основные › Язык и регион».",
         "It lives in the menu bar at the top of your screen and does not appear in the Dock.": "Приложение находится в строке меню вверху экрана и не отображается в Dock.",
         "Keep the menu bar minimal: only the icon, or FanBar when the icon is None.":
             "Минимум в строке меню: только значок, а при выборе «Нет» — название FanBar.",

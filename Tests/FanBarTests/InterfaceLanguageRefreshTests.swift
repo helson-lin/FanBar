@@ -263,6 +263,12 @@ private struct NoScrollIndicators: ViewModifier {
 
 @MainActor
 enum LanguageRefreshRendering {
+    static func snapshot(_ view: NSView) throws -> Data {
+        let bitmap = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+        view.cacheDisplay(in: view.bounds, to: bitmap)
+        return try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
+    }
+
     static func difference(_ actual: Data, _ expected: Data) throws -> Double {
         let left = try XCTUnwrap(NSBitmapImageRep(data: actual))
         let right = try XCTUnwrap(NSBitmapImageRep(data: expected))

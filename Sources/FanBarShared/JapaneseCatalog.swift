@@ -399,8 +399,8 @@ enum JapaneseCatalog {
         "Increase temperature": "温度を上げる",
         "Interface language": "表示言語",
         "Temperature unit": "温度の単位",
-        "Follows macOS System Settings › General › Language & Region.":
-            "macOS の「システム設定 › 一般 › 言語と地域」の温度設定に従います。",
+        "Automatic follows the temperature setting in macOS System Settings › General › Language & Region.":
+            "「自動」は macOS の「システム設定 › 一般 › 言語と地域」の温度設定に従います。",
         "It lives in the menu bar at the top of your screen and does not appear in the Dock.": "画面上部のメニューバーに常駐し、Dock には表示されません。",
         "Keep the menu bar minimal: only the icon, or FanBar when the icon is None.":
             "メニューバーをすっきり保ち、アイコンだけを表示します。アイコンが「なし」のときは FanBar と表示します。",
