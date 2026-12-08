@@ -49,9 +49,10 @@ enum CLIOutput {
     }
 
     private static func temperatureLines(_ status: FanBarCLIStatus) -> [String] {
-        [("CPU", status.cpuCelsius), ("GPU", status.gpuCelsius), ("SSD", status.ssdCelsius)]
+        let unit = (status.temperatureUnit ?? .celsius).resolved
+        return [("CPU", status.cpuCelsius), ("GPU", status.gpuCelsius), ("SSD", status.ssdCelsius)]
             .compactMap { label, value in
-                value.map { String(format: "%@:     %.1f °C", label, $0) }
+                value.map { "\(label):     \(unit.formatOneDecimal(celsius: $0))" }
             }
     }
 

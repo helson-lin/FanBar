@@ -15,6 +15,12 @@ final class TraditionalChineseConverterTests: XCTestCase {
             converter.convert("恢复当前预设的默认曲线"),
             "恢復目前預設的初始曲線"
         )
+        XCTAssertEqual(converter.convert("摄氏度 (°C)"), "攝氏 (°C)")
+        XCTAssertEqual(converter.convert("华氏度 (°F)"), "華氏 (°F)")
+        XCTAssertEqual(
+            converter.convert("“自动”跟随 macOS“系统设置 › 通用 › 语言与地区”中的温度设置。"),
+            "「自動」跟隨 macOS「系統設定 › 一般 › 語言與地區」中的溫度設定。"
+        )
     }
 
     func testKeepsFormatSpecifiersIntact() {

@@ -114,6 +114,10 @@ struct RaycastScriptTests {
         #expect(result.output == "CPU 59° · GPU 52° · SSD 41°")
         #expect(result.calls == ["temps --no-launch"])
 
+        let fahrenheit = "CPU:     137.8 °F\nGPU:     126.1 °F\nSSD:     105.8 °F"
+        let fahrenheitResult = try run("fanbar-temperatures.sh", fakeOutput: fahrenheit)
+        #expect(fahrenheitResult.output == "CPU 138° · GPU 126° · SSD 106°")
+
         let stopped = try run("fanbar-temperatures.sh", fakeOutput: "fanbar: FanBar is not running.", fakeStatus: 3)
         #expect(stopped.output == "FanBar is not running")
         #expect(stopped.status == 0)

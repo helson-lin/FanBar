@@ -304,6 +304,7 @@ final class FanController: ObservableObject {
     private lazy var smcLockoutRetrier = makeSMCLockoutRetrier()
     private let systemPowerRuntime: SystemPowerRuntime
     private var powerObserver: AnyObject?
+    private var localeObserver: NotificationObserverToken?
     private var sleepCoordinator = SystemPowerSleepCoordinator()
     var isPausedForSleep: Bool { sleepCoordinator.isPausedForSleep }
     private var reapplyTask: Task<Void, Never>?
@@ -496,6 +497,22 @@ final class FanController: ObservableObject {
         }
         powerObserver = self.systemPowerRuntime.startObserver { [weak self] event in
             self?.handleSystemPowerEvent(event)
+        }
+        localeObserver = NotificationObserverToken(
+            name: NSLocale.currentLocaleDidChangeNotification
+        ) { [weak self] _ in
+            Task { @MainActor in self?.refreshDisplayPreferences() }
+        }
+    }
+
+    /// Repaints controller-backed views and republishes the widget snapshot
+    /// after language, temperature-unit or system-locale changes.
+    func refreshDisplayPreferences() {
+        objectWillChange.send()
+        if isAvailable, let thermal = temperatureHistory.last {
+            publishWidgetSnapshot(thermal: thermal)
+        } else if !isAvailable {
+            publishUnavailableWidgetSnapshot()
         }
     }
 
@@ -1751,21 +1768,11 @@ final class FanController: ObservableObject {
         let alerts = thermalAlertMonitor.alerts(for: reading)
         guard !alerts.isEmpty else { return }
 
-        let details = alerts.map {
-            fanBarFormat(
-                "%@ %.0f°C",
-                "%@ %.0f°C",
-                $0.sensor.title,
-                $0.temperatureCelsius
-            )
-        }.joined(separator: fanBarText("、", ", "))
         let content = UNMutableNotificationContent()
         content.title = fanBarText("FanBar 高温预警", "FanBar High Temperature Warning")
-        content.body = fanBarFormat(
-            "检测到 %@，已达到 %.0f°C 高温阈值。请检查当前负载和散热。",
-            "%@ reached the high-temperature threshold of %.0f°C. Check the current workload and cooling.",
-            details,
-            highTemperatureThresholdCelsius
+        content.body = ThermalAlertFormatting.notificationBody(
+            alerts: alerts,
+            thresholdCelsius: highTemperatureThresholdCelsius
         )
         let sound = highTemperatureAlertSound
         if sound != .silent, thermalAlertSoundGate.allowsSound(at: Date()) {
@@ -1794,12 +1801,10 @@ final class FanController: ObservableObject {
               let fraction = curveOutputFraction else { return }
         messageText = LocalizedControlText { [weak self = self] in
             guard let self else { return "" }
-            return fanBarFormat(
-                "%@：%.0f°C · %.0f%%",
-                "%@: %.0f°C · %.0f%%",
-                self.presetTitle(for: curveCoolingPreset),
-                temperature,
-                fraction * 100
+            return FanCurveDisplayFormatting.curveStatusMessage(
+                presetTitle: self.presetTitle(for: curveCoolingPreset),
+                temperatureCelsius: temperature,
+                fraction: fraction
             )
         }
     }
@@ -2451,7 +2456,8 @@ final class FanController: ObservableObject {
             cpuCelsius: thermal.cpuDisplayCelsius,
             mode: widgetSnapshotMode(for: mode),
             isAvailable: true,
-            language: FanBarLanguage.current
+            language: FanBarLanguage.current,
+            temperatureUnit: FanBarTemperatureUnit.current
         )
         publishWidgetSnapshotIfNeeded(snapshot)
     }
@@ -2470,7 +2476,8 @@ final class FanController: ObservableObject {
             cpuCelsius: temperatureHistory.last?.cpuDisplayCelsius,
             mode: widgetSnapshotMode(for: mode),
             isAvailable: false,
-            language: FanBarLanguage.current
+            language: FanBarLanguage.current,
+            temperatureUnit: FanBarTemperatureUnit.current
         )
         publishWidgetSnapshotIfNeeded(snapshot)
     }
@@ -2495,11 +2502,14 @@ final class FanController: ObservableObject {
 
         let previous = lastPublishedWidgetSnapshot
         let isAvailabilityTransition = previous?.isAvailable != snapshot.isAvailable
-        let contentUnchanged = previous.map { isWidgetSnapshotContentEqual($0, snapshot) } ?? false
+        let isDisplayPreferenceChange = previous?.language != snapshot.language
+            || previous?.temperatureUnit != snapshot.temperatureUnit
+        let contentUnchanged = previous?.hasSameDisplayContent(as: snapshot) ?? false
 
-        guard isAvailabilityTransition || !contentUnchanged else { return }
+        guard isAvailabilityTransition || isDisplayPreferenceChange || !contentUnchanged else { return }
 
         if !isAvailabilityTransition,
+            !isDisplayPreferenceChange,
             let lastPublish = lastWidgetSnapshotPublishDate,
             Date().timeIntervalSince(lastPublish) < Self.widgetSnapshotMinimumWriteInterval {
             return
@@ -2523,26 +2533,10 @@ final class FanController: ObservableObject {
         if case .sharedContainer = widgetSnapshotDestination {
             let shouldReloadImmediately = previous == nil
                 || isAvailabilityTransition
+                || isDisplayPreferenceChange
                 || previous?.mode != snapshot.mode
-                || previous?.language != snapshot.language
             requestWidgetTimelineReloadIfNeeded(force: shouldReloadImmediately)
         }
-    }
-
-    /// Compares snapshot content while ignoring `updatedAt`, which changes on
-    /// every refresh tick and would otherwise defeat the write floor above.
-    /// The CPU temperature is compared at the whole-degree precision the
-    /// widget actually renders, so sensor noise below that does not count as
-    /// a change worth writing.
-    private func isWidgetSnapshotContentEqual(
-        _ lhs: FanBarWidgetSnapshot,
-        _ rhs: FanBarWidgetSnapshot
-    ) -> Bool {
-        lhs.fans == rhs.fans
-            && lhs.cpuCelsius?.rounded() == rhs.cpuCelsius?.rounded()
-            && lhs.mode == rhs.mode
-            && lhs.isAvailable == rhs.isAvailable
-            && lhs.language == rhs.language
     }
 
     private func requestWidgetTimelineReloadIfNeeded(force: Bool = false) {

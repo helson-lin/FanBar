@@ -152,12 +152,13 @@ General includes local device compatibility checks, control-service status, auto
 - **Multiple cooling modes** — Restore macOS automatic control, set a target RPM, or choose the Silent, Balanced, Performance, or Extreme panel preset.
 - **Smart temperature curves** — Each panel preset has its own editable curve that smoothly adjusts fan output from chip temperature.
 - **Selectable temperature source** — Use CPU, GPU, or SSD temperature for curve control; unavailable sensors trigger the existing safe fallback.
-- **High-temperature notifications** — Opt in to macOS notifications when CPU or GPU reaches a threshold you set (60–105°C, 90°C by default); each sustained high-temperature episode alerts once and re-arms after cooling down. Pick an alert sound that plays even when notification sounds are off or a Focus is on. While hot, the panel offers a one-click switch to maximum cooling.
+- **High-temperature notifications** — Opt in to macOS notifications when CPU or GPU reaches a threshold you set (60–105°C / 140–221°F, 90°C / 194°F by default); each sustained high-temperature episode alerts once and re-arms after cooling down. Pick an alert sound that plays even when notification sounds are off or a Focus is on. While hot, the panel offers a one-click switch to maximum cooling.
 - **Command line and Raycast** — The `fanbar` command-line tool reads status and temperatures, switches presets, sets a fixed RPM, or hands the fans back to macOS from Terminal or scripts, with `--json` output for automation. Install it from **Settings → General → Command Line & Automation**, where you can also set up Raycast Script Commands.
 - **CSV log** — Record CPU, GPU, SSD, and battery temperatures, fan speeds, and the control mode every 2–60 seconds to CSV files in `~/Library/Application Support/FanBar/Logs`, starting a new file on launch, at midnight, or never.
 - **Safe fallback** — Targets are clamped to each fan's reported hardware range. On quit, disconnect, or service failure, FanBar attempts to restore macOS automatic control.
 - **Native authorization flow** — First-run guidance explains why the control service is needed and opens the correct macOS settings page.
 - **Seven languages** — English, 简体中文, 繁體中文, 日本語, Русский, Français, and 한국어, or follow the system language.
+- **Temperature unit (°C / °F)** — Follow macOS System Settings automatically or choose Celsius or Fahrenheit in **Settings → General**, applied live across the menu bar, panel, charts, curve editor, alerts, widget, and CLI.
 
 ## ⬇️ Download
 

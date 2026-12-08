@@ -31,5 +31,5 @@ if ! output="$("${fanbar}" temps --no-launch 2>/dev/null)"; then
     echo "FanBar is not running"
     exit 0
 fi
-# "CPU:     58.8 °C" lines become one inline line: "CPU 59° · GPU 52° · SSD 41°".
-echo "${output}" | awk '/°C/ { sub(":", "", $1); printf "%s%s %d°", sep, $1, $2 + 0.5; sep = " · " } END { print "" }'
+# "CPU:     58.8 °C" (or "137.8 °F") lines become one inline line: "CPU 59° · GPU 52° · SSD 41°".
+echo "${output}" | awk '/°[CF]/ { sub(":", "", $1); printf "%s%s %d°", sep, $1, $2 + 0.5; sep = " · " } END { print "" }'

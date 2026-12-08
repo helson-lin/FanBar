@@ -83,23 +83,6 @@ enum TemperatureChartTimeAxis {
     }
 }
 
-enum TemperatureChartScale {
-    /// Fits the visible readings with 5° of air, on whole tens, at least 40° tall, so the
-    /// traces fill the plot instead of hugging the floor under a distant alert line.
-    static func fitted(to values: [Double]) -> ClosedRange<Double> {
-        guard let low = values.min(), let high = values.max() else { return 20...100 }
-        let lower = max(0, ((low - 5) / 10).rounded(.down) * 10)
-        let upper = max(((high + 5) / 10).rounded(.up) * 10, lower + 40)
-        return lower...upper
-    }
-
-    /// Every 10°, or every 20° when the range is tall enough to crowd the axis.
-    static func ticks(in domain: ClosedRange<Double>) -> [Double] {
-        let step: Double = domain.upperBound - domain.lowerBound > 60 ? 20 : 10
-        return Array(stride(from: domain.lowerBound, through: domain.upperBound, by: step))
-    }
-}
-
 enum TemperatureHistoryStore {
     static let preferenceKey = "fanbar.temperatureHistory"
 
@@ -148,24 +131,36 @@ enum TemperatureChartRange: TimeInterval, CaseIterable, Identifiable {
 struct TemperatureChart: View {
     @AppStorage(FanBarLanguage.preferenceKey)
     private var languageRawValue = FanBarLanguage.defaultValue
+    @AppStorage(FanBarTemperatureUnit.preferenceKey)
+    private var temperatureUnitRawValue = FanBarTemperatureUnit.defaultValue
 
     static let historyDuration = TemperatureChartTimeAxis.historyDuration
 
     /// Everything the controller retains, newest last. `samples` narrows it to the selected window.
     let allSamples: [ThermalReading]
     let alertThreshold: Double
+    private let temperatureUnitOverride: FanBarTemperatureUnit?
     @Binding var range: TemperatureChartRange
 
     @State private var hiddenSeries: Set<TemperatureSeries> = []
     @Environment(\.colorScheme) private var colorScheme
 
-    init(samples: [ThermalReading], range: Binding<TemperatureChartRange>, alertThreshold: Double) {
+    init(
+        samples: [ThermalReading],
+        range: Binding<TemperatureChartRange>,
+        alertThreshold: Double,
+        temperatureUnit: FanBarTemperatureUnit? = nil
+    ) {
         self.alertThreshold = ThermalAlertSettings.clampedThreshold(alertThreshold)
         allSamples = samples
+        temperatureUnitOverride = temperatureUnit?.resolved
         _range = range
     }
 
     private var palette: PanelPalette { PanelPalette(colorScheme: colorScheme) }
+    private var temperatureUnit: FanBarTemperatureUnit {
+        temperatureUnitOverride ?? FanBarTemperatureUnit.resolved(rawValue: temperatureUnitRawValue)
+    }
 
     /// The newest sample always stays inside the window, so the legend and axis
     /// keep their values when the user switches to a shorter range.
@@ -277,7 +272,8 @@ struct TemperatureChart: View {
                     series: drawnSeries,
                     timeRange: timeRange,
                     palette: palette,
-                    warningLine: alertThreshold
+                    warningLine: alertThreshold,
+                    unit: temperatureUnit
                 )
                 .frame(height: 96)
                 .accessibilityLabel(fanBarText("温度曲线", "Temperature trends"))
@@ -352,7 +348,7 @@ struct TemperatureChart: View {
                     .foregroundColor(palette.secondaryText)
                     .minimumScaleFactor(0.85)
                     .truncationMode(.tail)
-                Text(value.map { "\(Int($0.rounded()))°" } ?? "—")
+                Text(value.map { temperatureUnit.formatCompact(celsius: $0) } ?? "—")
                     .fontWeight(.semibold)
                     .foregroundColor(.primary)
                     .fixedSize()
@@ -368,7 +364,7 @@ struct TemperatureChart: View {
         .buttonStyle(.plain)
         .disabled(value == nil)
         .help(value == nil ? fanBarText("传感器不可用", "Sensor unavailable")
-              : series == .cpu ? latest?.cpuTemperatureSummary ?? "" : "")
+              : series == .cpu ? latest?.cpuTemperatureSummary(in: temperatureUnit) ?? "" : "")
         .accessibilityAddTraits(isShown ? .isSelected : [])
     }
 
@@ -465,10 +461,11 @@ private struct TemperaturePlot: View {
     let timeRange: ClosedRange<Date>
     let palette: PanelPalette
 
-    /// Room on the right for the tick labels.
-    static let axisWidth: CGFloat = 26
+    /// Room on the right for the tick labels (three digits plus degree sign).
+    static let axisWidth: CGFloat = 30
     /// Drawn only when it falls inside the fitted range; otherwise it would flatten every trace.
     let warningLine: Double
+    let unit: FanBarTemperatureUnit
     /// Fitted once per plot: every point's y position reads it, so it must not be recomputed per point.
     private let domain: ClosedRange<Double>
 
@@ -477,21 +474,31 @@ private struct TemperaturePlot: View {
         series: [TemperatureSeries],
         timeRange: ClosedRange<Date>,
         palette: PanelPalette,
-        warningLine: Double
+        warningLine: Double,
+        unit: FanBarTemperatureUnit
     ) {
         self.samples = samples
         self.series = series
         self.timeRange = timeRange
         self.palette = palette
-        self.warningLine = warningLine
-        domain = TemperatureChartScale.fitted(to: series.flatMap { series in
-            samples.compactMap { $0[keyPath: series.keyPath] }.filter(\.isFinite)
-        })
+        let resolvedUnit = unit.resolved
+        self.unit = resolvedUnit
+        self.warningLine = resolvedUnit.value(fromCelsius: warningLine)
+        domain = TemperatureChartScale.fitted(
+            to: series.flatMap { series in
+                samples.compactMap { $0[keyPath: series.keyPath] }
+                    .filter(\.isFinite)
+                    .map { resolvedUnit.value(fromCelsius: $0) }
+            },
+            unit: resolvedUnit
+        )
     }
 
     private var showsWarningLine: Bool { domain.contains(warningLine) }
     private var gridTicks: [Double] {
-        TemperatureChartScale.ticks(in: domain).filter { !showsWarningLine || abs($0 - warningLine) > 4 }
+        let clearance = TemperatureChartScale.warningLineClearance(in: domain, unit: unit)
+        return TemperatureChartScale.ticks(in: domain, unit: unit)
+            .filter { !showsWarningLine || abs($0 - warningLine) > clearance }
     }
 
     var body: some View {
@@ -536,10 +543,10 @@ private struct TemperaturePlot: View {
                 }
 
                 if showsWarningLine {
-                    axisLabel("\(Int(warningLine))°", at: warningLine, in: plot, color: palette.warm)
+                    axisLabel("\(Int(warningLine.rounded()))°", at: warningLine, in: plot, color: palette.warm)
                 }
                 ForEach(gridTicks, id: \.self) { tick in
-                    axisLabel("\(Int(tick))°", at: tick, in: plot, color: palette.tertiaryText)
+                    axisLabel("\(Int(tick.rounded()))°", at: tick, in: plot, color: palette.tertiaryText)
                 }
             }
         }
@@ -549,6 +556,7 @@ private struct TemperaturePlot: View {
         Text(text)
             .font(.system(size: 10).monospacedDigit())
             .foregroundColor(color)
+            .lineLimit(1)
             .frame(width: Self.axisWidth - 4, alignment: .leading)
             .position(x: plot.maxX + 4 + (Self.axisWidth - 4) / 2, y: yPosition(value, in: plot))
     }
@@ -588,7 +596,8 @@ private struct TemperaturePlot: View {
                 continue
             }
             let position = min(1, max(0, date.timeIntervalSince(firstDate) / timeSpan))
-            current.append(CGPoint(x: rect.minX + CGFloat(position) * rect.width, y: yPosition(value, in: rect)))
+            let displayValue = unit.value(fromCelsius: value)
+            current.append(CGPoint(x: rect.minX + CGFloat(position) * rect.width, y: yPosition(displayValue, in: rect)))
         }
         if !current.isEmpty { result.append(current) }
         return result
@@ -603,8 +612,10 @@ private struct TemperaturePlot: View {
                 guard let start = values[interval.lowerBound], let end = values[interval.upperBound] else { continue }
                 let startX = dates[interval.lowerBound].timeIntervalSince(timeRange.lowerBound) / span
                 let endX = dates[interval.upperBound].timeIntervalSince(timeRange.lowerBound) / span
-                path.move(to: CGPoint(x: rect.minX + CGFloat(startX) * rect.width, y: yPosition(start, in: rect)))
-                path.addLine(to: CGPoint(x: rect.minX + CGFloat(endX) * rect.width, y: yPosition(end, in: rect)))
+                let startY = yPosition(unit.value(fromCelsius: start), in: rect)
+                let endY = yPosition(unit.value(fromCelsius: end), in: rect)
+                path.move(to: CGPoint(x: rect.minX + CGFloat(startX) * rect.width, y: startY))
+                path.addLine(to: CGPoint(x: rect.minX + CGFloat(endX) * rect.width, y: endY))
             }
         }
     }

@@ -9,11 +9,18 @@ final class PanelLabelFitTests: XCTestCase {
     private let languages: [FanBarLanguage] = [.english, .chinese, .traditionalChinese, .japanese, .russian, .french, .korean]
     override func invokeTest() {
         let savedLanguage = UserDefaults.standard.object(forKey: FanBarLanguage.preferenceKey)
+        let savedUnit = UserDefaults.standard.object(forKey: FanBarTemperatureUnit.preferenceKey)
+        UserDefaults.standard.set(FanBarTemperatureUnit.celsius.rawValue, forKey: FanBarTemperatureUnit.preferenceKey)
         defer {
             if let savedLanguage {
                 UserDefaults.standard.set(savedLanguage, forKey: FanBarLanguage.preferenceKey)
             } else {
                 UserDefaults.standard.removeObject(forKey: FanBarLanguage.preferenceKey)
+            }
+            if let savedUnit {
+                UserDefaults.standard.set(savedUnit, forKey: FanBarTemperatureUnit.preferenceKey)
+            } else {
+                UserDefaults.standard.removeObject(forKey: FanBarTemperatureUnit.preferenceKey)
             }
         }
         super.invokeTest()
@@ -36,6 +43,7 @@ final class PanelLabelFitTests: XCTestCase {
         }
         use(.english)
         XCTAssertEqual(FanMenu.calmStatusParts(isManual: false, focus: focus).last, "CPU 64°")
+        XCTAssertEqual(FanMenu.calmStatusParts(isManual: false, focus: focus, unit: .fahrenheit).last, "CPU 147°")
     }
 
     @MainActor
@@ -43,9 +51,12 @@ final class PanelLabelFitTests: XCTestCase {
         let width = PanelHeaderStatus.textWidth(indicatorWidth: 6)
         for language in languages {
             use(language)
-            var cases = ThermalPart.allCases.map {
-                (parts: FanMenu.calmStatusParts(isManual: false, focus: ThermalFocus(part: $0, celsius: 105)),
-                 trailing: CGFloat(0))
+            var cases: [(parts: [String], trailing: CGFloat)] = []
+            for unit in [FanBarTemperatureUnit.celsius, .fahrenheit] {
+                cases.append(contentsOf: ThermalPart.allCases.map {
+                    (parts: FanMenu.calmStatusParts(isManual: false, focus: ThermalFocus(part: $0, celsius: 105), unit: unit),
+                     trailing: CGFloat(0))
+                })
             }
             // In manual mode the restore countdown follows the last line.
             cases.append((FanMenu.calmStatusParts(isManual: true, focus: nil), FanMenu.restoreMenuWidth))

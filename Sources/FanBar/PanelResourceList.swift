@@ -19,6 +19,8 @@ extension EnvironmentValues {
 struct PanelResourceList: View {
     @AppStorage(FanBarLanguage.preferenceKey)
     private var languageRawValue = FanBarLanguage.defaultValue
+    @AppStorage(FanBarTemperatureUnit.preferenceKey)
+    private var temperatureUnitRawValue = FanBarTemperatureUnit.defaultValue
 
     typealias Resource = PanelMonitorModule
 
@@ -32,6 +34,7 @@ struct PanelResourceList: View {
     var topApps: TopAppsSnapshot?
 
     @Binding var expanded: Resource?
+    var temperatureUnit: FanBarTemperatureUnit?
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.focusedMenuBarResource) private var focusedResource
 
@@ -424,7 +427,8 @@ struct PanelResourceList: View {
         case .warm: palette.warmInk
         case .hot: palette.hot
         }
-        return Text(String(format: " · %.0f°C", celsius)).foregroundColor(color)
+        let unit = temperatureUnit?.resolved ?? FanBarTemperatureUnit.resolved(rawValue: temperatureUnitRawValue)
+        return Text(" · \(unit.formatWhole(celsius: celsius))").foregroundColor(color)
     }
 
     private func percent(_ fraction: Double?) -> String {

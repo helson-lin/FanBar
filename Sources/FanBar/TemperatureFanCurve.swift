@@ -40,7 +40,10 @@ enum FanCurveSensor: String, Codable, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    func controlDescription(for reading: ThermalReading?) -> String {
+    func controlDescription(
+        for reading: ThermalReading?,
+        unit: FanBarTemperatureUnit = .current
+    ) -> String {
         let source: String
         switch self {
         case .cpu: source = fanBarText("CPU 平均", "CPU average")
@@ -51,7 +54,7 @@ enum FanCurveSensor: String, Codable, CaseIterable, Identifiable, Sendable {
         case .battery: source = fanBarText("电池", "Battery")
         case .maxChip: source = title
         }
-        let value = reading.flatMap { temperature(in: $0) }.map { "\(Int($0.rounded()))°" } ?? "—"
+        let value = reading.flatMap { temperature(in: $0) }.map { unit.formatCompact(celsius: $0) } ?? "—"
         return fanBarFormat("按%@ %@ 调节", "Following %@ at %@", source, value)
     }
 }

@@ -215,4 +215,20 @@ final class MenuBarButtonContentTests: XCTestCase {
         XCTAssertNil(content(.iconOnly, text: nil).accessibilityTitle)
         XCTAssertFalse(content(.iconOnly, text: nil).usesDigitFont)
     }
+
+    func testThreeDigitFahrenheitReadingsFitReservedMenuBarWidths() {
+        let fahrenheitWidth = ("248°" as NSString).size(withAttributes: [.font: MenuBarButtonContent.digitFont]).width
+        let combinedWidth = ("248° · 8,888" as NSString).size(withAttributes: [.font: MenuBarButtonContent.digitFont]).width
+        let stackedTempWidth = ("248°" as NSString).size(withAttributes: [.font: MenuBarButtonContent.stackedFont]).width
+
+        XCTAssertLessThanOrEqual(
+            fahrenheitWidth,
+            MenuBarButtonContent.length(for: .cpuTemperature, iconWidth: 0, showsGlyph: false)
+        )
+        XCTAssertLessThanOrEqual(
+            combinedWidth,
+            MenuBarButtonContent.length(for: .temperatureAndFanSpeed, iconWidth: 0, showsGlyph: false)
+        )
+        XCTAssertLessThanOrEqual(stackedTempWidth, MenuBarButtonContent.stackedPlaceholder.size().width)
+    }
 }
