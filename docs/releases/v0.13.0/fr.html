@@ -1,12 +1,43 @@
-<h3>Nouveautés</h3>
-<ul>
-<li>Ajout de « Unité de température » dans Réglages → Général (Automatique selon macOS, Celsius (°C) ou Fahrenheit (°F)), appliqué en direct dans la barre des menus, le panneau, les graphiques, l’éditeur de courbe, les alertes, le widget, le CLI et Raycast.</li>
-</ul>
-<h3>Correctifs</h3>
-<ul>
-<li>Correction de la détection erronée du mode sans écran ou écran éteint avec caffeinate (DarkWake) comme mise en veille, préservant le contrôle des ventilateurs et les changements de mode tout en conservant la restitution automatique avant une vraie veille.</li>
-</ul>
-<h3>Remerciements</h3>
-<ul>
-<li>Merci à Aiden Wong pour son généreux don.</li>
-</ul>
+<style>
+:root{--fg:#1d1d1f;--muted:#515154;--line:rgba(0,0,0,.08);--surface:rgba(0,0,0,.035);--new-bg:rgba(0,122,255,.10);--new-fg:#0066d6;--fix-bg:rgba(40,167,69,.11);--fix-fg:#1d7a34;--thanks-bg:rgba(255,149,0,.08);--thanks-border:rgba(255,149,0,.22);--thanks-fg:#b25e00}
+@media (prefers-color-scheme:dark){:root{--fg:rgba(255,255,255,.92);--muted:rgba(255,255,255,.68);--line:rgba(255,255,255,.10);--surface:rgba(255,255,255,.06);--new-bg:rgba(64,156,255,.16);--new-fg:#66b2ff;--fix-bg:rgba(48,209,88,.15);--fix-fg:#5ce07d;--thanks-bg:rgba(255,179,64,.11);--thanks-border:rgba(255,179,64,.24);--thanks-fg:#ffc466}}
+body{margin:0;padding:0;background:transparent}
+.fb-notes{box-sizing:border-box;padding:12px 16px 14px;font:13px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;color:var(--fg);-webkit-font-smoothing:antialiased}
+.fb-head{display:flex;align-items:center;justify-content:space-between;padding-bottom:9px;margin-bottom:12px;border-bottom:1px solid var(--line)}
+.fb-brand{font-size:13px;font-weight:600;letter-spacing:-.01em;color:var(--fg)}
+.fb-ver{font-size:11px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:1px 8px}
+.fb-sec{margin:0 0 12px}
+.fb-badge{display:inline-flex;align-items:center;font-size:11px;font-weight:600;line-height:1.2;letter-spacing:.01em;border-radius:999px;padding:3px 9px 3px 7px;margin:0 0 7px}
+.fb-badge svg{width:12px;height:12px;margin-right:5px;flex-shrink:0}
+.fb-new{background:var(--new-bg);color:var(--new-fg)}
+.fb-fix{background:var(--fix-bg);color:var(--fix-fg)}
+.fb-list{list-style:none;margin:0;padding:0}
+.fb-list li{position:relative;padding-left:14px;color:var(--muted)}
+.fb-list li+li{margin-top:6px}
+.fb-list li::before{content:"";position:absolute;left:3px;top:8px;width:4px;height:4px;border-radius:50%;background:var(--muted);opacity:.55}
+.fb-list strong{color:var(--fg);font-weight:600}
+.fb-thanks{display:flex;align-items:flex-start;margin-top:14px;padding:9px 11px;border-radius:9px;background:var(--thanks-bg);border:1px solid var(--thanks-border);font-size:12.5px;line-height:1.5;color:var(--fg)}
+.fb-thanks svg{width:14px;height:14px;margin:2px 8px 0 0;flex-shrink:0;color:var(--thanks-fg)}
+.fb-thanks-title{margin:0 6px 0 0;display:inline;font-size:12.5px;font-weight:600;color:var(--thanks-fg)}
+.fb-thanks p{margin:0;color:var(--muted)}
+.fb-thanks strong{color:var(--fg);font-weight:600}
+</style>
+<div class="fb-notes">
+  <div class="fb-head"><span class="fb-brand">FanBar</span><span class="fb-ver">v0.13.0</span></div>
+  <section class="fb-sec">
+    <h3 class="fb-badge fb-new"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5l1.55 4.45L14 7.5l-4.45 1.55L8 13.5l-1.55-4.45L2 7.5l4.45-1.55L8 1.5z"/></svg>Nouveautés</h3>
+    <ul class="fb-list">
+      <li><strong>Unité Fahrenheit (°F)</strong> — ajout de « Unité de température » dans Réglages → Général (Automatique selon macOS, Celsius (°C) ou Fahrenheit (°F)), appliqué en direct dans la barre des menus, le panneau, les graphiques, l’éditeur de courbe, les alertes, le widget, le CLI et Raycast.</li>
+    </ul>
+  </section>
+  <section class="fb-sec">
+    <h3 class="fb-badge fb-fix"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M5.5 8.2l1.7 1.7 3.4-3.6"/></svg>Correctifs</h3>
+    <ul class="fb-list">
+      <li><strong>Correctif mode sans écran et DarkWake</strong> — correction de la détection erronée du mode sans écran ou écran éteint avec caffeinate (DarkWake) comme mise en veille, préservant le contrôle des ventilateurs et les changements de mode tout en conservant la restitution automatique avant une vraie veille.</li>
+    </ul>
+  </section>
+  <div class="fb-thanks">
+    <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 13.6l-.88-.8C3.9 9.88 1.8 7.98 1.8 5.65A3.4 3.4 0 015.25 2.3c1.1 0 2.14.52 2.75 1.35A3.44 3.44 0 0110.75 2.3a3.4 3.4 0 013.45 3.35c0 2.33-2.1 4.23-5.32 7.15L8 13.6z"/></svg>
+    <p><span class="fb-thanks-title">Remerciements</span>Merci à <strong>Aiden Wong</strong> pour son généreux don.</p>
+  </div>
+</div>
