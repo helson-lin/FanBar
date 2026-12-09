@@ -115,6 +115,7 @@ critique checklist. Read it before any UI design, redesign or critique.
 | `integrations/raycast`, `integrations/raycast-extension` | Raycast script commands and Store extension, both built on `fanbar` |
 | `docs` | Quality gates, releasing, diagnostics, CLI, regression reviews, screenshots, bilingual release notes in `docs/releases/`; `docs/design/` holds local drafts and is git-ignored |
 | `plans` | Self-contained implementation plans with a status table in `plans/README.md` |
+| `.agents/skills`, `.claude/skills` | Repo-local agent skills (canonical under `.agents/skills/`, symlinked into `.claude/skills/`), including `feature-delivery` |
 
 Architecture: `FanBar.app → privileged XPC → FanBarHelper (root) → AppleSMC`. macOS 13+ registers the helper with `SMAppService`; macOS 11–12 use a launchd path. The helper accepts only XPC clients signed with its own team ID and the `local.fanbar.app` identifier, so an ad-hoc or unsigned build can never control fans. Package with the Xcode that `DEVELOPER_DIR` pins in `.github/workflows/macos-release.yml`; a newer SDK raises the deployment target and breaks macOS 11.
 
@@ -130,6 +131,20 @@ Before writing code, answer these and put the answers in the PR description:
 6. **Out of scope** — What did you deliberately not change, and what could not be verified (hardware fan behavior, signed helper, a specific macOS version)?
 
 The PR description then lists the user-visible problem, the resulting behavior, the impact answers, the tests added, the checks run, and anything not verified, with before/after screenshots for UI changes.
+
+## Feature and defect delivery
+
+- Use the `feature-delivery` skill ([.agents/skills/feature-delivery/SKILL.md](.agents/skills/feature-delivery/SKILL.md), mirrored at `.claude/skills/feature-delivery/SKILL.md`) when executing the full delivery process. For minor, low-risk changes, document the reproduction steps or usage context, expected behavior, and verification methods in the relevant Issue or task record.
+- **Draft a verifiable Spec for high-risk changes first.** Before writing code for `Sources/FanBarHelper`, `Sources/AppleSMC`, fan-curve / preset / sleep hand-back logic, `FanBarHelperProtocol` or `HelperClient` XPC changes, helper registration (`SMAppService` / `launchd` / signing), `contracts/` + `services/compatibility`, `fanbar` CLI or persisted `UserDefaults` / file formats, or multi-surface UI changes, draft a verifiable Spec covering requirements, failure/fallback behavior, compatibility, and verification cases.
+- **Mandatory independent review in a different model or fresh context.** Open a Draft PR linking the original requirements, the Spec, the `HEAD` SHA, and the self-test results, then submit it for independent review conducted in a **new session** by a **different model instance or a completely fresh context** (never self-accept from the authoring session). The review must verify alignment between the requirements and the Spec first, followed by an assessment of the implementation, and record the exact reviewed SHA, blockers, and items requiring further verification. Route any requirement-to-Spec mismatch back to the Spec and resolve product decisions affecting acceptance before implementing a revision; route implementation findings back to the implementer on the same PR. If a required independent reviewer is unavailable, record the pending handoff and keep the PR in Draft.
+- **Mandatory checks and signed on-Mac testing.** Run all applicable checks in `What usually fails CI` and `Tests` (SwiftLint, SwiftFormat, zero-warning `swift build`, `scripts/find-unused-code.py`, `swift test --enable-code-coverage`, `scripts/coverage-report.py --base origin/main --min-diff 60`, plus `services/compatibility` checks or `.claude/hooks` unit tests when touched). Because CI VMs have no SMC fans and unsigned builds cannot authenticate to `FanBarHelper`, scenarios requiring signed on-Mac verification include:
+  - Helper install, upgrade, and removal (`SMAppService` on macOS 13+, `launchd` on macOS 11–12) and coexistence with an older running daemon
+  - Physical fan RPM response, read-back, and curve/preset control on real hardware
+  - Hand-back to Automatic on sleep/wake, app quit, disconnect, and failed writes
+  - macOS 11–13, Apple Silicon vs Intel, and single-fan / dual-fan / no-fan topologies
+  - Menu bar, popover, and settings UI in light/dark appearance, Reduce Motion, Reduce Transparency, VoiceOver, and non-English languages
+  - macOS 14+ widget build/display, `fanbar` CLI / Raycast integration, `FanBar-Diagnostics.command`, and compatibility upload
+- **SHA-bound re-review and Draft → Ready gate.** Following any fix, run a re-review in a different model or fresh context against the latest `HEAD` SHA. Mark a PR Ready only once `HEAD` matches the accepted review SHA, all blockers are resolved, and all mandatory checks and applicable on-Mac tests have passed. While any required review or verification remains outstanding, keep the PR in Draft and document the pending items.
 
 ## Things that must change together
 
