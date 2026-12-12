@@ -106,9 +106,7 @@ private struct PanelTopAppRow: View {
         .onHover { isHovered = $0 }
         .contextMenu {
             Button(fanBarText("在访达中显示", "Show in Finder")) {
-                let path = app.bundlePath ?? app.id
-                guard FileManager.default.fileExists(atPath: path) else { return }
-                NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
+                ActivityMonitorLauncher.revealInFinder(path: app.bundlePath ?? app.id)
             }
         }
         .accessibilityElement(children: .ignore)
@@ -130,6 +128,12 @@ enum ActivityMonitorLauncher {
             return
         }
         NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+    }
+
+    /// Selects an existing `.app` bundle or executable in Finder.
+    static func revealInFinder(path: String) {
+        guard FileManager.default.fileExists(atPath: path) else { return }
+        NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
     }
 }
 

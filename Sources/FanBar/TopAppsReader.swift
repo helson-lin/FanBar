@@ -11,6 +11,21 @@ struct TopApp: Equatable, Identifiable, Sendable {
     var percent: Double
 }
 
+/// One app ranked by physical memory footprint, with its helper processes folded in.
+struct TopMemoryApp: Equatable, Identifiable, Sendable {
+    /// The `.app` bundle path, or the executable path for a process outside any app.
+    var id: String
+    var name: String
+    var bundlePath: String?
+    /// Physical memory footprint (`ri_phys_footprint`), matching Activity Monitor's Memory column.
+    var bytes: UInt64
+
+    /// Existing bundle or executable path Finder can reveal.
+    var revealPath: String? {
+        bundlePath ?? (id.hasPrefix("/") ? id : nil)
+    }
+}
+
 struct TopAppsSnapshot: Equatable, Sendable {
     var apps: [TopApp]
     /// Processes the current user can read; system processes owned by root are not.
@@ -75,6 +90,22 @@ final class TopAppsReader: @unchecked Sendable {
         return TopAppsSnapshot(apps: Array(ranked.prefix(Self.limit)), processCount: cpu.count)
     }
 
+    /// One-shot ranking of the current user's apps by physical memory footprint.
+    /// Runs off the main thread only when a memory pressure alert fires or its banner is visible.
+    static func topMemoryApps(limit: Int = 2) -> [TopMemoryApp] {
+        guard limit > 0 else { return [] }
+        var ownerCache: [pid_t: Process] = [:]
+        var byApp: [String: TopMemoryApp] = [:]
+        for pid in allPIDs() {
+            guard let bytes = physicalFootprintBytes(pid), bytes > 0 else { continue }
+            let process = resolveProcess(for: pid, cache: &ownerCache)
+            byApp[process.key, default: TopMemoryApp(
+                id: process.key, name: process.name, bundlePath: process.bundlePath, bytes: 0
+            )].bytes += bytes
+        }
+        return Array(byApp.values.sorted { $0.bytes > $1.bytes }.prefix(limit))
+    }
+
     // MARK: Grouping
 
     /// The outermost `.app` in an executable path, so helpers nested inside an app's
@@ -88,20 +119,37 @@ final class TopAppsReader: @unchecked Sendable {
 
     private func process(for pid: pid_t) -> Process {
         if let cached = processes[pid] { return cached }
+        let resolved = Self.resolveProcess(for: pid)
+        processes[pid] = resolved
+        return resolved
+    }
+
+    private static func resolveProcess(for pid: pid_t, cache: inout [pid_t: Process]) -> Process {
+        let owner = responsiblePID(pid)
+        if owner != pid, let cached = cache[owner] { return cached }
+        let ownerPath = owner != pid ? executablePath(owner) : nil
+        let resolved = resolveProcess(for: pid, path: ownerPath ?? executablePath(pid))
+        if owner != pid, ownerPath != nil {
+            cache[owner] = resolved
+        }
+        return resolved
+    }
+
+    private static func resolveProcess(for pid: pid_t) -> Process {
+        let owner = responsiblePID(pid)
+        let ownerPath = owner != pid ? executablePath(owner) : nil
+        return resolveProcess(for: pid, path: ownerPath ?? executablePath(pid))
+    }
+
+    private static func resolveProcess(for pid: pid_t, path: String?) -> Process {
         // Count a process toward whoever launched it on the user's behalf, as Activity
         // Monitor does, so WebKit's web content and GPU processes join their app.
-        let owner = Self.responsiblePID(pid)
-        let path = (owner != pid ? Self.executablePath(owner) : nil) ?? Self.executablePath(pid)
-        let process: Process
-        if let path, let bundle = Self.bundlePath(forExecutable: path) {
+        if let path, let bundle = bundlePath(forExecutable: path) {
             let name = (FileManager.default.displayName(atPath: bundle) as NSString).deletingPathExtension
-            process = Process(key: bundle, name: name, bundlePath: bundle)
-        } else {
-            let name = path.map { ($0 as NSString).lastPathComponent } ?? Self.shortName(pid) ?? "\(pid)"
-            process = Process(key: path ?? "pid:\(pid)", name: name, bundlePath: nil)
+            return Process(key: bundle, name: name, bundlePath: bundle)
         }
-        processes[pid] = process
-        return process
+        let name = path.map { ($0 as NSString).lastPathComponent } ?? shortName(pid) ?? "\(pid)"
+        return Process(key: path ?? "pid:\(pid)", name: name, bundlePath: nil)
     }
 
     // MARK: libproc
@@ -128,6 +176,17 @@ final class TopAppsReader: @unchecked Sendable {
         // Apple silicon reports Mach ticks, Intel nanoseconds; the timebase covers both.
         let ticks = info.pti_total_user + info.pti_total_system
         return ticks * UInt64(timebase.numer) / UInt64(max(timebase.denom, 1))
+    }
+
+    private static func physicalFootprintBytes(_ pid: pid_t) -> UInt64? {
+        var info = rusage_info_v4()
+        let status = withUnsafeMutablePointer(to: &info) { pointer in
+            pointer.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) {
+                proc_pid_rusage(pid, RUSAGE_INFO_V4, $0)
+            }
+        }
+        guard status == 0 else { return nil }
+        return info.ri_phys_footprint
     }
 
     private static func allPIDs() -> [pid_t] {

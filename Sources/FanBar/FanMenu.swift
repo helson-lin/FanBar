@@ -93,10 +93,17 @@ struct FanMenu: View {
         if share { SoftwareUpdateController.shared.reportUsageIfPending() }
     }
 
+    private var hasBlockingNotice: Bool {
+        focus?.level == .hot
+            || controller.criticalMemoryPressureAlert != nil
+            || controller.helperState != .enabled
+            || isShowingModeFailureBanner
+    }
+
     private var isShowingUsagePrompt: Bool {
         !isUsagePromptAnswered
             && UsageStatistics.shared.shouldAskLegacyUser
-            && !(focus?.level == .hot || controller.helperState != .enabled || isShowingModeFailureBanner)
+            && !hasBlockingNotice
     }
 
     private var isShowingSupportPrompt: Bool {
@@ -104,7 +111,7 @@ struct FanMenu: View {
             firstUse: supportPromptFirstUse,
             dismissed: isSupportPromptDismissed,
             now: Date(),
-            isShowingOtherNotice: focus?.level == .hot || controller.helperState != .enabled || isShowingModeFailureBanner
+            isShowingOtherNotice: hasBlockingNotice
         )
     }
 
@@ -183,6 +190,18 @@ struct FanMenu: View {
                     .padding(.horizontal, Self.padding)
                     .padding(.bottom, 12)
                     .transition(slideInTransition)
+            }
+
+            if let memoryAlert = controller.criticalMemoryPressureAlert {
+                MemoryPressureBannerView(
+                    assessment: memoryAlert,
+                    topApp: controller.topMemoryAppForBanner,
+                    onOpenActivityMonitor: controller.onOpenActivityMonitor,
+                    onRevealInFinder: controller.onRevealInFinder
+                )
+                .padding(.horizontal, Self.padding)
+                .padding(.bottom, 12)
+                .transition(slideInTransition)
             }
 
             if controller.isAvailable, !controller.fans.isEmpty {
