@@ -1,5 +1,12 @@
 extension KoreanCatalog {
     static let settingsStrings: [String: String] = [
+        "Keyboard shortcut": "키보드 단축키",
+        "Shortcut unavailable. Choose another combination.": "단축키를 사용할 수 없습니다. 다른 조합을 선택하세요.",
+        "Open or close the panel from any app.": "어느 앱에서나 패널을 열거나 닫습니다.",
+        "Record shortcut": "단축키 기록",
+        "Clear": "지우기",
+        "Press a combination with Command, Option or Control; press Esc to cancel.":
+            "Command, Option 또는 Control을 포함한 조합을 누르세요. Esc로 취소합니다.",
         "%@, %.0f%%": "%@, %.0f%%",
         "%@ curve": "%@ 곡선",
         "%@ reached the high-temperature threshold of %@. Check the current workload and cooling.":

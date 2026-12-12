@@ -10,6 +10,12 @@ enum FrenchCatalog {
     }
 
     static let strings: [String: String] = [
+        "Keyboard shortcut": "Raccourci clavier",
+        "Shortcut unavailable. Choose another combination.": "Raccourci indisponible. Choisissez une autre combinaison.",
+        "Open or close the panel from any app.": "Ouvrez ou fermez le panneau depuis toute application.",
+        "Record shortcut": "Enregistrer un raccourci",
+        "Clear": "Effacer",
+        "Press a combination with Command, Option or Control; press Esc to cancel.": "Appuyez sur une combinaison avec Commande, Option ou Contrôle ; Échap pour annuler.",
         "Email feedback": "Envoyer un avis par e-mail",
         "Changes made in the menu apply to that session only.": "Les changements faits dans le menu ne valent que pour cette session.",
         "Hand Back to macOS": "Retour à macOS",

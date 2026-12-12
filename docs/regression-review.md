@@ -148,6 +148,14 @@
 
 回归测试：`MenuBarResourceLanguageTests.testResourceSectionRepaintsWithoutNewReadings` 在固定读数、外观、Locale 和资源偏好下，对比保留视图与同语言新视图，覆盖六种界面语言。修复前简体和繁体中文比较失败，修复后通过。原有 `SettingsLanguageRefreshTests` 继续检查全部设置页的语言切换。
 
+## 菜单栏快捷键设置保留旧语言
+
+根因：快捷键设置区只观察快捷键状态，`fanBarText` 读取的语言偏好没有触发该视图刷新。
+
+修复：快捷键设置区观察语言偏好并更新视图的 Locale，使标题、说明和按钮随语言切换。
+
+回归测试：`MenuPanelShortcutTests.testShortcutSettingsRepaintWhenOnlyTheInterfaceLanguageChanges` 固定快捷键状态，将从法语切换到简体中文后的渲染结果与新建视图比较。`SettingsLanguageRefreshTests` 覆盖设置各页的七种界面语言。
+
 ## macOS 11 批准后控制服务仍未启用
 
 根因：macOS 11–12 没有 `SMAppService`，走 launchd 旧路径。旧版把守护进程 plist 写进当前用户的临时目录，再以管理员身份执行 `launchctl bootstrap system <临时文件>`。launchd 只接受属主为 root、其他用户不可写的系统域 plist，因此用户批准授权提示后命令仍失败，服务保持未启用。即使加载成功，临时 plist 随即被删除，重启后服务也会消失。该问题自 v0.4.0 引入旧路径起就存在，不是 #155 引入的。
