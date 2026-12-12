@@ -128,7 +128,8 @@ final class MemoryPressureDeliveryTests: XCTestCase {
         XCTAssertNil(controller.topMemoryAppForBanner)
 
         // DarkWake must not disturb an active episode, while .willSleep resets it cleanly.
-        let activeController = makeController(usage: { self.makeCriticalUsage() }, topApps: { [topApp] })
+        let criticalUsage = makeCriticalUsage()
+        let activeController = makeController(usage: { criticalUsage }, topApps: { [topApp] })
         XCTAssertEqual(activeController.criticalMemoryPressureAlert?.severity, .critical)
         XCTAssertEqual(activeController.memoryPressureAlertMonitor.alertedSeverity, .critical)
         activeController.handleSystemPowerEvent(.didWake(.dark))
@@ -142,7 +143,8 @@ final class MemoryPressureDeliveryTests: XCTestCase {
         UserDefaults.standard.set("Tink", forKey: MemoryPressureAlertSettings.soundKey)
         UserDefaults.standard.set(true, forKey: MemoryPressureAlertSettings.notificationsEnabledKey)
         let topApp = makeTopApp()
-        let controller = makeController(usage: { self.makeCriticalUsage() }, topApps: { [topApp] })
+        let criticalUsage = makeCriticalUsage()
+        let controller = makeController(usage: { criticalUsage }, topApps: { [topApp] })
         XCTAssertEqual(controller.memoryPressureAlertSound, .system("Tink"))
 
         let deadline = Date().addingTimeInterval(2)

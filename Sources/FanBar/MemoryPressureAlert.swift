@@ -176,12 +176,22 @@ struct MemoryPressureAssessment: Equatable, Sendable {
 /// escalation for critical pressure, and a recovery window before re-alerting.
 struct MemoryPressureAlertMonitor {
     var sensitivity: MemoryPressureAlertSensitivity
-    var warningDebounceInterval: TimeInterval = MemoryPressureAlertSettings.warningDebounceInterval
-    var recoveryInterval: TimeInterval = MemoryPressureAlertSettings.recoveryInterval
+    var warningDebounceInterval: TimeInterval
+    var recoveryInterval: TimeInterval
 
     private var warningStartedAt: Date?
     private var normalStartedAt: Date?
     private(set) var alertedSeverity: MemoryPressureAlertSeverity?
+
+    init(
+        sensitivity: MemoryPressureAlertSensitivity,
+        warningDebounceInterval: TimeInterval = MemoryPressureAlertSettings.warningDebounceInterval,
+        recoveryInterval: TimeInterval = MemoryPressureAlertSettings.recoveryInterval
+    ) {
+        self.sensitivity = sensitivity
+        self.warningDebounceInterval = warningDebounceInterval
+        self.recoveryInterval = recoveryInterval
+    }
 
     mutating func evaluate(
         assessment: MemoryPressureAssessment?,
