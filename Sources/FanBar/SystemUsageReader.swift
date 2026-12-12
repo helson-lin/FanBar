@@ -137,6 +137,47 @@ final class SystemUsageReader {
         return underPressure || heavySwap ? pressureDiskRefreshInterval : diskRefreshInterval
     }
 
+    static func shouldRefreshDisks(
+        lastSampledAt: Date?,
+        now: Date,
+        memory: MemoryBreakdown?
+    ) -> Bool {
+        guard let lastSampledAt else { return true }
+        let elapsed = now.timeIntervalSince(lastSampledAt)
+        return elapsed < 0 || elapsed >= diskRefreshInterval(for: memory)
+    }
+
+    /// Raises a sampled breakdown's pressure level to at least `kernelLevel`
+    /// without fabricating a breakdown when memory stats could not be read.
+    static func applyingKernelPressureFloor(
+        _ kernelLevel: MemoryPressureLevel,
+        to memory: MemoryBreakdown?
+    ) -> MemoryBreakdown? {
+        guard kernelLevel != .normal, var memory else { return memory }
+        let current = memory.pressureLevel ?? .normal
+        if kernelLevel > current {
+            memory.pressureLevel = kernelLevel
+        }
+        return memory
+    }
+
+    /// Refreshes only memory and (when due) disks, preserving the CPU tick
+    /// baselines and existing CPU/GPU fields from the regular two-second loop.
+    func sampleMemoryAndDisks(
+        mergingInto existing: SystemUsage,
+        kernelPressureFloor: MemoryPressureLevel = .normal,
+        now: Date = Date()
+    ) -> SystemUsage {
+        var updated = existing
+        updated.memory = Self.applyingKernelPressureFloor(kernelPressureFloor, to: Self.memoryBreakdown())
+        if Self.shouldRefreshDisks(lastSampledAt: disksSampledAt, now: now, memory: updated.memory) {
+            cachedDisks = Self.diskVolumes()
+            disksSampledAt = now
+        }
+        updated.disks = cachedDisks
+        return updated
+    }
+
     func sample(now: Date = Date()) -> SystemUsage {
         var usage = SystemUsage()
 
@@ -168,8 +209,7 @@ final class SystemUsageReader {
         usage.gpuCoreCount = gpu.coreCount
         usage.gpuMemoryInUseBytes = gpu.memoryInUseBytes
 
-        let diskInterval = Self.diskRefreshInterval(for: usage.memory)
-        if disksSampledAt.map({ now.timeIntervalSince($0) >= diskInterval }) ?? true {
+        if Self.shouldRefreshDisks(lastSampledAt: disksSampledAt, now: now, memory: usage.memory) {
             cachedDisks = Self.diskVolumes()
             disksSampledAt = now
         }

@@ -2,6 +2,8 @@ import XCTest
 @testable import FanBar
 
 final class SystemUsageReaderTests: XCTestCase {
+    private let gibibyte: UInt64 = 1_073_741_824
+
     func testCPUFractionIsBusyShareOfTickDelta() {
         let previous = CPUTicks(user: 100, system: 50, idle: 800, nice: 0)
         let current = CPUTicks(user: 130, system: 60, idle: 900, nice: 10)
@@ -84,6 +86,62 @@ final class SystemUsageReaderTests: XCTestCase {
 
         let second = reader.sample()
         XCTAssertEqual(second.cpuCoreFractions.count, second.cpuCoreCount)
+    }
+
+    func testDiskRefreshHandlesBackwardClockJumpsAndPressureAcceleration() {
+        let base = Date(timeIntervalSince1970: 10_000)
+        let calm = MemoryBreakdown(
+            appBytes: 4 * gibibyte, cachedBytes: 0, compressedBytes: 0, totalBytes: 16 * gibibyte,
+            swapUsedBytes: 0, pressureLevel: .normal
+        )
+        let warning = MemoryBreakdown(
+            appBytes: 4 * gibibyte, cachedBytes: 0, compressedBytes: 0, totalBytes: 16 * gibibyte,
+            swapUsedBytes: 0, pressureLevel: .warning
+        )
+
+        XCTAssertTrue(SystemUsageReader.shouldRefreshDisks(lastSampledAt: nil, now: base, memory: calm))
+        XCTAssertFalse(
+            SystemUsageReader.shouldRefreshDisks(lastSampledAt: base, now: base.addingTimeInterval(29), memory: calm)
+        )
+        XCTAssertTrue(
+            SystemUsageReader.shouldRefreshDisks(lastSampledAt: base, now: base.addingTimeInterval(30), memory: calm)
+        )
+        XCTAssertTrue(
+            SystemUsageReader.shouldRefreshDisks(lastSampledAt: base, now: base.addingTimeInterval(4), memory: warning)
+        )
+        XCTAssertTrue(
+            SystemUsageReader.shouldRefreshDisks(lastSampledAt: base, now: base.addingTimeInterval(-5), memory: calm)
+        )
+    }
+
+    func testKernelPressureFloorAndMemoryOnlySamplingPreserveCPUBaselines() {
+        XCTAssertNil(SystemUsageReader.applyingKernelPressureFloor(.critical, to: nil))
+
+        let normal = MemoryBreakdown(
+            appBytes: 4 * gibibyte, cachedBytes: 0, compressedBytes: 0, totalBytes: 16 * gibibyte,
+            swapUsedBytes: 0, pressureLevel: .normal
+        )
+        let critical = MemoryBreakdown(
+            appBytes: 4 * gibibyte, cachedBytes: 0, compressedBytes: 0, totalBytes: 16 * gibibyte,
+            swapUsedBytes: 0, pressureLevel: .critical
+        )
+        XCTAssertEqual(SystemUsageReader.applyingKernelPressureFloor(.critical, to: normal)?.pressureLevel, .critical)
+        XCTAssertEqual(SystemUsageReader.applyingKernelPressureFloor(.warning, to: critical)?.pressureLevel, .critical)
+        XCTAssertEqual(SystemUsageReader.applyingKernelPressureFloor(.normal, to: normal)?.pressureLevel, .normal)
+
+        let base = Date(timeIntervalSince1970: 10_000)
+        let reader = SystemUsageReader()
+        let existing = SystemUsage(cpuFraction: 0.42, cpuCoreFractions: [0.6, 0.2], gpuFraction: 0.15)
+        let updated = reader.sampleMemoryAndDisks(mergingInto: existing, kernelPressureFloor: .critical, now: base)
+        XCTAssertEqual(updated.cpuFraction, 0.42)
+        XCTAssertEqual(updated.cpuCoreFractions, [0.6, 0.2])
+        XCTAssertEqual(updated.gpuFraction, 0.15)
+        XCTAssertEqual(updated.memory?.pressureLevel, .critical)
+        XCTAssertEqual(updated.disks.first?.id, "/")
+
+        let firstFull = reader.sample(now: base.addingTimeInterval(1))
+        XCTAssertNil(firstFull.cpuFraction)
+        XCTAssertTrue(firstFull.cpuCoreFractions.isEmpty)
     }
 }
 

@@ -316,6 +316,7 @@ struct FanMenu: View {
         .onChange(of: wantsTopApps) { controller.setTopAppsSampling($0) }
         .animation(animatesPanel ? .easeOut(duration: 0.15) : nil, value: monitorModulesRawValue)
         .animation(animatesPanel ? .easeOut(duration: 0.2) : nil, value: focus?.level == .hot)
+        .animation(animatesPanel ? .easeOut(duration: 0.2) : nil, value: controller.criticalMemoryPressureAlert != nil)
         .animation(animatesPanel ? .easeOut(duration: 0.2) : nil, value: controller.helperState != .enabled)
     }
 

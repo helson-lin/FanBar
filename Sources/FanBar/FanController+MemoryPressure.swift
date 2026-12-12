@@ -2,6 +2,37 @@ import FanBarShared
 import Foundation
 import UserNotifications
 
+struct SystemUsageReaders {
+    let readUsage: () -> SystemUsage
+    let readMemoryPressureUsage: (SystemUsage, MemoryPressureLevel, Date) -> SystemUsage
+
+    static func make(customReadUsage: (() -> SystemUsage)?) -> Self {
+        if let customReadUsage {
+            return Self(
+                readUsage: customReadUsage,
+                readMemoryPressureUsage: { existing, kernelLevel, _ in
+                    var merged = existing
+                    let fresh = customReadUsage()
+                    merged.memory = SystemUsageReader.applyingKernelPressureFloor(kernelLevel, to: fresh.memory)
+                    merged.disks = fresh.disks
+                    return merged
+                }
+            )
+        }
+        let usageReader = SystemUsageReader()
+        return Self(
+            readUsage: { usageReader.sample() },
+            readMemoryPressureUsage: { existing, kernelLevel, now in
+                usageReader.sampleMemoryAndDisks(
+                    mergingInto: existing,
+                    kernelPressureFloor: kernelLevel,
+                    now: now
+                )
+            }
+        )
+    }
+}
+
 extension FanController {
     private static let bannerTopMemoryRefreshInterval: TimeInterval = 4
 
@@ -32,6 +63,7 @@ extension FanController {
 
     func setMemoryPressureNotificationsEnabled(_ enabled: Bool) {
         memoryPressureNotificationRequestID += 1
+        memoryPressureDeliveryGeneration += 1
         let requestID = memoryPressureNotificationRequestID
 
         guard enabled else {
@@ -61,6 +93,7 @@ extension FanController {
                 }
 
                 self.memoryPressureNotificationsEnabled = true
+                self.memoryPressureDeliveryGeneration += 1
                 self.memoryPressureAlertMonitor.reset()
                 self.memoryPressureAlertSoundGate.reset()
                 UserDefaults.standard.set(true, forKey: MemoryPressureAlertSettings.notificationsEnabledKey)
@@ -79,14 +112,7 @@ extension FanController {
     }
 
     func handleKernelMemoryPressureEvent(_ kernelLevel: MemoryPressureLevel, at now: Date = Date()) {
-        var latest = readUsage()
-        if kernelLevel != .normal, var memory = latest.memory {
-            let current = memory.pressureLevel ?? .normal
-            if kernelLevel > current {
-                memory.pressureLevel = kernelLevel
-                latest.memory = memory
-            }
-        }
+        let latest = readMemoryPressureUsage(usage, kernelLevel, now)
         setUsage(latest)
         evaluateMemoryPressure(using: latest, at: now)
     }
@@ -105,6 +131,7 @@ extension FanController {
 
         guard memoryPressureNotificationsEnabled,
               !isRequestingMemoryAlertPermission else {
+            memoryPressureDeliveryGeneration += 1
             memoryPressureAlertMonitor.reset()
             return
         }
@@ -116,16 +143,26 @@ extension FanController {
     }
 
     func resetMemoryPressureMonitorForSleep() {
+        memoryPressureDeliveryGeneration += 1
         memoryPressureAlertMonitor.reset()
     }
 
+    static func shouldRefreshBannerTopMemoryApp(
+        force: Bool,
+        lastRefresh: Date?,
+        now: Date
+    ) -> Bool {
+        guard !force, let lastRefresh else { return true }
+        let elapsed = now.timeIntervalSince(lastRefresh)
+        return elapsed < 0 || elapsed >= bannerTopMemoryRefreshInterval
+    }
+
     func refreshBannerTopMemoryAppIfNeeded(force: Bool, now: Date = Date()) {
-        guard isPanelVisible, criticalMemoryPressureAlert != nil else { return }
-        if !force,
-           let last = lastMemoryBannerTopAppRefresh,
-           now.timeIntervalSince(last) < Self.bannerTopMemoryRefreshInterval {
-            return
-        }
+        guard isPanelVisible, criticalMemoryPressureAlert != nil, Self.shouldRefreshBannerTopMemoryApp(
+            force: force,
+            lastRefresh: lastMemoryBannerTopAppRefresh,
+            now: now
+        ) else { return }
         lastMemoryBannerTopAppRefresh = now
         memoryBannerTopAppGeneration += 1
         let generation = memoryBannerTopAppGeneration
@@ -157,29 +194,52 @@ extension FanController {
     }
 
     private func deliverMemoryPressureNotification(for assessment: MemoryPressureAssessment, at now: Date) {
+        let generation = memoryPressureDeliveryGeneration
         let reader = readTopMemoryApps
         topAppsQueue.async { [weak self] in
             let topApps = reader()
             Task { @MainActor [weak self] in
-                self?.postMemoryPressureNotification(for: assessment, topApps: topApps, at: now)
+                self?.postMemoryPressureNotification(
+                    for: assessment,
+                    topApps: topApps,
+                    at: now,
+                    deliveryGeneration: generation
+                )
             }
         }
+    }
+
+    private func shouldPostMemoryPressureNotification(
+        for assessment: MemoryPressureAssessment,
+        deliveryGeneration: Int
+    ) -> Bool {
+        guard deliveryGeneration == memoryPressureDeliveryGeneration,
+              memoryPressureNotificationsEnabled,
+              !isRequestingMemoryAlertPermission else {
+            return false
+        }
+        return assessment.severity == .critical || memoryPressureAlertSensitivity == .warningAndCritical
     }
 
     private func postMemoryPressureNotification(
         for assessment: MemoryPressureAssessment,
         topApps: [TopMemoryApp],
-        at now: Date
+        at now: Date,
+        deliveryGeneration: Int
     ) {
+        guard shouldPostMemoryPressureNotification(
+            for: assessment,
+            deliveryGeneration: deliveryGeneration
+        ) else { return }
         if let first = topApps.first, criticalMemoryPressureAlert != nil {
             topMemoryAppForBanner = first
         }
+        guard let notificationCenter else { return }
         let content = MemoryPressureAlertCopy.notificationContent(for: assessment, topApps: topApps)
         let sound = memoryPressureAlertSound
         if sound != .silent, memoryPressureAlertSoundGate.allowsSound(at: now) {
             content.sound = sound.deliver(playing: ThermalAlertSoundPlayer.play)
         }
-        guard let notificationCenter else { return }
         registerNotificationCategories()
         let request = UNNotificationRequest(
             identifier: "\(MemoryPressureAlertSettings.notificationIdentifierPrefix).\(UUID().uuidString)",

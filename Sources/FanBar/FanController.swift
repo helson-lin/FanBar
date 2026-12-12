@@ -330,6 +330,7 @@ final class FanController: ObservableObject {
     )
     private var thermalAlertSoundGate = ThermalAlertSoundGate()
     var memoryPressureNotificationRequestID = 0
+    var memoryPressureDeliveryGeneration = 0
     var memoryPressureAlertMonitor = MemoryPressureAlertMonitor(
         sensitivity: MemoryPressureAlertSensitivity.load()
     )
@@ -353,7 +354,8 @@ final class FanController: ObservableObject {
     /// that much history on a crash.
     private static let temperatureHistorySaveInterval: TimeInterval = 30
     private var lastTemperatureHistorySaveDate: Date?
-    let readUsage: () -> SystemUsage
+    private let readUsage: () -> SystemUsage
+    let readMemoryPressureUsage: (SystemUsage, MemoryPressureLevel, Date) -> SystemUsage
     private let topAppsReader = TopAppsReader()
     /// Enumerating processes takes milliseconds, so it stays off the main thread.
     let topAppsQueue = DispatchQueue(label: "local.fanbar.top-apps", qos: .utility)
@@ -422,8 +424,9 @@ final class FanController: ObservableObject {
             explicit: systemPowerRuntime,
             liveByDefault: widgetSnapshotDestination.usesSharedContainer
         )
-        let usageReader = SystemUsageReader()
-        self.readUsage = readUsage ?? { usageReader.sample() }
+        let usageReaders = SystemUsageReaders.make(customReadUsage: readUsage)
+        self.readUsage = usageReaders.readUsage
+        readMemoryPressureUsage = usageReaders.readMemoryPressureUsage
         self.readTopMemoryApps = readTopMemoryApps ?? { TopAppsReader.topMemoryApps(limit: 2) }
         self.makeReadingSource = makeReadingSource
         self.makeDiagnosticSource = makeDiagnosticSource
