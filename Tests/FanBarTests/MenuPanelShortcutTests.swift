@@ -99,6 +99,45 @@ final class MenuPanelShortcutTests: XCTestCase {
         XCTAssertEqual(registrar.unregisterCount, 2)
     }
 
+    func testShortcutSettingsRepaintWhenOnlyTheInterfaceLanguageChanges() throws {
+        let manager = MenuPanelShortcutManager(registrar: FakeShortcutRegistrar(), defaults: try defaults())
+        let defaults = UserDefaults.standard
+        let original = defaults.object(forKey: FanBarLanguage.preferenceKey)
+        defer { defaults.set(original, forKey: FanBarLanguage.preferenceKey) }
+        defaults.set(FanBarLanguage.french.rawValue, forKey: FanBarLanguage.preferenceKey)
+
+        func makeHost() -> NSView {
+            NSHostingView(rootView: MenuPanelShortcutSettings(manager: manager)
+                .frame(width: 512, height: 180)
+                .environment(\.locale, Locale(identifier: "en_US_POSIX")))
+        }
+
+        let host = makeHost()
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 512, height: 180),
+            styleMask: [.titled], backing: .buffered, defer: false
+        )
+        window.contentView = host
+        window.orderBack(nil)
+        defer {
+            window.orderOut(nil)
+            window.contentView = nil
+        }
+
+        RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        let before = try LanguageRefreshRendering.snapshot(host)
+        defaults.set(FanBarLanguage.chinese.rawValue, forKey: FanBarLanguage.preferenceKey)
+        RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        let actual = try LanguageRefreshRendering.snapshot(host)
+
+        let fresh = makeHost()
+        window.contentView = fresh
+        RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        let expected = try LanguageRefreshRendering.snapshot(fresh)
+        XCTAssertGreaterThan(try LanguageRefreshRendering.difference(before, expected), 0.03)
+        XCTAssertLessThan(try LanguageRefreshRendering.difference(actual, expected), 0.03)
+    }
+
     func testShortcutSettingsFitInSupportedLanguagesWithConflict() throws {
         let storage = try defaults()
         let registrar = FakeShortcutRegistrar()

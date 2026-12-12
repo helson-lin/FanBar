@@ -3,6 +3,8 @@ import FanBarShared
 import SwiftUI
 
 struct MenuPanelShortcutSettings: View {
+    @AppStorage(FanBarLanguage.preferenceKey)
+    private var languageRawValue = FanBarLanguage.defaultValue
     @ObservedObject private var manager: MenuPanelShortcutManager
     @StateObject private var recorder: MenuPanelShortcutRecorder
 
@@ -46,6 +48,7 @@ struct MenuPanelShortcutSettings: View {
                     .padding(.bottom, 10)
             }
         }
+        .environment(\.locale, (FanBarLanguage(rawValue: languageRawValue) ?? .system).locale)
         .onDisappear { recorder.cancel() }
     }
 }
