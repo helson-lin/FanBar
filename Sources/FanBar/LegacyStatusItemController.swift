@@ -1,5 +1,6 @@
 import AppKit
 import Combine
+import FanBarShared
 import SwiftUI
 
 /// AppKit status-item fallback used by macOS 11, before SwiftUI's MenuBarExtra.
@@ -337,8 +338,9 @@ final class LegacyStatusItemController: NSObject {
     }
 
     private func temperatureText(for controller: FanController) -> String {
-        controller.temperatureHistory.last?.cpuDisplayCelsius
-            .map { "\(Int($0.rounded()))°" } ?? "—°"
+        let unit = FanBarTemperatureUnit.current
+        return controller.temperatureHistory.last?.cpuDisplayCelsius
+            .map { unit.formatCompact(celsius: $0) } ?? "—°"
     }
 
     private func averageFanRPM(for controller: FanController) -> Double {

@@ -259,6 +259,104 @@ final class FanBarHelperServiceTests: XCTestCase {
         XCTAssertEqual(factory.created, 0)
     }
 
+    func testHeadlessDarkWakeKeepsFanControlAndAllowsPresetSwitches() throws {
+        let factory = DriverFactory()
+        let service = makeService(factory)
+        let connection = try XCTUnwrap(OpaquePointer(bitPattern: 0x2000))
+        var acknowledged: [UInt32] = []
+        let api = IOPMConnectionAPI(
+            create: { _, _, out in
+                out.pointee = connection
+                return kIOReturnSuccess
+            },
+            setNotification: { _, _, _ in kIOReturnSuccess },
+            scheduleWithRunLoop: { _, _, _ in kIOReturnSuccess },
+            unscheduleFromRunLoop: { _, _, _ in kIOReturnSuccess },
+            acknowledgeEvent: { _, token in
+                acknowledged.append(token)
+                return kIOReturnSuccess
+            },
+            release: { _ in kIOReturnSuccess }
+        )
+        let observer = SystemPowerObserver(name: FanBarService.helperBundleID, capabilityAPI: api) { event in
+            switch event {
+            case .willSleep: service.prepareForSleep()
+            case .didWake: service.systemDidWake()
+            }
+        }
+        XCTAssertTrue(observer.start())
+
+        // Start in 0% idle performance mode (issue #205 reproduction).
+        XCTAssertTrue(write { service.setCoolingFraction(0, reply: $0) }.ok)
+        XCTAssertEqual(factory.smc.bytes("F0md"), [1])
+        XCTAssertEqual(factory.smc.rpm("F0Tg"), 0)
+
+        let darkWake: SystemPowerCapabilities = [.cpu, .network, .disk]
+        let sleep: SystemPowerCapabilities = []
+
+        // Display turns off while `caffeinate -s` keeps CPU running (FullWake -> DarkWake).
+        observer.handleCapabilityNotification(connection: connection, token: 0, rawCapabilities: darkWake.rawValue)
+        XCTAssertEqual(factory.smc.bytes("F0md"), [1], "DarkWake must not hand fans back to macOS")
+        XCTAssertEqual(factory.smc.rpm("F0Tg"), 0)
+        XCTAssertTrue(acknowledged.isEmpty)
+
+        // Switching presets during headless DarkWake still succeeds.
+        XCTAssertTrue(write { service.setCoolingPreset(FanCoolingPreset.performance.rawValue, reply: $0) }.ok)
+        XCTAssertEqual(factory.smc.bytes("F0md"), [1])
+
+        // Once `caffeinate -s` exits and real system sleep begins (CPU cleared), fans return to macOS.
+        observer.handleCapabilityNotification(connection: connection, token: 55, rawCapabilities: sleep.rawValue)
+        XCTAssertEqual(factory.smc.bytes("F0md"), [0])
+        XCTAssertEqual(factory.smc.rpm("F0Tg"), 0)
+        XCTAssertEqual(acknowledged, [55])
+
+        let refused = write { service.setCoolingPreset(FanCoolingPreset.balanced.rawValue, reply: $0) }
+        XCTAssertFalse(refused.ok)
+        XCTAssertEqual(HelperControlFailure.decode(reply: try XCTUnwrap(refused.message))?.code, .systemSleeping)
+
+        // Waking into DarkWake (e.g. SSH/WoL) lifts the sleep hold so explicit control works again.
+        observer.handleCapabilityNotification(connection: connection, token: 0, rawCapabilities: darkWake.rawValue)
+        XCTAssertTrue(write { service.setCoolingPreset(FanCoolingPreset.balanced.rawValue, reply: $0) }.ok)
+        XCTAssertEqual(factory.smc.bytes("F0md"), [1])
+    }
+
+    func testSleepAfterReadOnlyQueriesOrCleanHandBackSkipsRedundantSMCWrites() {
+        let factory = DriverFactory()
+        let service = makeService(factory)
+
+        // Read-only fan query opens the driver without taking manual control.
+        XCTAssertTrue(fanCount(service).ok)
+        service.prepareForSleep()
+        XCTAssertTrue(factory.smc.writtenKeys.isEmpty)
+        service.systemDidWake()
+
+        // After taking control and handing back on sleep #1, a second DarkWake -> Sleep
+        // with no intervening control writes must not write to the SMC again.
+        XCTAssertTrue(write { service.setCoolingFraction(1, reply: $0) }.ok)
+        service.prepareForSleep()
+        let writesAfterFirstSleep = factory.smc.writtenKeys.count
+        XCTAssertEqual(factory.smc.bytes("F0md"), [0])
+
+        service.systemDidWake()
+        service.prepareForSleep()
+        XCTAssertEqual(factory.smc.writtenKeys.count, writesAfterFirstSleep)
+    }
+
+    func testFailedSleepHandBackRetriesOnNextSleep() {
+        let factory = DriverFactory()
+        let service = makeService(factory)
+        XCTAssertTrue(write { service.setCoolingFraction(1, reply: $0) }.ok)
+
+        factory.smc.failWrites(to: "F0md", code: -9)
+        service.prepareForSleep()
+        XCTAssertEqual(factory.smc.bytes("F0md"), [1], "First hand-back failed")
+
+        factory.smc.failWrites(to: "F0md", code: nil)
+        service.systemDidWake()
+        service.prepareForSleep()
+        XCTAssertEqual(factory.smc.bytes("F0md"), [0], "Next sleep retries the failed hand-back")
+    }
+
     // MARK: Client authorization
 
     func testClientRequirementFailsClosedWithoutTeam() {

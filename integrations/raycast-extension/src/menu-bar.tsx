@@ -2,9 +2,10 @@ import { Icon, MenuBarExtra, launchCommand, LaunchType, open, openExtensionPrefe
 import { usePromise } from "@raycast/utils";
 import {
   FanBarPreset,
+  FanBarTemperatureUnit,
   asFanBarError,
-  formatCelsius,
   formatRPM,
+  formatTemperature,
   modeLabel,
   restoreLabel,
   runFanBar,
@@ -26,7 +27,14 @@ export default function MenuBar() {
   const status = data?.status;
   const cpu = status?.cpuCelsius;
   const failure = error ? asFanBarError(error) : undefined;
-  const title = cpu !== undefined ? formatCelsius(cpu) : failure ? undefined : isLoading ? undefined : "—";
+  const title =
+    cpu !== undefined
+      ? formatTemperature(cpu, status?.temperatureUnit)
+      : failure
+        ? undefined
+        : isLoading
+          ? undefined
+          : "—";
 
   async function run(args: string[], options: { hold?: boolean } = {}) {
     try {
@@ -65,7 +73,9 @@ export default function MenuBar() {
           {status.fans.map((fan) => (
             <MenuBarExtra.Item key={fan.index} title={`Fan ${fan.index + 1}: ${formatRPM(fan.currentRPM)}`} />
           ))}
-          <MenuBarExtra.Item title={temperatureLine(status.cpuCelsius, status.gpuCelsius, status.ssdCelsius)} />
+          <MenuBarExtra.Item
+            title={temperatureLine(status.temperatureUnit, status.cpuCelsius, status.gpuCelsius, status.ssdCelsius)}
+          />
         </MenuBarExtra.Section>
       )}
       {data && data.presets.length > 0 && (
@@ -114,10 +124,10 @@ function PresetItem(props: { preset: FanBarPreset; active: boolean; onRun: (hold
   );
 }
 
-function temperatureLine(...values: (number | undefined)[]): string {
+function temperatureLine(unit: FanBarTemperatureUnit | undefined, ...values: (number | undefined)[]): string {
   const labels = ["CPU", "GPU", "SSD"];
   const parts = values.flatMap((value, index) =>
-    value === undefined ? [] : [`${labels[index]} ${formatCelsius(value)}`],
+    value === undefined ? [] : [`${labels[index]} ${formatTemperature(value, unit)}`],
   );
   return parts.length > 0 ? parts.join(" · ") : "No temperature readings yet";
 }

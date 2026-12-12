@@ -42,6 +42,11 @@ working after a language change. CLI messages are English for the same reason.
 Failures reported by the app itself (for example a control service that has not
 been approved) keep the app's wording.
 
+`fanbar status` and `fanbar temps` format human-readable temperatures in the
+unit selected under **Settings › General › Temperature unit** (`°C` or `°F`).
+`--json` keeps `cpuCelsius`, `gpuCelsius` and `ssdCelsius` in Celsius for script
+compatibility alongside the resolved `temperatureUnit` field.
+
 ## Installing on `PATH`
 
 - **Settings:** open **Settings › General › Command Line & Automation › Command-line tool** and

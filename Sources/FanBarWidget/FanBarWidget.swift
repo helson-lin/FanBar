@@ -234,7 +234,10 @@ struct FanBarWidgetView: View {
     }
 
     private func temperatureLabel(_ value: Double) -> String {
-        let formatted = String(format: "%.0f°C", value)
+        let formatted = entry.snapshot.temperatureUnit.formatWhole(
+            celsius: value,
+            language: entry.snapshot.language
+        )
         return "CPU \(formatted)"
     }
 }

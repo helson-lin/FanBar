@@ -47,6 +47,8 @@ struct FanBarSettingsView: View {
     private var displayModeRawValue = MenuBarDisplayMode.defaultMode.rawValue
     @AppStorage(FanBarLanguage.preferenceKey)
     private var languageRawValue = FanBarLanguage.defaultValue
+    @AppStorage(FanBarTemperatureUnit.preferenceKey)
+    private var temperatureUnitRawValue = FanBarTemperatureUnit.defaultValue
     @AppStorage(SwitchFeedbackPreferences.preferenceKey)
     private var switchFeedbackAnimationEnabled = true
     @AppStorage(PanelAnimationPreferences.preferenceKey)
@@ -256,6 +258,8 @@ struct FanBarSettingsView: View {
             SettingsChrome.rowDivider
             languageRow
             SettingsChrome.rowDivider
+            temperatureUnitRow
+            SettingsChrome.rowDivider
             AppIconPickerRow()
             SettingsChrome.rowDivider
             softwareUpdateRow
@@ -337,6 +341,7 @@ struct FanBarSettingsView: View {
                     set: {
                         languageRawValue = $0
                         SettingsWindowPresenter.shared.updateTitle()
+                        controller.refreshDisplayPreferences()
                     }
                 )
             ) {
@@ -349,6 +354,35 @@ struct FanBarSettingsView: View {
             .fixedSize()
         }
         .settingsRow()
+    }
+
+    private var temperatureUnitRow: some View {
+        HStack {
+            Text(fanBarText("温度单位", "Temperature unit"))
+            Spacer(minLength: 12)
+            Picker(
+                fanBarText("温度单位", "Temperature unit"),
+                selection: Binding(
+                    get: { temperatureUnitRawValue },
+                    set: {
+                        temperatureUnitRawValue = $0
+                        controller.refreshDisplayPreferences()
+                    }
+                )
+            ) {
+                ForEach(FanBarTemperatureUnit.allCases) { unit in
+                    Text(unit.title).tag(unit.rawValue)
+                }
+            }
+            .labelsHidden()
+            .id(languageRawValue)
+            .fixedSize()
+        }
+        .settingsRow()
+        .help(fanBarText(
+            "“自动”跟随 macOS“系统设置 › 通用 › 语言与地区”中的温度设置。",
+            "Automatic follows the temperature setting in macOS System Settings › General › Language & Region."
+        ))
     }
 
     /// Version, manual check and the automatic-check switch share one row,
@@ -559,6 +593,8 @@ private struct NotificationSettingsSection: View {
     /// Repaints the copy when the interface language changes.
     @AppStorage(FanBarLanguage.preferenceKey)
     private var languageRawValue = FanBarLanguage.defaultValue
+    @AppStorage(FanBarTemperatureUnit.preferenceKey)
+    private var temperatureUnitRawValue = FanBarTemperatureUnit.defaultValue
     @ObservedObject var controller: FanController
     @Environment(\.colorScheme) private var colorScheme
 
@@ -597,15 +633,12 @@ private struct NotificationSettingsSection: View {
     /// disclosure step, and matches the curve editor's Advanced rows.
     private var thresholdRow: some View {
         let range = ThermalAlertSettings.thresholdRange
+        let unit = FanBarTemperatureUnit.resolved(rawValue: temperatureUnitRawValue)
         let value = controller.highTemperatureThresholdCelsius
-        let valueText = String(format: "%.0f°C", value)
+        let valueText = unit.formatWhole(celsius: value)
         return HStack {
             SettingsRowText(title: fanBarText("提醒温度", "Alert temperature"))
-                .help(fanBarFormat(
-                    "默认 %.0f°C；面板和曲线上的告警线使用同一数值。",
-                    "Default %.0f°C. The panel and the curve's alert line use the same value.",
-                    ThermalAlertSettings.defaultThresholdCelsius
-                ))
+                .help(ThermalAlertFormatting.thresholdHelp(unit: unit))
             Spacer(minLength: 12)
             Stepper(
                 value: Binding(
@@ -618,7 +651,7 @@ private struct NotificationSettingsSection: View {
                 Text(valueText)
                     .font(.system(size: 12, weight: .semibold).monospacedDigit())
                     .foregroundColor(PanelPalette(colorScheme: colorScheme).warmInk)
-                    .frame(width: 40, alignment: .trailing)
+                    .frame(width: 44, alignment: .trailing)
             }
             .fixedSize()
             .accessibilityLabel(fanBarText("提醒温度", "Alert temperature"))

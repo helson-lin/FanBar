@@ -156,6 +156,9 @@ public struct FanBarCLIStatus: Codable, Equatable, Sendable {
     public var cpuCelsius: Double?
     public var gpuCelsius: Double?
     public var ssdCelsius: Double?
+    /// Resolved display unit configured in FanBar Settings (`celsius` or `fahrenheit`).
+    /// Optional: replies from older app builds lack the key and default to Celsius.
+    public var temperatureUnit: FanBarTemperatureUnit?
 
     public init(
         mode: Mode,
@@ -168,7 +171,8 @@ public struct FanBarCLIStatus: Codable, Equatable, Sendable {
         fans: [Fan],
         cpuCelsius: Double?,
         gpuCelsius: Double?,
-        ssdCelsius: Double?
+        ssdCelsius: Double?,
+        temperatureUnit: FanBarTemperatureUnit? = nil
     ) {
         self.mode = mode
         self.preset = preset
@@ -181,6 +185,7 @@ public struct FanBarCLIStatus: Codable, Equatable, Sendable {
         self.cpuCelsius = cpuCelsius
         self.gpuCelsius = gpuCelsius
         self.ssdCelsius = ssdCelsius
+        self.temperatureUnit = temperatureUnit
     }
 }
 

@@ -124,6 +124,48 @@ struct CLIOutputTests {
           游戏
         """)
     }
+
+    @Test func temperaturesFormatInCelsiusFahrenheitOrLegacyDefault() {
+        func status(unit: FanBarTemperatureUnit?) -> FanBarCLIResponse {
+            FanBarCLIResponse(
+                ok: true,
+                message: "macOS automatic control",
+                status: FanBarCLIStatus(
+                    mode: .automatic,
+                    preset: "builtin:1",
+                    presetName: "Balanced",
+                    fixedRPM: nil,
+                    curveOutputPercent: nil,
+                    restoresAt: nil,
+                    helperEnabled: true,
+                    fans: [],
+                    cpuCelsius: 58.8,
+                    gpuCelsius: 52.3,
+                    ssdCelsius: 41.0,
+                    temperatureUnit: unit
+                )
+            )
+        }
+
+        #expect(CLIOutput.temps(status(unit: nil)) == """
+        CPU:     58.8 °C
+        GPU:     52.3 °C
+        SSD:     41.0 °C
+        """)
+        #expect(CLIOutput.temps(status(unit: .celsius)) == """
+        CPU:     58.8 °C
+        GPU:     52.3 °C
+        SSD:     41.0 °C
+        """)
+        #expect(CLIOutput.temps(status(unit: .fahrenheit)) == """
+        CPU:     137.8 °F
+        GPU:     126.1 °F
+        SSD:     105.8 °F
+        """)
+        #expect(CLIOutput.status(status(unit: .fahrenheit)).contains("CPU:     137.8 °F"))
+        #expect(CLIOutput.json(status(unit: .fahrenheit)).contains(#""cpuCelsius" : 58.8"#))
+        #expect(CLIOutput.json(status(unit: .fahrenheit)).contains(#""temperatureUnit" : "fahrenheit""#))
+    }
 }
 
 struct CLIConnectionPlanTests {

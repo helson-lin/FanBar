@@ -9,12 +9,18 @@ import SwiftUI
 struct FanCurveEditorView: View {
     @AppStorage(FanBarLanguage.preferenceKey)
     private var languageRawValue = FanBarLanguage.defaultValue
+    @AppStorage(FanBarTemperatureUnit.preferenceKey)
+    private var temperatureUnitRawValue = FanBarTemperatureUnit.defaultValue
 
     @ObservedObject var controller: FanController
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.undoManager) private var undoManager
     @State private var showAdvanced = false
     @State private var selectedPointID: UUID?
+
+    private var temperatureUnit: FanBarTemperatureUnit {
+        FanBarTemperatureUnit.resolved(rawValue: temperatureUnitRawValue)
+    }
 
     private var profile: FanCurveProfile { controller.curveProfile }
 
@@ -68,6 +74,8 @@ struct FanCurveEditorView: View {
                 currentCelsius: controller.curveTemperatureCelsius,
                 currentFraction: controller.curveOutputFraction,
                 currentSummary: controller.curveOutputSummary,
+                alertThresholdCelsius: controller.highTemperatureThresholdCelsius,
+                temperatureUnit: temperatureUnit,
                 onPointChange: { id, celsius, fraction in
                     controller.updateCurvePoint(
                         id: id,
@@ -186,7 +194,7 @@ struct FanCurveEditorView: View {
                         set: { controller.updateCurvePoint(id: point.id, celsius: Double($0)) }
                     ),
                     range: celsiusRange,
-                    valueText: fanBarFormat("%d°C", "%d°C", Int(point.celsius.rounded())),
+                    valueText: temperatureUnit.formatWhole(celsius: point.celsius),
                     valueWidth: 44
                 )
 
@@ -352,7 +360,7 @@ struct FanCurveEditorView: View {
                     set: { controller.setCurveHysteresisCelsius(Double($0)) }
                 ),
                 range: hysteresisRange,
-                valueText: fanBarFormat("%d°C", "%d°C", Int(profile.hysteresisCelsius.rounded()))
+                valueText: temperatureUnit.formatDelta(celsius: profile.hysteresisCelsius)
             )
             Divider().padding(.leading, SettingsChrome.rowHorizontalPadding)
             behaviorRow(
@@ -399,11 +407,10 @@ struct FanCurveEditorView: View {
     }
 
     private var advancedSummary: String {
-        fanBarFormat(
-            "缓冲 %d°C · 步进 %d%%",
-            "Buffer %d°C · Step %d%%",
-            Int(profile.hysteresisCelsius.rounded()),
-            Int((profile.maxFractionStepPerUpdate * 100).rounded())
+        FanCurveDisplayFormatting.advancedSummary(
+            hysteresisCelsius: profile.hysteresisCelsius,
+            maxFractionStep: profile.maxFractionStepPerUpdate,
+            unit: temperatureUnit
         )
     }
 }
@@ -415,15 +422,23 @@ struct FanCurveEditorView: View {
 struct FanCurveCanvas: View {
     @AppStorage(FanBarLanguage.preferenceKey)
     private var languageRawValue = FanBarLanguage.defaultValue
+    @AppStorage(FanBarTemperatureUnit.preferenceKey)
+    private var temperatureUnitRawValue = FanBarTemperatureUnit.defaultValue
 
     @Environment(\.colorScheme) private var colorScheme
     private var alertPalette: PanelPalette { PanelPalette(colorScheme: colorScheme) }
+    private var resolvedTemperatureUnit: FanBarTemperatureUnit {
+        temperatureUnit?.resolved ?? FanBarTemperatureUnit.resolved(rawValue: temperatureUnitRawValue)
+    }
+
     let profile: FanCurveProfile
     @Binding var selectedPointID: UUID?
     var currentCelsius: Double?
     var currentFraction: Float?
     /// Target RPM and curve output for the live reading, shown beside the marker.
     var currentSummary: String?
+    var alertThresholdCelsius: Double = ThermalAlertSettings.thresholdCelsius
+    var temperatureUnit: FanBarTemperatureUnit?
     var onPointChange: (UUID, Double, Float) -> Void
 
     @State private var draggingPointID: UUID?
@@ -443,13 +458,9 @@ struct FanCurveCanvas: View {
     static let plotTopInset: CGFloat = 6
     static let plotTrailingInset: CGFloat = 8
 
-    /// Major X ticks every 10°C across the full temperature domain.
-    private var temperatureTicks: [Double] {
-        stride(
-            from: FanCurveProfile.minimumCelsius,
-            through: FanCurveProfile.maximumCelsius,
-            by: 10
-        ).map { $0 }
+    /// Major X ticks across the full temperature domain in the selected unit.
+    private var temperatureTicks: [FanCurveAxisScale.Tick] {
+        FanCurveAxisScale.ticks(for: resolvedTemperatureUnit)
     }
 
     /// Subtle grid remains precise while labels use a calmer 20% cadence.
@@ -543,11 +554,10 @@ struct FanCurveCanvas: View {
                         hoveringPointID = hovering ? point.id : nil
                     }
                     .overlay(handleLabel(for: point, visible: isHighlighted), alignment: .center)
-                    .help(fanBarFormat(
-                        "%.0f°C · %.0f%%",
-                        "%.0f°C · %.0f%%",
-                        point.celsius,
-                        point.fraction * 100
+                    .help(FanCurveDisplayFormatting.pointSummary(
+                        celsius: point.celsius,
+                        fraction: point.fraction,
+                        unit: resolvedTemperatureUnit
                     ))
                     .accessibilityElement()
                     .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -556,11 +566,10 @@ struct FanCurveCanvas: View {
                         "Control point %d",
                         index + 1
                     ))
-                    .accessibilityValue(fanBarFormat(
-                        "%.0f°C，%.0f%%",
-                        "%.0f°C, %.0f%%",
-                        point.celsius,
-                        point.fraction * 100
+                    .accessibilityValue(FanCurveDisplayFormatting.pointAccessibilityValue(
+                        celsius: point.celsius,
+                        fraction: point.fraction,
+                        unit: resolvedTemperatureUnit
                     ))
                     .accessibilityHint(fanBarText(
                         "使用自定义操作调整温度或转速",
@@ -605,11 +614,11 @@ struct FanCurveCanvas: View {
         let location = position(celsius: celsius, fraction: fraction, plot: plot)
         // The RPM target is what the fans are asked to do; without fan readings
         // fall back to the curve output alone.
-        let label = fanBarFormat(
-            "当前 %.0f°C → %@",
-            "Now %.0f°C → %@",
-            celsius,
-            currentSummary ?? String(format: "%.0f%%", fraction * 100)
+        let label = FanCurveDisplayFormatting.currentMarkerLabel(
+            celsius: celsius,
+            fraction: fraction,
+            summary: currentSummary,
+            unit: resolvedTemperatureUnit
         )
         // Keep the label inside the plot: flip it left of the guide past the middle.
         let labelOnLeft = location.x > plot.midX
@@ -661,7 +670,7 @@ struct FanCurveCanvas: View {
     }
 
     private func highTemperatureBand(plot: CGRect) -> some View {
-        let x = position(celsius: ThermalAlertSettings.thresholdCelsius, fraction: 0, plot: plot).x
+        let x = position(celsius: alertThresholdCelsius, fraction: 0, plot: plot).x
         let width = max(0, plot.maxX - x)
         return ZStack(alignment: .topLeading) {
             Rectangle()
@@ -674,7 +683,10 @@ struct FanCurveCanvas: View {
             }
             .stroke(alertPalette.warm.opacity(0.7), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
             // Same warm step and wording as the panel's alert line.
-            Text(fanBarFormat("告警 %d°", "Alert %d°", Int(ThermalAlertSettings.thresholdCelsius.rounded())))
+            Text(FanCurveDisplayFormatting.alertLineLabel(
+                thresholdCelsius: alertThresholdCelsius,
+                unit: resolvedTemperatureUnit
+            ))
                 .font(.system(size: 10, weight: .medium).monospacedDigit())
                 .foregroundColor(alertPalette.warmInk)
                 .fixedSize()
@@ -715,9 +727,9 @@ struct FanCurveCanvas: View {
                     path.move(to: CGPoint(x: plot.minX, y: y))
                     path.addLine(to: CGPoint(x: plot.maxX, y: y))
                 }
-                for celsius in temperatureTicks {
+                for tick in temperatureTicks {
                     let x = position(
-                        celsius: celsius,
+                        celsius: tick.celsius,
                         fraction: Float(fractionRange.lowerBound),
                         plot: plot
                     ).x
@@ -747,14 +759,14 @@ struct FanCurveCanvas: View {
                     .position(x: Self.yAxisWidth / 2 - 1, y: y)
             }
 
-            // X-axis: full temperature scale (30°C … 100°C)
-            ForEach(temperatureTicks, id: \.self) { celsius in
+            // X-axis: full temperature scale in the selected unit
+            ForEach(temperatureTicks) { tick in
                 let x = position(
-                    celsius: celsius,
+                    celsius: tick.celsius,
                     fraction: Float(fractionRange.lowerBound),
                     plot: plot
                 ).x
-                Text("\(Int(celsius))°C")
+                Text(tick.label)
                     .font(.system(size: 9).monospacedDigit())
                     .foregroundColor(.secondary)
                     .position(x: x, y: plot.maxY + Self.xAxisHeight / 2)
@@ -771,11 +783,10 @@ struct FanCurveCanvas: View {
     @ViewBuilder
     private func handleLabel(for point: FanCurvePoint, visible: Bool) -> some View {
         if visible {
-            Text(fanBarFormat(
-                "%.0f°C · %.0f%%",
-                "%.0f°C · %.0f%%",
-                point.celsius,
-                point.fraction * 100
+            Text(FanCurveDisplayFormatting.pointSummary(
+                celsius: point.celsius,
+                fraction: point.fraction,
+                unit: resolvedTemperatureUnit
             ))
             .font(.system(size: 9).monospacedDigit())
             .padding(.horizontal, 6)

@@ -11,6 +11,8 @@ export interface FanBarResponse {
   appPath?: string;
 }
 
+export type FanBarTemperatureUnit = "celsius" | "fahrenheit";
+
 export interface FanBarStatus {
   mode: "automatic" | "curve" | "fixed";
   /** Token of the preset whose curve is selected (active only in `curve`). */
@@ -25,6 +27,8 @@ export interface FanBarStatus {
   cpuCelsius?: number;
   gpuCelsius?: number;
   ssdCelsius?: number;
+  /** Resolved temperature unit from FanBar Settings. Absent on older app builds (defaults to Celsius). */
+  temperatureUnit?: FanBarTemperatureUnit;
 }
 
 export interface FanBarFan {
@@ -202,8 +206,11 @@ export function formatRPM(value: number): string {
   return `${value.toLocaleString("en-US")} RPM`;
 }
 
-export function formatCelsius(value: number): string {
-  return `${Math.round(value)}°C`;
+export function formatTemperature(celsius: number, unit: FanBarTemperatureUnit = "celsius"): string {
+  if (unit === "fahrenheit") {
+    return `${Math.round((celsius * 9) / 5 + 32)}°F`;
+  }
+  return `${Math.round(celsius)}°C`;
 }
 
 export function modeLabel(status: FanBarStatus): string {
