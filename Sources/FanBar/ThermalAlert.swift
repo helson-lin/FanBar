@@ -196,8 +196,8 @@ struct ThermalAlertMonitor {
 /// Keeps local notifications visible even when the menu-bar app is active,
 /// and hands notification buttons and clicks back to the controller.
 final class ThermalNotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
-    /// Receives the action identifier and the notification request identifier.
-    var onResponse: ((String, String) -> Void)?
+    /// Receives the action identifier, request identifier, and optional top-app path.
+    var onResponse: ((String, String, String?) -> Void)?
 
     func userNotificationCenter(
         _ center: UNUserNotificationCenter,
@@ -212,7 +212,9 @@ final class ThermalNotificationDelegate: NSObject, UNUserNotificationCenterDeleg
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
-        onResponse?(response.actionIdentifier, response.notification.request.identifier)
+        let userInfo = response.notification.request.content.userInfo
+        let topAppPath = userInfo[MemoryPressureAlertSettings.topAppPathUserInfoKey] as? String
+        onResponse?(response.actionIdentifier, response.notification.request.identifier, topAppPath)
         completionHandler()
     }
 }

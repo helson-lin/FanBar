@@ -316,14 +316,18 @@ struct PanelResourceList: View {
 
     // MARK: Levels
 
-    /// Processors by load; memory by app and compressed pages. Disks use free space instead.
+    /// Processors by load; memory by utilization plus kernel pressure and swap/disk risk. Disks use free space.
     private func level(_ resource: Resource) -> ResourceLevel {
         switch resource {
         case .cpu: ResourceLevel(fraction: usage.cpuFraction, thresholds: .processor)
-        case .memory: ResourceLevel(fraction: usage.memoryFraction, thresholds: .capacity)
+        case .memory: memoryLevel
         case .gpu: ResourceLevel(fraction: usage.gpuFraction, thresholds: .processor)
         case .disk: diskLevel
         }
+    }
+
+    var memoryLevel: ResourceLevel {
+        ResourceLevel(memory: usage.memory, startupDiskFreeBytes: freeDiskBytes)
     }
 
     private func resourceColor(_ resource: Resource) -> Color {
@@ -472,6 +476,32 @@ enum ResourceLevel: Equatable {
         case thresholds.critical...: self = .critical
         case thresholds.elevated...: self = .elevated
         default: self = .normal
+        }
+    }
+
+    /// Combines physical memory utilization with kernel pressure and swap/disk risk,
+    /// keeping whichever signals greater urgency.
+    init(memory: MemoryBreakdown?, startupDiskFreeBytes: UInt64?) {
+        let fraction: Double? = memory.flatMap {
+            $0.totalBytes > 0 ? min(1, Double($0.usedBytes) / Double($0.totalBytes)) : nil
+        }
+        let capacityLevel = ResourceLevel(fraction: fraction, thresholds: .capacity)
+        let assessmentLevel: ResourceLevel = switch MemoryPressureAssessment.assess(
+            memory: memory,
+            startupDiskFreeBytes: startupDiskFreeBytes
+        )?.severity {
+        case .critical: .critical
+        case .warning: .elevated
+        case nil: .normal
+        }
+        self = capacityLevel.severityRank >= assessmentLevel.severityRank ? capacityLevel : assessmentLevel
+    }
+
+    private var severityRank: Int {
+        switch self {
+        case .normal: 0
+        case .elevated: 1
+        case .critical: 2
         }
     }
 

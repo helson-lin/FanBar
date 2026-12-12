@@ -205,6 +205,7 @@ struct FanBarSettingsView: View {
         GeneralStatusHeader(controller: controller)
         fanControlSection
         NotificationSettingsSection(controller: controller)
+        MemoryPressureAlertSettingsSection(controller: controller)
         appSection
         ToolIntegrationsSection()
         freeSoftwareNotice

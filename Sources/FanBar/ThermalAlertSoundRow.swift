@@ -4,21 +4,37 @@ import SwiftUI
 /// Mirrors the system alert-sound picker: choosing a sound plays it, and
 /// the speaker button replays it without reopening the menu.
 struct ThermalAlertSoundRow: View {
-    @AppStorage(FanBarLanguage.preferenceKey)
-    private var languageRawValue = FanBarLanguage.defaultValue
-
     @ObservedObject var controller: FanController
 
     var body: some View {
-        let sound = controller.highTemperatureAlertSound
-        return HStack(spacing: 8) {
+        AlertSoundRow(
+            sound: controller.highTemperatureAlertSound,
+            isEnabled: controller.highTemperatureNotificationsEnabled,
+            onSelect: controller.setHighTemperatureAlertSound,
+            onPreview: controller.previewHighTemperatureAlertSound
+        )
+    }
+}
+
+/// Shared alert-sound picker row used by high-temperature and memory-pressure alerts.
+struct AlertSoundRow: View {
+    @AppStorage(FanBarLanguage.preferenceKey)
+    private var languageRawValue = FanBarLanguage.defaultValue
+
+    let sound: ThermalAlertSound
+    let isEnabled: Bool
+    let onSelect: (ThermalAlertSound) -> Void
+    let onPreview: () -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
             SettingsRowText(title: fanBarText("提示音", "Sound"))
                 .help(fanBarText(
                     "选择具体声音后，即使系统关闭了通知声音或开启了专注模式也会播放。",
                     "A chosen sound plays even when notification sounds are off or a Focus is on."
                 ))
             Spacer(minLength: 12)
-            Button(action: controller.previewHighTemperatureAlertSound) {
+            Button(action: onPreview) {
                 Image(systemName: "speaker.wave.2")
             }
             .buttonStyle(.borderless)
@@ -28,8 +44,8 @@ struct ThermalAlertSoundRow: View {
             Picker(
                 fanBarText("提示音", "Sound"),
                 selection: Binding(
-                    get: { controller.highTemperatureAlertSound },
-                    set: { controller.setHighTemperatureAlertSound($0) }
+                    get: { sound },
+                    set: { onSelect($0) }
                 )
             ) {
                 Text(ThermalAlertSound.notificationDefault.title).tag(ThermalAlertSound.notificationDefault)
@@ -44,7 +60,7 @@ struct ThermalAlertSoundRow: View {
             .fixedSize()
         }
         .settingsRow()
-        .disabled(!controller.highTemperatureNotificationsEnabled)
+        .disabled(!isEnabled)
         .environment(\.locale, (FanBarLanguage(rawValue: languageRawValue) ?? .system).locale)
     }
 }

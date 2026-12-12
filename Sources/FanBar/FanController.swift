@@ -213,6 +213,14 @@ final class FanController: ObservableObject {
     @Published private(set) var highTemperatureThresholdCelsius = ThermalAlertSettings.thresholdCelsius
     @Published private(set) var highTemperatureAlertSound = ThermalAlertSettings.sound
     @Published private(set) var isRequestingHighTemperatureNotificationPermission = false
+    @Published var memoryPressureNotificationsEnabled: Bool
+    @Published var memoryPressureAlertSensitivity = MemoryPressureAlertSensitivity.load()
+    @Published var memoryPressureAlertSound = MemoryPressureAlertSettings.sound()
+    @Published var isRequestingMemoryAlertPermission = false
+    /// Non-nil while the Mac is under critical memory pressure or swap/disk exhaustion risk.
+    @Published var criticalMemoryPressureAlert: MemoryPressureAssessment?
+    /// Highest-memory user app fetched on demand while the critical memory banner is visible.
+    @Published var topMemoryAppForBanner: TopMemoryApp?
     @Published private(set) var switchFeedback: SwitchFeedbackSignal?
     @Published private(set) var modeActionFeedback: ModeActionFeedback?
     /// What FanBar did, or is about to do, on its own; shown under the mode strip.
@@ -224,6 +232,9 @@ final class FanController: ObservableObject {
     private(set) var isPanelVisible = false
     /// Opens the panel when a hand-back notification is clicked.
     var showPanel: (() -> Void)?
+    /// Injectable safe inspection actions for notification buttons and panel banners.
+    var onOpenActivityMonitor: () -> Void = ActivityMonitorLauncher.open
+    var onRevealInFinder: (String) -> Void = ActivityMonitorLauncher.revealInFinder(path:)
 
     /// Describes the per-fan target produced by the active curve output.
     /// A single range keeps the compact UI useful when fans have different
@@ -318,9 +329,21 @@ final class FanController: ObservableObject {
         thresholdCelsius: ThermalAlertSettings.thresholdCelsius
     )
     private var thermalAlertSoundGate = ThermalAlertSoundGate()
+    var memoryPressureNotificationRequestID = 0
+    var memoryPressureDeliveryGeneration = 0
+    var memoryPressureAlertMonitor = MemoryPressureAlertMonitor(
+        sensitivity: MemoryPressureAlertSensitivity.load()
+    )
+    var memoryPressureAlertSoundGate = ThermalAlertSoundGate(
+        cooldown: MemoryPressureAlertSettings.soundCooldown
+    )
+    var memoryPressureEventSource: MemoryPressureEventSource?
+    var memoryBannerTopAppGeneration = 0
+    var lastMemoryBannerTopAppRefresh: Date?
+    let readTopMemoryApps: @Sendable () -> [TopMemoryApp]
     /// Optional for unit-test hosts that are not application bundles; the app
     /// always uses the system notification center through the default value.
-    private let notificationCenter: UNUserNotificationCenter?
+    let notificationCenter: UNUserNotificationCenter?
     private let notificationDelegate = ThermalNotificationDelegate()
     private let fixedRPMDefaults: UserDefaults?
     private let automaticRestoreTestInterval: TimeInterval?
@@ -332,9 +355,10 @@ final class FanController: ObservableObject {
     private static let temperatureHistorySaveInterval: TimeInterval = 30
     private var lastTemperatureHistorySaveDate: Date?
     private let readUsage: () -> SystemUsage
+    let readMemoryPressureUsage: (SystemUsage, MemoryPressureLevel, Date) -> SystemUsage
     private let topAppsReader = TopAppsReader()
     /// Enumerating processes takes milliseconds, so it stays off the main thread.
-    private let topAppsQueue = DispatchQueue(label: "local.fanbar.top-apps", qos: .utility)
+    let topAppsQueue = DispatchQueue(label: "local.fanbar.top-apps", qos: .utility)
     private var isSamplingTopApps = false
     /// Bumped on every start and stop, so a late result from an earlier session is dropped.
     private var topAppsGeneration = 0
@@ -391,15 +415,19 @@ final class FanController: ObservableObject {
         refreshInterval: TimeInterval? = 2,
         startupPresetRuntime: StartupPresetRuntime = StartupPresetRuntime(),
         helperClient: any FanControlClient = HelperClient(),
-        systemPowerRuntime: SystemPowerRuntime? = nil
+        systemPowerRuntime: SystemPowerRuntime? = nil,
+        observeMemoryPressure: Bool = true,
+        readTopMemoryApps: (@Sendable () -> [TopMemoryApp])? = nil
     ) {
         self.helperClient = helperClient
         self.systemPowerRuntime = SystemPowerRuntime.resolved(
             explicit: systemPowerRuntime,
             liveByDefault: widgetSnapshotDestination.usesSharedContainer
         )
-        let usageReader = SystemUsageReader()
-        self.readUsage = readUsage ?? { usageReader.sample() }
+        let usageReaders = SystemUsageReaders.make(customReadUsage: readUsage)
+        self.readUsage = usageReaders.readUsage
+        readMemoryPressureUsage = usageReaders.readMemoryPressureUsage
+        self.readTopMemoryApps = readTopMemoryApps ?? { TopAppsReader.topMemoryApps(limit: 2) }
         self.makeReadingSource = makeReadingSource
         self.makeDiagnosticSource = makeDiagnosticSource
         self.queryRunningHelperBuild = queryRunningHelperBuild
@@ -436,6 +464,7 @@ final class FanController: ObservableObject {
         highTemperatureNotificationsEnabled = UserDefaults.standard.bool(
             forKey: ThermalAlertSettings.notificationsEnabledKey
         )
+        memoryPressureNotificationsEnabled = MemoryPressureAlertSettings.isEnabled()
         helperBuildVersion = Bundle.main.object(
             forInfoDictionaryKey: "CFBundleVersion"
         ) as? String ?? "unknown"
@@ -476,9 +505,20 @@ final class FanController: ObservableObject {
             automaticRestoreDuration = savedDuration
         }
         notificationCenter?.delegate = notificationDelegate
-        notificationDelegate.onResponse = { [weak self] actionIdentifier, requestIdentifier in
+        notificationDelegate.onResponse = { [weak self] actionIdentifier, requestIdentifier, topAppPath in
             Task { @MainActor in
-                self?.handleNotificationResponse(action: actionIdentifier, request: requestIdentifier)
+                self?.handleNotificationResponse(
+                    action: actionIdentifier,
+                    request: requestIdentifier,
+                    topAppPath: topAppPath
+                )
+            }
+        }
+        if observeMemoryPressure, readUsage == nil, refreshInterval != nil {
+            memoryPressureEventSource = MemoryPressureEventSource { [weak self] level in
+                Task { @MainActor in
+                    self?.handleKernelMemoryPressureEvent(level)
+                }
             }
         }
         refreshHelperStatus()
@@ -517,6 +557,9 @@ final class FanController: ObservableObject {
     }
 
     func handleSystemPowerEvent(_ event: SystemPowerEvent) {
+        if case .willSleep = event {
+            resetMemoryPressureMonitorForSleep()
+        }
         let effect = sleepCoordinator.handle(
             event,
             automaticRestoreDeadline: automaticRestoreDeadline,
@@ -659,6 +702,7 @@ final class FanController: ObservableObject {
         }
         // Usage comes from public system counters, so it still updates while the helper is unavailable.
         usage = readUsage()
+        evaluateMemoryPressure(using: usage)
         Self.appendUsage(usage.cpuFraction, to: &cpuHistory)
         Self.appendUsage(usage.gpuFraction, to: &gpuHistory)
         if isSamplingTopApps {
@@ -1132,7 +1176,10 @@ final class FanController: ObservableObject {
     func setPanelVisible(_ visible: Bool) {
         isPanelVisible = visible
         // Whatever the panel now shows needs no banner of its own.
-        if visible { removeDeliveredHandBackNotification(HandBackNotification.soonIdentifier) }
+        if visible {
+            removeDeliveredHandBackNotification(HandBackNotification.soonIdentifier)
+            refreshBannerTopMemoryAppIfNeeded(force: true)
+        }
     }
 
     func setHandBackRemindersEnabled(_ enabled: Bool) {
@@ -1158,7 +1205,7 @@ final class FanController: ObservableObject {
         case .handBackSoon(_, let duration, _), .handedBack(_, _, let duration, _):
             sessionDuration = duration
         }
-        notificationCenter.setNotificationCategories(HandBackNotification.categories(sessionDuration: sessionDuration))
+        registerNotificationCategories(sessionDuration: sessionDuration)
         let request = UNNotificationRequest(
             identifier: identifier,
             content: ControlNoticeText.notificationContent(for: notice, controller: self),
@@ -1176,7 +1223,11 @@ final class FanController: ObservableObject {
         notificationCenter?.removePendingNotificationRequests(withIdentifiers: [identifier])
     }
 
-    func handleNotificationResponse(action: String, request: String) {
+    func handleNotificationResponse(action: String, request: String, topAppPath: String? = nil) {
+        if request.hasPrefix(MemoryPressureAlertSettings.notificationIdentifierPrefix) {
+            handleMemoryPressureNotificationResponse(action: action, topAppPath: topAppPath)
+            return
+        }
         guard request.hasPrefix(HandBackNotification.threadIdentifier) else { return }
         switch action {
         case HandBackNotification.keepSameAction:
@@ -1564,6 +1615,19 @@ final class FanController: ObservableObject {
         }
     }
 
+    func setUsage(_ latest: SystemUsage) {
+        usage = latest
+    }
+
+    func setNotificationPermissionDeniedMessage() {
+        messageText = LocalizedControlText {
+            fanBarText(
+                "未获得通知权限，请在系统设置中允许 FanBar 发送通知",
+                "Notification permission was not granted. Allow FanBar notifications in System Settings."
+            )
+        }
+    }
+
     func setHighTemperatureNotificationsEnabled(_ enabled: Bool) {
         highTemperatureNotificationRequestID += 1
         let requestID = highTemperatureNotificationRequestID
@@ -1596,12 +1660,7 @@ final class FanController: ObservableObject {
                         false,
                         forKey: ThermalAlertSettings.notificationsEnabledKey
                     )
-                    self.messageText = LocalizedControlText {
-                        fanBarText(
-                            "未获得通知权限，请在系统设置中允许 FanBar 发送通知",
-                            "Notification permission was not granted. Allow FanBar notifications in System Settings."
-                        )
-                    }
+                    self.setNotificationPermissionDeniedMessage()
                     return
                 }
 

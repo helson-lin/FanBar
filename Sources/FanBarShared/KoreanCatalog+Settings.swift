@@ -203,5 +203,42 @@ extension KoreanCatalog {
         "Temperature": "온도",
         "Power": "전력",
         "%d W": "%d W",
+        "High & critical": "높음 및 위험",
+        "Critical only": "위험만",
+        "Warns early when pressure stays high, and right away when critical or swap space runs low":
+            "압력이 계속 높으면 미리 알리고, 위험하거나 스왑 공간이 부족하면 즉시 알립니다",
+        "Alerts only on critical pressure or when swap runs low on disk space":
+            "메모리 압력이 위험하거나 스왑용 디스크 공간이 부족할 때만 알립니다",
+        "Open Activity Monitor": "활성 상태 보기 열기",
+        "FanBar High Memory Pressure": "FanBar 메모리 압력 높음",
+        "FanBar Critical Memory Pressure": "FanBar 메모리 압력 위험",
+        " Top memory: %@.": " 최대 사용: %@.",
+        "Swap is at %@ with only %@ free on the startup disk; macOS may soon run out of application memory.":
+            "스왑이 %@이고 시동 디스크 여유 공간이 %@뿐이어서 곧 응용 프로그램 메모리 부족 경고가 뜰 수 있습니다.",
+        "Memory pressure is critical (%@ used, %@ swap). Free memory soon to avoid a system lockup.":
+            "메모리 압력이 위험 수준입니다(사용 %@, 스왑 %@). 시스템 멈춤을 막으려면 빠르게 메모리를 확보하세요.",
+        "Memory pressure is critical (%@ used). Free memory soon to avoid a system lockup.":
+            "메모리 압력이 위험 수준입니다(사용 %@). 시스템 멈춤을 막으려면 빠르게 메모리를 확보하세요.",
+        "Top app: %@ (%@)": "최대 사용: %@ (%@)",
+        "Swap is at %@ with only %@ free on the startup disk. macOS may soon run out of application memory.":
+            "스왑이 %@이고 시동 디스크 여유 공간이 %@뿐입니다. 곧 응용 프로그램 메모리 부족 경고가 뜰 수 있습니다.",
+        "Swap is at %@ with %@ free on the startup disk. Free memory or disk space soon.":
+            "스왑이 %@이고 시동 디스크 여유 공간이 %@입니다. 빠르게 메모리나 디스크 공간을 확보하세요.",
+        "Memory pressure is critical (%@ used, %@ swap). Close unused apps soon to avoid a system lockup.":
+            "메모리 압력이 위험 수준입니다(사용 %@, 스왑 %@). 시스템 멈춤을 막으려면 사용하지 않는 앱을 종료하세요.",
+        "Memory pressure is critical (%@ used). Close unused apps soon to avoid a system lockup.":
+            "메모리 압력이 위험 수준입니다(사용 %@). 시스템 멈춤을 막으려면 사용하지 않는 앱을 종료하세요.",
+        "Memory pressure has stayed high (%@ used, %@ swap). Check memory-heavy apps.":
+            "메모리 압력이 계속 높은 상태입니다(사용 %@, 스왑 %@). 메모리를 많이 쓰는 앱을 확인하세요.",
+        "Memory pressure has stayed high (%@ used). Check memory-heavy apps.":
+            "메모리 압력이 계속 높은 상태입니다(사용 %@). 메모리를 많이 쓰는 앱을 확인하세요.",
+        "Critical memory pressure": "메모리 압력 위험",
+        "Memory pressure alerts": "메모리 압력 알림",
+        "Notify me when memory pressure is high": "메모리 압력이 높을 때 알림",
+        "Once per pressure episode, including swap and disk risk":
+            "고압 상태가 이어지는 동안 한 번만 알림(스왑 및 디스크 위험 포함)",
+        "Resets after pressure returns to normal. The panel also shows a critical banner.":
+            "정상 수준으로 돌아오면 초기화됩니다. 위험 수준에서는 패널에도 경고 배너가 표시됩니다.",
+        "Alert level": "알림 수준",
     ]
 }

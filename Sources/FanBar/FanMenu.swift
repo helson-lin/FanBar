@@ -95,10 +95,17 @@ struct FanMenu: View {
         if share { SoftwareUpdateController.shared.reportUsageIfPending() }
     }
 
+    private var hasBlockingNotice: Bool {
+        focus?.level == .hot
+            || controller.criticalMemoryPressureAlert != nil
+            || controller.helperState != .enabled
+            || isShowingModeFailureBanner
+    }
+
     private var isShowingUsagePrompt: Bool {
         !isUsagePromptAnswered
             && UsageStatistics.shared.shouldAskLegacyUser
-            && !(focus?.level == .hot || controller.helperState != .enabled || isShowingModeFailureBanner)
+            && !hasBlockingNotice
     }
 
     private var isShowingSupportPrompt: Bool {
@@ -106,7 +113,7 @@ struct FanMenu: View {
             firstUse: supportPromptFirstUse,
             dismissed: isSupportPromptDismissed,
             now: Date(),
-            isShowingOtherNotice: focus?.level == .hot || controller.helperState != .enabled || isShowingModeFailureBanner
+            isShowingOtherNotice: hasBlockingNotice
         )
     }
 
@@ -185,6 +192,18 @@ struct FanMenu: View {
                     .padding(.horizontal, Self.padding)
                     .padding(.bottom, 12)
                     .transition(slideInTransition)
+            }
+
+            if let memoryAlert = controller.criticalMemoryPressureAlert {
+                MemoryPressureBannerView(
+                    assessment: memoryAlert,
+                    topApp: controller.topMemoryAppForBanner,
+                    onOpenActivityMonitor: controller.onOpenActivityMonitor,
+                    onRevealInFinder: controller.onRevealInFinder
+                )
+                .padding(.horizontal, Self.padding)
+                .padding(.bottom, 12)
+                .transition(slideInTransition)
             }
 
             if controller.isAvailable, !controller.fans.isEmpty {
@@ -297,6 +316,7 @@ struct FanMenu: View {
         .onChange(of: wantsTopApps) { controller.setTopAppsSampling($0) }
         .animation(animatesPanel ? .easeOut(duration: 0.15) : nil, value: monitorModulesRawValue)
         .animation(animatesPanel ? .easeOut(duration: 0.2) : nil, value: focus?.level == .hot)
+        .animation(animatesPanel ? .easeOut(duration: 0.2) : nil, value: controller.criticalMemoryPressureAlert != nil)
         .animation(animatesPanel ? .easeOut(duration: 0.2) : nil, value: controller.helperState != .enabled)
     }
 

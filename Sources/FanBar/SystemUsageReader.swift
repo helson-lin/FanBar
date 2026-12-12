@@ -15,6 +15,27 @@ struct DiskVolumeUsage: Equatable, Sendable, Identifiable {
     }
 }
 
+/// Kernel memory pressure level from `kern.memorystatus_vm_pressure_level`
+/// and `DispatchSource.MemoryPressureEvent`, matching Activity Monitor's states.
+enum MemoryPressureLevel: Int, Comparable, Equatable, Sendable {
+    case normal = 1
+    case warning = 2
+    case critical = 4
+
+    init?(kernelLevel: Int) {
+        switch kernelLevel {
+        case 1: self = .normal
+        case 2: self = .warning
+        case 4: self = .critical
+        default: return nil
+        }
+    }
+
+    static func < (lhs: MemoryPressureLevel, rhs: MemoryPressureLevel) -> Bool {
+        lhs.rawValue < rhs.rawValue
+    }
+}
+
 /// How physical memory is split, using Activity Monitor's categories.
 struct MemoryBreakdown: Equatable, Sendable {
     /// App memory plus wired memory: what the system cannot drop.
@@ -24,6 +45,8 @@ struct MemoryBreakdown: Equatable, Sendable {
     var compressedBytes: UInt64
     var totalBytes: UInt64
     var swapUsedBytes: UInt64?
+    /// Kernel VM pressure level; nil when the sysctl could not be read.
+    var pressureLevel: MemoryPressureLevel?
 
     var usedBytes: UInt64 { appBytes + compressedBytes }
     /// Pages not used and not holding cache.
@@ -58,6 +81,12 @@ struct SystemUsage: Equatable, Sendable {
 
     var diskUsedBytes: UInt64? { disks.isEmpty ? nil : disks.reduce(0) { $0 + $1.usedBytes } }
     var diskTotalBytes: UInt64? { disks.isEmpty ? nil : disks.reduce(0) { $0 + $1.totalBytes } }
+
+    /// Free bytes on the boot volume, where macOS grows swap files.
+    var startupDiskFreeBytes: UInt64? {
+        guard let disk = disks.first(where: { $0.id == "/" }) else { return nil }
+        return disk.totalBytes > disk.usedBytes ? disk.totalBytes - disk.usedBytes : 0
+    }
 
     /// Capacity-weighted across every listed volume, so a small external drive
     /// cannot dominate the headline number.
@@ -97,6 +126,57 @@ final class SystemUsageReader {
     /// Volume capacity changes slowly and "available for important usage" asks the
     /// system to estimate purgeable space, so disks refresh less often than load.
     static let diskRefreshInterval: TimeInterval = 30
+    /// Under memory pressure or heavy swap, refresh boot-disk headroom faster
+    /// so shrinking swap space is caught before macOS runs out of application memory.
+    static let pressureDiskRefreshInterval: TimeInterval = 4
+
+    static func diskRefreshInterval(for memory: MemoryBreakdown?) -> TimeInterval {
+        guard let memory else { return diskRefreshInterval }
+        let underPressure = (memory.pressureLevel ?? .normal) >= .warning
+        let heavySwap = (memory.swapUsedBytes ?? 0) >= MemoryPressureAssessment.swapWarningBytes
+        return underPressure || heavySwap ? pressureDiskRefreshInterval : diskRefreshInterval
+    }
+
+    static func shouldRefreshDisks(
+        lastSampledAt: Date?,
+        now: Date,
+        memory: MemoryBreakdown?
+    ) -> Bool {
+        guard let lastSampledAt else { return true }
+        let elapsed = now.timeIntervalSince(lastSampledAt)
+        return elapsed < 0 || elapsed >= diskRefreshInterval(for: memory)
+    }
+
+    /// Raises a sampled breakdown's pressure level to at least `kernelLevel`
+    /// without fabricating a breakdown when memory stats could not be read.
+    static func applyingKernelPressureFloor(
+        _ kernelLevel: MemoryPressureLevel,
+        to memory: MemoryBreakdown?
+    ) -> MemoryBreakdown? {
+        guard kernelLevel != .normal, var memory else { return memory }
+        let current = memory.pressureLevel ?? .normal
+        if kernelLevel > current {
+            memory.pressureLevel = kernelLevel
+        }
+        return memory
+    }
+
+    /// Refreshes only memory and (when due) disks, preserving the CPU tick
+    /// baselines and existing CPU/GPU fields from the regular two-second loop.
+    func sampleMemoryAndDisks(
+        mergingInto existing: SystemUsage,
+        kernelPressureFloor: MemoryPressureLevel = .normal,
+        now: Date = Date()
+    ) -> SystemUsage {
+        var updated = existing
+        updated.memory = Self.applyingKernelPressureFloor(kernelPressureFloor, to: Self.memoryBreakdown())
+        if Self.shouldRefreshDisks(lastSampledAt: disksSampledAt, now: now, memory: updated.memory) {
+            cachedDisks = Self.diskVolumes()
+            disksSampledAt = now
+        }
+        updated.disks = cachedDisks
+        return updated
+    }
 
     func sample(now: Date = Date()) -> SystemUsage {
         var usage = SystemUsage()
@@ -129,7 +209,7 @@ final class SystemUsageReader {
         usage.gpuCoreCount = gpu.coreCount
         usage.gpuMemoryInUseBytes = gpu.memoryInUseBytes
 
-        if disksSampledAt.map({ now.timeIntervalSince($0) >= Self.diskRefreshInterval }) ?? true {
+        if Self.shouldRefreshDisks(lastSampledAt: disksSampledAt, now: now, memory: usage.memory) {
             cachedDisks = Self.diskVolumes()
             disksSampledAt = now
         }
@@ -167,7 +247,8 @@ final class SystemUsageReader {
         statistics stats: vm_statistics64,
         pageSize: UInt64,
         totalBytes: UInt64,
-        swapUsedBytes: UInt64?
+        swapUsedBytes: UInt64?,
+        pressureLevel: MemoryPressureLevel? = nil
     ) -> MemoryBreakdown {
         let internalPages = UInt64(stats.internal_page_count)
         let purgeable = UInt64(stats.purgeable_count)
@@ -178,7 +259,8 @@ final class SystemUsageReader {
             cachedBytes: cachedPages * pageSize,
             compressedBytes: UInt64(stats.compressor_page_count) * pageSize,
             totalBytes: totalBytes,
-            swapUsedBytes: swapUsedBytes
+            swapUsedBytes: swapUsedBytes,
+            pressureLevel: pressureLevel
         )
     }
 
@@ -311,8 +393,14 @@ final class SystemUsageReader {
             statistics: stats,
             pageSize: UInt64(sysconf(_SC_PAGESIZE)),
             totalBytes: total,
-            swapUsedBytes: swapUsedBytes()
+            swapUsedBytes: swapUsedBytes(),
+            pressureLevel: memoryPressureLevel()
         )
+    }
+
+    private static func memoryPressureLevel() -> MemoryPressureLevel? {
+        sysctlInteger("kern.memorystatus_vm_pressure_level")
+            .flatMap(MemoryPressureLevel.init(kernelLevel:))
     }
 
     private static func physicalMemoryBytes() -> UInt64? {
