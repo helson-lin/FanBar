@@ -14,6 +14,12 @@ enum RussianCatalog {
     }
 
     static let strings: [String: String] = [
+        "Keyboard shortcut": "Сочетание клавиш",
+        "Shortcut unavailable. Choose another combination.": "Сочетание недоступно. Выберите другое.",
+        "Open or close the panel from any app.": "Открывайте и закрывайте панель из любого приложения.",
+        "Record shortcut": "Записать сочетание",
+        "Clear": "Очистить",
+        "Press a combination with Command, Option or Control; press Esc to cancel.": "Нажмите сочетание с Command, Option или Control; Esc — отмена.",
         "Email feedback": "Отправить отзыв по почте",
         "Changes made in the menu apply to that session only.": "Изменения в меню действуют только в текущем сеансе.",
         "Hand Back to macOS": "Возврат управления macOS",

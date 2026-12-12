@@ -13,6 +13,12 @@ enum JapaneseCatalog {
     }
 
     static let strings: [String: String] = [
+        "Keyboard shortcut": "キーボードショートカット",
+        "Shortcut unavailable. Choose another combination.": "ショートカットを使用できません。別の組み合わせを選んでください。",
+        "Open or close the panel from any app.": "どのアプリからでもパネルを開閉します。",
+        "Record shortcut": "ショートカットを記録",
+        "Clear": "消去",
+        "Press a combination with Command, Option or Control; press Esc to cancel.": "Command、Option、Control のいずれかを含むキーを押します。Esc でキャンセル。",
         "Email feedback": "メールでフィードバック",
         "Changes made in the menu apply to that session only.": "メニューでの変更はその回のみ有効です。",
         "Hand Back to macOS": "macOS への返却",
