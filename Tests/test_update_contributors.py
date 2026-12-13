@@ -32,7 +32,7 @@ def make_user(login: str, user_id: int, account_type: str = "User", contribution
 
 def lists_login(block: str, login: str) -> bool:
     """Match the exact profile link so logins sharing a prefix are not confused."""
-    return f'href="https://github.com/{login}"' in block.lower()
+    return f'href="https://github.com/{login.lower()}"' in block.lower()
 
 
 class UpdateContributorsTests(unittest.TestCase):
@@ -156,6 +156,7 @@ class UpdateContributorsTests(unittest.TestCase):
         self.assertFalse(lists_login(block, "claude"))
         self.assertTrue(lists_login(block, "claude-dev"))
         self.assertTrue(lists_login('<a href="https://github.com/Claude">', "claude"))
+        self.assertTrue(lists_login('<a href="https://github.com/Claude">', "Claude"))
 
     def test_excludes_ghost_placeholder_account(self):
         contributor_pages = [[make_user("helson-lin", 1, contributions=10)]]
