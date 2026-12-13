@@ -46,6 +46,7 @@ final class LegacyStatusItemController: NSObject {
         guard statusItem == nil else { return }
 
         self.controller = controller
+        _ = MenuPanelShortcutManager.shared
         controller.showPanel = { [weak self] in self?.showPopover() }
 
         // A square item accommodates only the icon; text modes need their intrinsic width.
@@ -127,6 +128,14 @@ final class LegacyStatusItemController: NSObject {
             popover?.closeImmediately()
             stopOutsideClickMonitoring()
             showPopover(from: button, resource: resourceItems.resource(for: button))
+        }
+    }
+
+    func toggleFromShortcut() {
+        if popover?.isShown == true {
+            closePopover(nil)
+        } else {
+            showPopover()
         }
     }
 

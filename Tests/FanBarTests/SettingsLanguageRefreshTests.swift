@@ -44,7 +44,7 @@ final class SettingsLanguageRefreshTests: XCTestCase {
                 styleMask: [.titled], backing: .buffered, defer: false
             )
             window.contentView = host
-            window.orderFront(nil)
+            window.orderBack(nil)
             referenceWindow.orderBack(nil)
             defer {
                 window.orderOut(nil)

@@ -153,6 +153,8 @@ struct FanBarSettingsView: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel(fanBarText("菜单栏", "Menu Bar"))
 
+        MenuPanelShortcutSettings()
+
         MenuBarResourceSettings(controller: controller)
 
         SettingsSection(title: fanBarText("动画", "Animation")) {
