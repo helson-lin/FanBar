@@ -90,7 +90,7 @@ final class ControlNoticeTests: XCTestCase {
     func testManualModeNameAndHandBackNoticeFollowEveryInterfaceLanguage() {
         let controller = makeController()
         let cases: [(FanBarLanguage, String)] = [
-            (.english, "Manual"), (.chinese, "手动"), (.traditionalChinese, "手動"),
+            (.english, "Manual"), (.chinese, "手动"), (.traditionalChinese, "手動"), (.traditionalChineseTaiwan, "手動"),
             (.japanese, "手動"), (.russian, "Ручной"), (.french, "Manuel"), (.korean, "수동")
         ]
         let notice = ControlNotice.handBackSoon(mode: .fixed(2_400), duration: .thirtyMinutes, deadline: Date())

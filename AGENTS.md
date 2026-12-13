@@ -157,7 +157,7 @@ The PR description then lists the user-visible problem, the resulting behavior, 
 
 - **Be honest about state.** Distinguish a read failure, a legitimate zero and missing data; never fill a gap with zero or another device's reading. A displayed name and its value must come from the same source (see [docs/regression-review.md](docs/regression-review.md)).
 - **Supported platforms are part of the product.** macOS 11 and later, Apple Silicon and Intel.
-- **Eight interface language options:** System, English, 简体中文, 繁體中文, 日本語, Русский, Français, 한국어. Switching applies live, without a restart.
+- **Nine interface language options:** System, English, 简体中文, 繁體中文, 繁體中文（台灣）, 日本語, Русский, Français, 한국어. Switching applies live, without a restart.
 - **No accounts, ads or telemetry by default.** Compatibility and diagnostic uploads are opt-in; respect `services/compatibility/PRIVACY.md`.
 - **Name and icon are not GPL.** Do not reuse the FanBar name or icon in derived assets.
 

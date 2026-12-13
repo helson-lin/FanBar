@@ -474,7 +474,7 @@ enum FanBarLinks {
     /// original for Chinese, the English translation for every other language.
     static func usageStatisticsPrivacy(for language: FanBarLanguage) -> URL {
         let resolved = language == .system ? FanBarLanguage.current : language
-        return resolved == .chinese || resolved == .traditionalChinese ? privacyChinese : privacyEnglish
+        return resolved.isChinese ? privacyChinese : privacyEnglish
     }
 
     private static let privacyChinese = URL(string: "https://github.com/helson-lin/FanBar/blob/main/services/update/PRIVACY.zh-CN.md")!

@@ -102,7 +102,7 @@ final class SMCOptionalKeyPacerTests: XCTestCase {
 }
 
 final class TemperatureHeadingLayoutTests: XCTestCase {
-    private let languages: [FanBarLanguage] = [.english, .chinese, .traditionalChinese, .japanese, .russian, .french, .korean]
+    private let languages = FanBarLanguage.allCases.filter { $0 != .system }
 
     override func invokeTest() {
         let saved = UserDefaults.standard.object(forKey: FanBarLanguage.preferenceKey)
@@ -142,7 +142,7 @@ final class TemperatureHeadingLayoutTests: XCTestCase {
             XCTAssertTrue(headingFits(500).valueFits, "\(language) cannot fit \"500 W\"")
             XCTAssertTrue(headingFits(38).showsTitle, "\(language) drops the title for a two-digit reading")
         }
-        for language in [FanBarLanguage.english, .chinese, .traditionalChinese, .japanese] {
+        for language in [FanBarLanguage.english, .chinese, .traditionalChinese, .traditionalChineseTaiwan, .japanese] {
             use(language)
             XCTAssertTrue(headingFits(128).showsTitle, "\(language) drops the title for a three-digit reading")
         }

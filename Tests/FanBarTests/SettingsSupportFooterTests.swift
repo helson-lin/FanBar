@@ -15,7 +15,7 @@ final class SettingsSupportFooterTests: XCTestCase {
     func testFooterFitsOneLineInEveryLanguage() throws {
         // The settings page insets its sections from the window edges.
         let availableWidth = SettingsChrome.contentWidth - 48
-        for language in [FanBarLanguage.chinese, .traditionalChinese, .english, .japanese, .russian, .french, .korean] {
+        for language in FanBarLanguage.allCases where language != .system {
             UserDefaults.standard.set(language.rawValue, forKey: FanBarLanguage.preferenceKey)
             let host = NSHostingView(rootView: SettingsSupportFooter().fixedSize())
             host.layoutSubtreeIfNeeded()
