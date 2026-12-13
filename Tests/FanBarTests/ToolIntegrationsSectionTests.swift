@@ -103,8 +103,10 @@ final class ToolIntegrationsSectionTests: XCTestCase {
 
         // Keep the same hosting view and installers: recreating the root would
         // hide the stale-child bug seen when switching French to Japanese.
-        var frenchImage: Data?
-        for language in FanBarLanguage.allCases where language != .system {
+        let pinned: [FanBarLanguage] = [.french, .japanese]
+        let languages = pinned + FanBarLanguage.allCases.filter { $0 != .system && !pinned.contains($0) }
+        var snapshots: [FanBarLanguage: Data] = [:]
+        for language in languages {
             UserDefaults.standard.set(language.rawValue, forKey: FanBarLanguage.preferenceKey)
             RunLoop.current.run(until: Date().addingTimeInterval(0.15))
             host.layoutSubtreeIfNeeded()
@@ -117,11 +119,13 @@ final class ToolIntegrationsSectionTests: XCTestCase {
             reference.layoutSubtreeIfNeeded()
             XCTAssertEqual(actual, try snapshot(reference), "\(language): existing section differs from fresh translations")
             window.contentView = host
-            if language == .french { frenchImage = actual }
-            if language == .japanese {
-                XCTAssertNotEqual(actual, frenchImage, "Fixture must distinguish stale French from Japanese")
-            }
+            snapshots[language] = actual
         }
+        XCTAssertNotEqual(
+            try XCTUnwrap(snapshots[.japanese]),
+            try XCTUnwrap(snapshots[.french]),
+            "Fixture must distinguish stale French from Japanese"
+        )
     }
 
     private func snapshot(_ view: NSView) throws -> Data {
