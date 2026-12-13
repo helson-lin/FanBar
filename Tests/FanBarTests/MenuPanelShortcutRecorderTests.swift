@@ -36,10 +36,15 @@ private final class FakeKeyMonitor {
 
 @MainActor
 final class MenuPanelShortcutRecorderTests: XCTestCase {
-    private func event(_ key: String, code: UInt16 = 0, flags: NSEvent.ModifierFlags = []) throws -> NSEvent {
+    private func event(
+        _ key: String,
+        code: UInt16 = 0,
+        flags: NSEvent.ModifierFlags = [],
+        windowNumber: Int = 0
+    ) throws -> NSEvent {
         try XCTUnwrap(NSEvent.keyEvent(
             with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0,
-            windowNumber: 0, context: nil, characters: key, charactersIgnoringModifiers: key,
+            windowNumber: windowNumber, context: nil, characters: key, charactersIgnoringModifiers: key,
             isARepeat: false, keyCode: code
         ))
     }
@@ -90,6 +95,93 @@ final class MenuPanelShortcutRecorderTests: XCTestCase {
         XCTAssertEqual(monitor.removed, 1)
         XCTAssertEqual(registrar.registered, [old, old, old])
         recorder.cancel()
+        XCTAssertEqual(registrar.registered.count, 3)
+    }
+
+    func testSettingsWindowResigningKeyCancelsRecordingAndRestoresSavedShortcut() throws {
+        let registrar = RecordingRegistrar()
+        let manager = try makeManager(registrar)
+        let old = MenuPanelShortcut(keyCode: 0, modifiers: UInt32(cmdKey), key: "a")
+        manager.set(old)
+        let center = NotificationCenter()
+        let settingsWindow = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 200, height: 100),
+            styleMask: [.titled], backing: .buffered, defer: false
+        )
+        let otherWindow = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 200, height: 100),
+            styleMask: [.titled], backing: .buffered, defer: false
+        )
+        let monitor = FakeKeyMonitor()
+        let recorder = MenuPanelShortcutRecorder(
+            manager: manager,
+            notificationCenter: center,
+            installMonitor: monitor.install,
+            removeMonitor: monitor.remove
+        )
+        recorder.attach(window: settingsWindow)
+        recorder.start()
+        XCTAssertTrue(recorder.isRecording)
+
+        center.post(name: NSWindow.didResignKeyNotification, object: otherWindow)
+        XCTAssertTrue(recorder.isRecording)
+
+        center.post(name: NSWindow.didResignKeyNotification, object: settingsWindow)
+        XCTAssertFalse(recorder.isRecording)
+        XCTAssertEqual(monitor.removed, 1)
+        XCTAssertEqual(manager.shortcut, old)
+        XCTAssertEqual(registrar.registered, [old, old])
+    }
+
+    func testAppResigningActiveAndForeignWindowKeyDownRestoreSavedShortcut() throws {
+        let registrar = RecordingRegistrar()
+        let manager = try makeManager(registrar)
+        let old = MenuPanelShortcut(keyCode: 0, modifiers: UInt32(cmdKey), key: "a")
+        manager.set(old)
+        let center = NotificationCenter()
+        let settingsWindow = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 200, height: 100),
+            styleMask: [.titled], backing: .buffered, defer: false
+        )
+        let otherWindow = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 200, height: 100),
+            styleMask: [.titled], backing: .buffered, defer: false
+        )
+        settingsWindow.orderBack(nil)
+        otherWindow.orderBack(nil)
+        defer {
+            settingsWindow.orderOut(nil)
+            otherWindow.orderOut(nil)
+        }
+        let monitor = FakeKeyMonitor()
+        let recorder = MenuPanelShortcutRecorder(
+            manager: manager,
+            notificationCenter: center,
+            activeWindow: { settingsWindow },
+            installMonitor: monitor.install,
+            removeMonitor: monitor.remove
+        )
+
+        recorder.start()
+        center.post(name: NSApplication.didResignActiveNotification, object: nil)
+        XCTAssertFalse(recorder.isRecording)
+        XCTAssertEqual(monitor.removed, 1)
+        XCTAssertEqual(registrar.registered, [old, old])
+
+        recorder.start()
+        let foreignEvent = try event("b", code: 11, flags: [.command, .option], windowNumber: otherWindow.windowNumber)
+        let returned = monitor.handler?(foreignEvent)
+        XCTAssertTrue(returned === foreignEvent)
+        XCTAssertFalse(recorder.isRecording)
+        XCTAssertEqual(monitor.removed, 2)
+        XCTAssertEqual(manager.shortcut, old)
+        XCTAssertEqual(registrar.registered, [old, old, old])
+
+        recorder.start()
+        recorder.clear()
+        XCTAssertFalse(recorder.isRecording)
+        XCTAssertEqual(monitor.removed, 3)
+        XCTAssertNil(manager.shortcut)
         XCTAssertEqual(registrar.registered.count, 3)
     }
 }

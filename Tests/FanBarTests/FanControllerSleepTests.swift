@@ -322,9 +322,7 @@ final class FanControllerSleepTests: XCTestCase {
         // Full user wake lifts the pause and re-applies the active curve.
         harness.deliver(Self.fullWake)
         XCTAssertFalse(controller.isPausedForSleep)
-        for _ in 0..<200 where helper.fractionWrites.count == writesAtSleep {
-            try await Task.sleep(nanoseconds: 10_000_000)
-        }
+        await waitBriefly()
         XCTAssertGreaterThan(helper.fractionWrites.count, writesAtSleep)
     }
 
