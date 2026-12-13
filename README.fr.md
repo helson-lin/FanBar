@@ -150,7 +150,7 @@ Général regroupe la vérification locale de compatibilité, l’état du servi
 - **Journal CSV** — Enregistrez toutes les 2 à 60 secondes les températures du CPU, du GPU, du SSD et de la batterie, la vitesse des ventilateurs et le mode de contrôle dans des fichiers CSV situés dans `~/Library/Application Support/FanBar/Logs`, avec un nouveau fichier au lancement, à minuit ou jamais.
 - **Repli de sécurité** — Les vitesses cibles sont limitées à la plage matérielle indiquée par chaque ventilateur. En cas de fermeture, de déconnexion ou de défaillance du service, FanBar tente de rendre le contrôle automatique à macOS.
 - **Autorisation native** — Au premier lancement, FanBar explique pourquoi le service de contrôle est nécessaire et ouvre la bonne page des Réglages Système.
-- **Sept langues** — English, 简体中文, 繁體中文, 日本語, Русский, Français et 한국어, ou la langue du système.
+- **Sept langues** — English, 简体中文, 繁體中文 (générique ou Taïwan), 日本語, Русский, Français et 한국어, ou la langue du système.
 - **Unité de température (°C / °F)** — Suivez automatiquement les Réglages Système de macOS ou choisissez Celsius ou Fahrenheit dans **Réglages → Général**, avec mise à jour immédiate dans la barre des menus, le panneau, les graphiques, l’éditeur de courbe, les alertes, le widget et la CLI.
 
 ## ⬇️ Téléchargement
@@ -240,6 +240,7 @@ Ouvrez **Réglages → Général → Langue de l’interface** et choisissez :
 - **English**
 - **简体中文**
 - **繁體中文**
+- **繁體中文（台灣）**
 - **日本語**
 - **Русский**
 - **Français**

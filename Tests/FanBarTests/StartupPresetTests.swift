@@ -317,7 +317,7 @@ final class StartupPresetTests: XCTestCase {
             ("无（自动）", "None (Automatic)"),
             ("启动预设也会重置为“无（自动）”。", "Startup preset will also reset to None (Automatic)."),
         ]
-        for language in [FanBarLanguage.chinese, .traditionalChinese, .japanese, .russian, .french, .korean] {
+        for language in FanBarLanguage.allCases where language != .system && language != .english {
             defaults.set(language.rawValue, forKey: FanBarLanguage.preferenceKey)
             for (chinese, english) in pairs {
                 let translated = fanBarText(chinese, english)

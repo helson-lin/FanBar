@@ -271,7 +271,7 @@ final class MenuPanelShortcutTests: XCTestCase {
         manager.set(shortcut)
         let original = UserDefaults.standard.object(forKey: FanBarLanguage.preferenceKey)
         defer { UserDefaults.standard.set(original, forKey: FanBarLanguage.preferenceKey) }
-        for language in [FanBarLanguage.chinese, .traditionalChinese, .english, .japanese, .russian, .french, .korean] {
+        for language in FanBarLanguage.allCases where language != .system {
             UserDefaults.standard.set(language.rawValue, forKey: FanBarLanguage.preferenceKey)
             let host = NSHostingView(rootView: MenuPanelShortcutSettings(manager: manager).frame(width: 512))
             let window = NSWindow(

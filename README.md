@@ -157,7 +157,7 @@ General includes local device compatibility checks, control-service status, auto
 - **CSV log** — Record CPU, GPU, SSD, and battery temperatures, fan speeds, and the control mode every 2–60 seconds to CSV files in `~/Library/Application Support/FanBar/Logs`, starting a new file on launch, at midnight, or never.
 - **Safe fallback** — Targets are clamped to each fan's reported hardware range. On quit, disconnect, or service failure, FanBar attempts to restore macOS automatic control.
 - **Native authorization flow** — First-run guidance explains why the control service is needed and opens the correct macOS settings page.
-- **Seven languages** — English, 简体中文, 繁體中文, 日本語, Русский, Français, and 한국어, or follow the system language.
+- **Seven languages** — English, 简体中文, 繁體中文 (generic or Taiwan), 日本語, Русский, Français, and 한국어, or follow the system language.
 - **Temperature unit (°C / °F)** — Follow macOS System Settings automatically or choose Celsius or Fahrenheit in **Settings → General**, applied live across the menu bar, panel, charts, curve editor, alerts, widget, and CLI.
 
 ## ⬇️ Download

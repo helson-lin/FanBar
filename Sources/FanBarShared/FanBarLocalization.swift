@@ -37,7 +37,8 @@ public enum FanBarLanguage: String, CaseIterable, Identifiable, Codable, Sendabl
         case .english: "en"
         case .chinese, .system: "zh-Hans"
         case .traditionalChinese: "zh-Hant"
-        case .traditionalChineseTaiwan: "zh-Hant-TW"
+        // The widget ships one zh-Hant.lproj; its strings already use Taiwan terms.
+        case .traditionalChineseTaiwan: "zh-Hant"
         case .japanese: "ja"
         case .russian: "ru"
         case .french: "fr"
@@ -58,7 +59,10 @@ public enum FanBarLanguage: String, CaseIterable, Identifiable, Codable, Sendabl
             languageCode: Locale.current.languageCode?.lowercased() ?? "en",
             preferredLanguageCode: preferredLanguageCode,
             prefersTraditionalScript: prefersTraditionalScript,
-            prefersHongKongOrMacauUsage: prefersHongKongOrMacauUsage
+            prefersHongKongOrMacauUsage: prefersHongKongOrMacauUsage(
+                preferredLanguage: Locale.preferredLanguages.first,
+                regionCode: Locale.current.regionCode
+            )
         )
     }
 
@@ -95,18 +99,26 @@ public enum FanBarLanguage: String, CaseIterable, Identifiable, Codable, Sendabl
         return ["-tw", "-hk", "-mo"].contains { preferred.hasSuffix($0) }
     }
 
-    private static var prefersHongKongOrMacauUsage: Bool {
-        let preferred = Locale.preferredLanguages.first?.lowercased() ?? ""
+    /// A region in the preferred language (`zh-Hant-HK`) wins over the
+    /// system region, which only decides when the language names none.
+    static func prefersHongKongOrMacauUsage(preferredLanguage: String?, regionCode: String?) -> Bool {
+        let preferred = preferredLanguage?.lowercased() ?? ""
         if ["-hk", "-mo"].contains(where: { preferred.hasSuffix($0) }) { return true }
         guard !preferred.hasSuffix("-tw") else { return false }
-        return ["HK", "MO"].contains(Locale.current.regionCode ?? "")
+        return ["HK", "MO"].contains(regionCode?.uppercased() ?? "")
+    }
+
+    /// Chinese readers get the Chinese originals of linked documents.
+    public var isChinese: Bool {
+        [.chinese, .traditionalChinese, .traditionalChineseTaiwan].contains(self)
     }
 
     public var isEnglish: Bool { self == .english }
 
     public var locale: Locale {
         let language = self == .system ? Self.current : self
-        return Locale(identifier: language.localizationIdentifier)
+        let identifier = language == .traditionalChineseTaiwan ? "zh-Hant-TW" : language.localizationIdentifier
+        return Locale(identifier: identifier)
     }
 }
 
@@ -165,7 +177,21 @@ final class TraditionalChineseConverter: @unchecked Sendable {
     private let lock = NSLock()
     private var cache: [String: String] = [:]
 
-    /// Shared by every Traditional variant.
+    /// Character slips in ICU's output, fixed for every Traditional variant
+    /// before any vocabulary. ICU keeps 里 (village) for the locative 里, so
+    /// it is fixed only behind the nouns FanBar puts it after, which keeps a
+    /// future 公里 intact.
+    private static let characterFixes: [(String, String)] = [
+        ("欄里", "欄裡"),
+        ("列里", "列裡"),
+        ("單里", "單裡"),
+        ("板里", "板裡"),
+        ("”里", "”裡"),
+        ("錄制", "錄製"),
+        ("啓", "啟"),
+    ]
+
+    /// Shared by every Traditional variant, after the vocabulary.
     private static let punctuation: [(String, String)] = [
         ("“", "「"),
         ("”", "」"),
@@ -182,7 +208,6 @@ final class TraditionalChineseConverter: @unchecked Sendable {
         ("着", "著"),
         ("峯", "峰"),
         ("覈", "核"),
-        ("啓", "啟"),
         ("登錄項與擴展", "登入項目與延伸功能"),
         ("登錄項", "登入項目"),
         ("登錄", "登入"),
@@ -190,13 +215,6 @@ final class TraditionalChineseConverter: @unchecked Sendable {
         ("設置", "設定"),
         ("菜單欄", "選單列"),
         ("菜單", "選單"),
-        // ICU keeps 里 (village) for the locative 里; fix it only after the
-        // nouns FanBar puts it behind, so a future 公里 stays intact.
-        ("列里", "列裡"),
-        ("單里", "單裡"),
-        ("板里", "板裡"),
-        ("”里", "”裡"),
-        ("錄制", "錄製"),
         ("在程序塢中", "在 Dock 中"),
         ("用於訪達、", "用於 Finder、"),
         ("程序", "程式"),
@@ -235,6 +253,9 @@ final class TraditionalChineseConverter: @unchecked Sendable {
         ("信息", "資訊"),
         ("網絡", "網路"),
         ("聯網", "連網"),
+        // Before 在線 → 線上, whose 上 would otherwise pair with a following
+        // 報 (在線報告 → 線上報告 → 線回報告).
+        ("上報", "回報"),
         ("在線", "線上"),
         ("社區", "社群"),
         ("鏈接", "連結"),
@@ -259,7 +280,6 @@ final class TraditionalChineseConverter: @unchecked Sendable {
         ("日誌", "記錄"),
         ("郵件反饋", "以電子郵件回報"),
         ("反饋", "回報"),
-        ("上報", "回報"),
         ("本地", "本機"),
         ("獲取", "取得"),
         ("排查", "排除"),
@@ -297,7 +317,8 @@ final class TraditionalChineseConverter: @unchecked Sendable {
             StringTransform("Hans-Hant"),
             reverse: false
         ) ?? simplified
-        let rules = usage == .taiwan ? Self.taiwanVocabulary + Self.punctuation : Self.punctuation
+        let vocabulary = usage == .taiwan ? Self.taiwanVocabulary : []
+        let rules = Self.characterFixes + vocabulary + Self.punctuation
         for (source, replacement) in rules {
             result = result.replacingOccurrences(of: source, with: replacement)
         }

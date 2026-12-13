@@ -6,7 +6,7 @@ import XCTest
 /// The panel has a fixed width, so its one-line labels must fit it in every language
 /// rather than truncate (a Mac mini M4 showed "CPU ave…" and "Performanc…" in English).
 final class PanelLabelFitTests: XCTestCase {
-    private let languages: [FanBarLanguage] = [.english, .chinese, .traditionalChinese, .japanese, .russian, .french, .korean]
+    private let languages = FanBarLanguage.allCases.filter { $0 != .system }
     override func invokeTest() {
         let savedLanguage = UserDefaults.standard.object(forKey: FanBarLanguage.preferenceKey)
         let savedUnit = UserDefaults.standard.object(forKey: FanBarTemperatureUnit.preferenceKey)
@@ -35,7 +35,7 @@ final class PanelLabelFitTests: XCTestCase {
     func testCalmStatusFitsOneLineInEnglishAndChinese() {
         let focus = ThermalFocus(part: .cpu, celsius: 64)
         let width = PanelHeaderStatus.textWidth(indicatorWidth: 6)
-        for language in [FanBarLanguage.english, .chinese, .traditionalChinese, .japanese] {
+        for language in [FanBarLanguage.english, .chinese, .traditionalChinese, .traditionalChineseTaiwan, .japanese] {
             use(language)
             let parts = FanMenu.calmStatusParts(isManual: false, focus: focus)
             let lines = PanelHeaderStatus.lines(parts, weight: .regular, trailingWidth: 0, fitting: width)
