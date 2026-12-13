@@ -435,3 +435,44 @@ Checks stay on this Mac: they do not contact a server, install the service, or c
 The bundled catalog matches model and OS/app/helper versions locally. It currently contains no formally verified records and says so explicitly. Reports can be previewed and saved as JSON offline. Optional reporting to https://report.getfanbar.com requires explicit consent; raw reports are private unless the user chooses publication after review. Independent withdrawal credentials are saved in this Mac’s Keychain before sending. The closed report schema excludes serials, unique device identifiers, users, paths, processes, and temperature history.
 
 The open-source Workers + D1 service, public matrix, review interface, upload schema and processing rules live in [services/compatibility](services/compatibility/README.md) and [contracts](contracts).
+
+## 👥 Contributors
+
+Thanks to everyone who has contributed code, fixes, and translations to FanBar:
+
+<!-- CONTRIBUTORS:START -->
+<table>
+  <tr>
+    <td align="center">
+      <a href="https://github.com/helson-lin">
+        <img src="https://avatars.githubusercontent.com/u/84565447?v=4&amp;s=128" width="64" height="64" alt="helson-lin"><br>
+        <sub><b>helson-lin</b></sub>
+      </a>
+    </td>
+    <td align="center">
+      <a href="https://github.com/anaveto">
+        <img src="https://avatars.githubusercontent.com/u/30415728?v=4&amp;s=128" width="64" height="64" alt="anaveto"><br>
+        <sub><b>anaveto</b></sub>
+      </a>
+    </td>
+    <td align="center">
+      <a href="https://github.com/Hisn00w">
+        <img src="https://avatars.githubusercontent.com/u/212549348?v=4&amp;s=128" width="64" height="64" alt="Hisn00w"><br>
+        <sub><b>Hisn00w</b></sub>
+      </a>
+    </td>
+    <td align="center">
+      <a href="https://github.com/ivLis-Studio">
+        <img src="https://avatars.githubusercontent.com/u/25863234?v=4&amp;s=128" width="64" height="64" alt="ivLis-Studio"><br>
+        <sub><b>ivLis-Studio</b></sub>
+      </a>
+    </td>
+    <td align="center">
+      <a href="https://github.com/mliemm">
+        <img src="https://avatars.githubusercontent.com/u/57231635?v=4&amp;s=128" width="64" height="64" alt="mliemm"><br>
+        <sub><b>mliemm</b></sub>
+      </a>
+    </td>
+  </tr>
+</table>
+<!-- CONTRIBUTORS:END -->

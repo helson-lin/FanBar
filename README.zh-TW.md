@@ -371,3 +371,44 @@ Apple Silicon 的控制序列參考了採用 MIT 授權的 [`agoodkind/macos-smc
     </td>
   </tr>
 </table>
+
+## 👥 貢獻者
+
+感謝所有為 FanBar 貢獻程式碼、修正與翻譯的朋友：
+
+<!-- CONTRIBUTORS:START -->
+<table>
+  <tr>
+    <td align="center">
+      <a href="https://github.com/helson-lin">
+        <img src="https://avatars.githubusercontent.com/u/84565447?v=4&amp;s=128" width="64" height="64" alt="helson-lin"><br>
+        <sub><b>helson-lin</b></sub>
+      </a>
+    </td>
+    <td align="center">
+      <a href="https://github.com/anaveto">
+        <img src="https://avatars.githubusercontent.com/u/30415728?v=4&amp;s=128" width="64" height="64" alt="anaveto"><br>
+        <sub><b>anaveto</b></sub>
+      </a>
+    </td>
+    <td align="center">
+      <a href="https://github.com/Hisn00w">
+        <img src="https://avatars.githubusercontent.com/u/212549348?v=4&amp;s=128" width="64" height="64" alt="Hisn00w"><br>
+        <sub><b>Hisn00w</b></sub>
+      </a>
+    </td>
+    <td align="center">
+      <a href="https://github.com/ivLis-Studio">
+        <img src="https://avatars.githubusercontent.com/u/25863234?v=4&amp;s=128" width="64" height="64" alt="ivLis-Studio"><br>
+        <sub><b>ivLis-Studio</b></sub>
+      </a>
+    </td>
+    <td align="center">
+      <a href="https://github.com/mliemm">
+        <img src="https://avatars.githubusercontent.com/u/57231635?v=4&amp;s=128" width="64" height="64" alt="mliemm"><br>
+        <sub><b>mliemm</b></sub>
+      </a>
+    </td>
+  </tr>
+</table>
+<!-- CONTRIBUTORS:END -->

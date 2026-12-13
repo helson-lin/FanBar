@@ -399,3 +399,44 @@ Apple Silicon 的控制序列参考了 MIT 许可的 [`agoodkind/macos-smc-fan`]
 机型记录随应用提供，按机型和系统／应用／控制服务版本匹配。当前列表尚无正式验证记录，页面会明确说明，不推测兼容范围。可以离线预览并保存固定字段的 JSON 报告；主动准备上报、查看规则并确认后，才向 https://report.getfanbar.com 提交。原始报告默认私有，用户可选择审核后公开；每份报告的独立撤回凭证在发送前保存在本机钥匙串。不会收集序列号、设备唯一标识、用户名、文件路径、进程列表或温度历史。
 
 Workers＋D1 服务、公开兼容性页、审核后台、上传字段与处理规则的源码见 [services/compatibility](services/compatibility/README.md) 和 [contracts](contracts)。
+
+## 👥 贡献者
+
+感谢所有为 FanBar 贡献代码、修复与翻译的朋友：
+
+<!-- CONTRIBUTORS:START -->
+<table>
+  <tr>
+    <td align="center">
+      <a href="https://github.com/helson-lin">
+        <img src="https://avatars.githubusercontent.com/u/84565447?v=4&amp;s=128" width="64" height="64" alt="helson-lin"><br>
+        <sub><b>helson-lin</b></sub>
+      </a>
+    </td>
+    <td align="center">
+      <a href="https://github.com/anaveto">
+        <img src="https://avatars.githubusercontent.com/u/30415728?v=4&amp;s=128" width="64" height="64" alt="anaveto"><br>
+        <sub><b>anaveto</b></sub>
+      </a>
+    </td>
+    <td align="center">
+      <a href="https://github.com/Hisn00w">
+        <img src="https://avatars.githubusercontent.com/u/212549348?v=4&amp;s=128" width="64" height="64" alt="Hisn00w"><br>
+        <sub><b>Hisn00w</b></sub>
+      </a>
+    </td>
+    <td align="center">
+      <a href="https://github.com/ivLis-Studio">
+        <img src="https://avatars.githubusercontent.com/u/25863234?v=4&amp;s=128" width="64" height="64" alt="ivLis-Studio"><br>
+        <sub><b>ivLis-Studio</b></sub>
+      </a>
+    </td>
+    <td align="center">
+      <a href="https://github.com/mliemm">
+        <img src="https://avatars.githubusercontent.com/u/57231635?v=4&amp;s=128" width="64" height="64" alt="mliemm"><br>
+        <sub><b>mliemm</b></sub>
+      </a>
+    </td>
+  </tr>
+</table>
+<!-- CONTRIBUTORS:END -->

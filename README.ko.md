@@ -390,3 +390,44 @@ Apple Silicon 제어 절차는 MIT 라이선스의 [`agoodkind/macos-smc-fan`](h
 앱에 포함된 카탈로그가 모델과 OS·앱·보조 프로그램 버전의 일치 여부를 이 Mac에서 확인합니다. 현재 정식으로 검증된 기록이 없으며 이를 명시적으로 표시합니다. 오프라인에서 보고서를 미리 보고 JSON으로 저장할 수 있습니다. 선택 사항인 https://report.getfanbar.com 보고에는 명시적 동의가 필요합니다. 사용자가 검토 후 공개를 선택하지 않으면 원본 보고서는 비공개로 유지됩니다. 전송 전에 보고서별 철회 인증 정보를 이 Mac의 키체인에 저장합니다. 제한된 보고서 스키마는 일련번호, 고유 기기 식별자, 사용자, 경로, 프로세스 및 온도 기록을 제외합니다.
 
 오픈 소스 Workers + D1 서비스, 공개 호환성 표, 검토 인터페이스, 업로드 스키마 및 처리 규칙은 [services/compatibility](services/compatibility/README.md)와 [contracts](contracts)에 있습니다.
+
+## 👥 기여자
+
+FanBar의 코드, 수정, 번역에 기여해 주신 모든 분들께 감사드립니다.
+
+<!-- CONTRIBUTORS:START -->
+<table>
+  <tr>
+    <td align="center">
+      <a href="https://github.com/helson-lin">
+        <img src="https://avatars.githubusercontent.com/u/84565447?v=4&amp;s=128" width="64" height="64" alt="helson-lin"><br>
+        <sub><b>helson-lin</b></sub>
+      </a>
+    </td>
+    <td align="center">
+      <a href="https://github.com/anaveto">
+        <img src="https://avatars.githubusercontent.com/u/30415728?v=4&amp;s=128" width="64" height="64" alt="anaveto"><br>
+        <sub><b>anaveto</b></sub>
+      </a>
+    </td>
+    <td align="center">
+      <a href="https://github.com/Hisn00w">
+        <img src="https://avatars.githubusercontent.com/u/212549348?v=4&amp;s=128" width="64" height="64" alt="Hisn00w"><br>
+        <sub><b>Hisn00w</b></sub>
+      </a>
+    </td>
+    <td align="center">
+      <a href="https://github.com/ivLis-Studio">
+        <img src="https://avatars.githubusercontent.com/u/25863234?v=4&amp;s=128" width="64" height="64" alt="ivLis-Studio"><br>
+        <sub><b>ivLis-Studio</b></sub>
+      </a>
+    </td>
+    <td align="center">
+      <a href="https://github.com/mliemm">
+        <img src="https://avatars.githubusercontent.com/u/57231635?v=4&amp;s=128" width="64" height="64" alt="mliemm"><br>
+        <sub><b>mliemm</b></sub>
+      </a>
+    </td>
+  </tr>
+</table>
+<!-- CONTRIBUTORS:END -->

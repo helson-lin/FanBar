@@ -1,0 +1,66 @@
+name: Update README contributors
+
+on:
+  push:
+    branches:
+      - main
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-contributors
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: Refresh human contributors in READMEs
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      # Pull requests opened with GITHUB_TOKEN do not trigger pull_request workflows,
+      # so required checks are dispatched on the branch explicitly.
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      FANBAR_REPOSITORY: ${{ github.repository }}
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Refresh contributor tables
+        id: contributors
+        shell: bash
+        run: |
+          python3 scripts/update-contributors.py --repo "$FANBAR_REPOSITORY"
+          if git diff --quiet -- README.md README.zh-CN.md README.zh-TW.md README.ja.md README.ko.md README.fr.md README.ru.md; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Push branch and open pull request
+        if: steps.contributors.outputs.changed == 'true'
+        shell: bash
+        run: |
+          branch="chore/update-contributors"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "${branch}"
+          git commit -m "docs(readme): refresh contributors list" -- \
+            README.md README.zh-CN.md README.zh-TW.md README.ja.md README.ko.md README.fr.md README.ru.md
+          git push --force origin "${branch}"
+
+          if [[ -z "$(gh pr list --head "${branch}" --base main --state open --json number --jq '.[].number')" ]]; then
+            gh pr create --base main --head "${branch}" \
+              --title "docs(readme): refresh contributors list" \
+              --body "Refreshes the human contributors avatar table across all seven README files (excluding bots and AI accounts). Opened by the \`Update README contributors\` workflow."
+          fi
+
+          gh workflow run quality.yml --ref "${branch}"
