@@ -245,7 +245,8 @@ Open **Settings → General → Interface language** and choose:
 - **System** — follow the Mac's current language (Simplified or Traditional Chinese, Japanese, Russian, French, Korean, otherwise English)
 - **English**
 - **简体中文**
-- **繁體中文**
+- **繁體中文** — generic Traditional Chinese (character forms only)
+- **繁體中文（台灣）** — Traditional Chinese with Taiwan terms; the system option picks it for zh-Hant unless the region is Hong Kong or Macau
 - **日本語**
 - **Русский**
 - **Français**

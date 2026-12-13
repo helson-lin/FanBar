@@ -4,6 +4,7 @@ import Foundation
 /// UI copy, so each translation catalog can be checked against them.
 enum CatalogCallSites {
     struct CallSite {
+        let chinese: String
         let english: String
         let isFormat: Bool
         let location: String
@@ -27,8 +28,10 @@ enum CatalogCallSites {
             let range = NSRange(text.startIndex..., in: text)
             for match in regex.matches(in: text, range: range) {
                 guard let kind = Range(match.range(at: 1), in: text),
+                      let chinese = Range(match.range(at: 2), in: text),
                       let english = Range(match.range(at: 3), in: text) else { continue }
                 sites.append(CallSite(
+                    chinese: unescape(String(text[chinese])),
                     english: unescape(String(text[english])),
                     isFormat: text[kind] == "Format",
                     location: file.lastPathComponent
