@@ -1,8 +1,11 @@
+from __future__ import annotations
+
 import importlib.util
 from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 SPEC = importlib.util.spec_from_file_location(
     "update_contributors",
@@ -25,6 +28,11 @@ def make_user(login: str, user_id: int, account_type: str = "User", contribution
     if contributions is not None:
         user["contributions"] = contributions
     return user
+
+
+def lists_login(block: str, login: str) -> bool:
+    """Match the exact profile link so logins sharing a prefix are not confused."""
+    return f'href="https://github.com/{login}"' in block.lower()
 
 
 class UpdateContributorsTests(unittest.TestCase):
@@ -141,7 +149,27 @@ class UpdateContributorsTests(unittest.TestCase):
             end = content.index(MODULE.END_MARKER)
             block = content[start:end].lower()
             for ai_login in ("claude", "cursoragent", "github-actions[bot]", "copilot"):
-                self.assertNotIn(f"github.com/{ai_login}", block, f"{filename} must not list {ai_login}")
+                self.assertFalse(lists_login(block, ai_login), f"{filename} must not list {ai_login}")
+
+    def test_ai_login_check_does_not_flag_human_logins_sharing_a_prefix(self):
+        block = '<a href="https://github.com/claude-dev">claude-dev</a>'
+        self.assertFalse(lists_login(block, "claude"))
+        self.assertTrue(lists_login(block, "claude-dev"))
+        self.assertTrue(lists_login('<a href="https://github.com/Claude">', "claude"))
+
+    def test_excludes_ghost_placeholder_account(self):
+        contributor_pages = [[make_user("helson-lin", 1, contributions=10)]]
+        pull_pages = [[{"merged_at": "2026-01-01T00:00:00Z", "user": make_user("ghost", 10137)}]]
+        contributors = MODULE.collect_human_contributors(contributor_pages, pull_pages)
+        self.assertEqual([c.login for c in contributors], ["helson-lin"])
+
+    def test_fetch_github_pages_reports_gh_stderr_on_failure(self):
+        failed = mock.Mock(returncode=1, stdout="", stderr="HTTP 403: API rate limit exceeded\n")
+        with mock.patch.object(MODULE.subprocess, "run", return_value=failed):
+            with self.assertRaises(RuntimeError) as raised:
+                MODULE.fetch_github_pages("repos/example/repo/contributors")
+        self.assertIn("API rate limit exceeded", str(raised.exception))
+        self.assertIn("exit code 1", str(raised.exception))
 
 
 if __name__ == "__main__":

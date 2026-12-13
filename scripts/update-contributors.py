@@ -65,11 +65,12 @@ EXCLUDED_LOGINS = frozenset(
         "sourcery-ai",
         "sweep-ai",
         "windsurf",
-        # Automation / CI accounts
+        # Automation / CI accounts and GitHub placeholder for deleted users
         "allcontributors",
         "codecov",
         "dependabot",
         "dependabot-preview",
+        "ghost",
         "github-actions",
         "greenkeeper",
         "mergify",
@@ -256,10 +257,13 @@ def fetch_github_pages(endpoint: str) -> list[list[dict]]:
     """Call gh api with pagination and return the list of JSON pages."""
     response = subprocess.run(
         ["gh", "api", "--paginate", "--slurp", endpoint],
-        check=True,
+        check=False,
         capture_output=True,
         text=True,
     )
+    if response.returncode != 0:
+        detail = (response.stderr or "").strip() or "no error output"
+        raise RuntimeError(f"gh api {endpoint} failed with exit code {response.returncode}: {detail}")
     pages = json.loads(response.stdout)
     if not isinstance(pages, list):
         raise ValueError(f"Expected JSON list of pages from {endpoint}")
