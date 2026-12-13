@@ -455,6 +455,12 @@ Merci à toutes les personnes qui ont contribué au code, aux correctifs et aux 
       </a>
     </td>
     <td align="center">
+      <a href="https://github.com/DingWeizhe">
+        <img src="https://avatars.githubusercontent.com/u/6461899?v=4&amp;s=128" width="64" height="64" alt="DingWeizhe"><br>
+        <sub><b>DingWeizhe</b></sub>
+      </a>
+    </td>
+    <td align="center">
       <a href="https://github.com/Hisn00w">
         <img src="https://avatars.githubusercontent.com/u/212549348?v=4&amp;s=128" width="64" height="64" alt="Hisn00w"><br>
         <sub><b>Hisn00w</b></sub>
