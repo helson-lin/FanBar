@@ -1,15 +1,21 @@
 from __future__ import annotations
 
 import importlib.util
+import os
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
+import textwrap
 import unittest
 from unittest import mock
 
+REPO_ROOT = Path(__file__).resolve().parents[1]
+WORKFLOW_PATH = REPO_ROOT / ".github/workflows/update-contributors.yml"
+
 SPEC = importlib.util.spec_from_file_location(
     "update_contributors",
-    Path(__file__).resolve().parents[1] / "scripts/update-contributors.py",
+    REPO_ROOT / "scripts/update-contributors.py",
 )
 MODULE = importlib.util.module_from_spec(SPEC)
 assert SPEC.loader is not None
@@ -33,6 +39,36 @@ def make_user(login: str, user_id: int, account_type: str = "User", contribution
 def lists_login(block: str, login: str) -> bool:
     """Match the exact profile link so logins sharing a prefix are not confused."""
     return f'href="https://github.com/{login.lower()}"' in block.lower()
+
+
+def extract_workflow_step_script(workflow_text: str, step_name: str) -> str:
+    """Extract the multiline `run: |` bash script from a named workflow step."""
+    lines = workflow_text.splitlines()
+    step_header = f"- name: {step_name}"
+    for idx, line in enumerate(lines):
+        if line.strip() != step_header:
+            continue
+        step_indent = len(line) - len(line.lstrip())
+        script_lines: list[str] = []
+        run_indent: int | None = None
+        for body_line in lines[idx + 1 :]:
+            stripped = body_line.strip()
+            indent = len(body_line) - len(body_line.lstrip())
+            if run_indent is None:
+                if stripped and indent <= step_indent:
+                    break
+                if stripped == "run: |":
+                    run_indent = indent
+                continue
+            if stripped and indent <= run_indent:
+                break
+            script_lines.append(body_line if stripped else "")
+        while script_lines and not script_lines[-1]:
+            script_lines.pop()
+        if run_indent is not None and script_lines:
+            return textwrap.dedent("\n".join(script_lines)) + "\n"
+        raise AssertionError(f"Workflow step {step_name!r} has no multiline run block")
+    raise AssertionError(f"Workflow step {step_name!r} not found")
 
 
 class UpdateContributorsTests(unittest.TestCase):
@@ -164,6 +200,73 @@ class UpdateContributorsTests(unittest.TestCase):
         contributors = MODULE.collect_human_contributors(contributor_pages, pull_pages)
         self.assertEqual([c.login for c in contributors], ["helson-lin"])
 
+    def _run_git(self, cwd: Path, *args: str, env: dict[str, str] | None = None) -> str:
+        result = subprocess.run(
+            ["git", *args],
+            cwd=cwd,
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+        if result.returncode != 0:
+            raise AssertionError(
+                f"git {' '.join(args)} failed ({result.returncode}): {result.stderr.strip()}"
+            )
+        return result.stdout.strip()
+
+    def _prepare_workflow_fixture(self, tmp: Path, open_pr_number: str) -> tuple[Path, Path, Path, dict[str, str]]:
+        bare = tmp / "origin.git"
+        local = tmp / "local"
+        bin_dir = tmp / "bin"
+        bin_dir.mkdir()
+        log_file = tmp / "gh.log"
+
+        gh_script = bin_dir / "gh"
+        gh_script.write_text(
+            "#!/bin/sh\n"
+            "set -eu\n"
+            'if [ "${1:-}" = "pr" ] && [ "${2:-}" = "list" ]; then\n'
+            '  printf "%s" "${FAKE_GH_OPEN_PR:-}"\n'
+            "  exit 0\n"
+            "fi\n"
+            'printf "%s\\n" "$*" >> "${FAKE_GH_LOG}"\n',
+            encoding="utf-8",
+        )
+        gh_script.chmod(0o755)
+
+        env = os.environ.copy()
+        env["PATH"] = f"{bin_dir}:{env['PATH']}"
+        env["GIT_CONFIG_NOSYSTEM"] = "1"
+        env["GIT_CONFIG_GLOBAL"] = "/dev/null"
+        env["FAKE_GH_OPEN_PR"] = open_pr_number
+        env["FAKE_GH_LOG"] = str(log_file)
+
+        self._run_git(tmp, "init", "--bare", "-b", "main", str(bare), env=env)
+        self._run_git(tmp, "clone", bare.as_uri(), str(local), env=env)
+        self._run_git(local, "config", "user.name", "Test User", env=env)
+        self._run_git(local, "config", "user.email", "test@example.com", env=env)
+        self._run_git(local, "config", "core.hooksPath", "/dev/null", env=env)
+
+        for filename in MODULE.README_FILES:
+            (local / filename).write_text("old\n", encoding="utf-8")
+        self._run_git(local, "add", *MODULE.README_FILES, env=env)
+        self._run_git(local, "commit", "-m", "initial readmes", env=env)
+        self._run_git(local, "push", "-u", "origin", "main", env=env)
+        return bare, local, log_file, env
+
+    def _run_push_workflow_step(self, local: Path, env: dict[str, str]) -> subprocess.CompletedProcess:
+        script = extract_workflow_step_script(
+            WORKFLOW_PATH.read_text(encoding="utf-8"),
+            "Push branch and open pull request",
+        )
+        return subprocess.run(
+            ["bash", "-euo", "pipefail", "-c", script],
+            cwd=local,
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+
     def test_fetch_github_pages_reports_gh_stderr_on_failure(self):
         failed = mock.Mock(returncode=1, stdout="", stderr="HTTP 403: API rate limit exceeded\n")
         with mock.patch.object(MODULE.subprocess, "run", return_value=failed):
@@ -171,6 +274,70 @@ class UpdateContributorsTests(unittest.TestCase):
                 MODULE.fetch_github_pages("repos/example/repo/contributors")
         self.assertIn("API rate limit exceeded", str(raised.exception))
         self.assertIn("exit code 1", str(raised.exception))
+
+    def test_workflow_skips_force_push_and_ci_when_open_pr_matches_refreshed_readmes(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            tmp = Path(tmp_dir)
+            bare, local, log_file, env = self._prepare_workflow_fixture(tmp, open_pr_number="42")
+
+            self._run_git(local, "checkout", "-b", "chore/update-contributors", env=env)
+            for filename in MODULE.README_FILES:
+                (local / filename).write_text("v1\n", encoding="utf-8")
+            self._run_git(local, "commit", "-am", "v1 readmes", env=env)
+            self._run_git(local, "push", "-u", "origin", "chore/update-contributors", env=env)
+            initial_sha = self._run_git(bare, "rev-parse", "refs/heads/chore/update-contributors", env=env)
+
+            self._run_git(local, "checkout", "main", env=env)
+            self._run_git(local, "branch", "-D", "chore/update-contributors", env=env)
+            for filename in MODULE.README_FILES:
+                (local / filename).write_text("v1\n", encoding="utf-8")
+
+            first_run = self._run_push_workflow_step(local, env)
+            self.assertEqual(first_run.returncode, 0, first_run.stderr)
+            self.assertEqual(
+                self._run_git(bare, "rev-parse", "refs/heads/chore/update-contributors", env=env),
+                initial_sha,
+            )
+            self.assertFalse(log_file.exists(), f"Expected no gh calls, got: {log_file.read_text() if log_file.exists() else ''}")
+
+            (local / "README.md").write_text("v2\n", encoding="utf-8")
+            second_run = self._run_push_workflow_step(local, env)
+            self.assertEqual(second_run.returncode, 0, second_run.stderr)
+            updated_sha = self._run_git(bare, "rev-parse", "refs/heads/chore/update-contributors", env=env)
+            self.assertNotEqual(updated_sha, initial_sha)
+            self.assertEqual(
+                self._run_git(bare, "show", "refs/heads/chore/update-contributors:README.md", env=env),
+                "v2",
+            )
+            gh_calls = log_file.read_text(encoding="utf-8")
+            self.assertIn("workflow run quality.yml --ref chore/update-contributors", gh_calls)
+            self.assertNotIn("pr create", gh_calls)
+
+    def test_workflow_creates_pr_and_dispatches_ci_when_no_open_pr_exists(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            tmp = Path(tmp_dir)
+            bare, local, log_file, env = self._prepare_workflow_fixture(tmp, open_pr_number="")
+
+            for filename in MODULE.README_FILES:
+                (local / filename).write_text("v1\n", encoding="utf-8")
+
+            run = self._run_push_workflow_step(local, env)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            self.assertEqual(
+                self._run_git(bare, "show", "refs/heads/chore/update-contributors:README.md", env=env),
+                "v1",
+            )
+            gh_calls = log_file.read_text(encoding="utf-8")
+            self.assertIn("pr create --base main --head chore/update-contributors", gh_calls)
+            self.assertIn("workflow run quality.yml --ref chore/update-contributors", gh_calls)
+
+    def test_workflow_runs_unit_tests_and_guards_update_job_from_pull_requests(self):
+        workflow_text = WORKFLOW_PATH.read_text(encoding="utf-8")
+        self.assertIn("\n  pull_request:\n", workflow_text)
+        self.assertIn("test_update_contributors.py", workflow_text)
+        update_section = workflow_text.split("\n  update:\n", 1)[1]
+        self.assertIn("if: github.event_name != 'pull_request'", update_section)
+        self.assertIn("needs: test", update_section)
 
 
 if __name__ == "__main__":
