@@ -1,0 +1,109 @@
+name: Update README contributors
+
+on:
+  pull_request:
+    paths:
+      - README.md
+      - README.zh-CN.md
+      - README.zh-TW.md
+      - README.ja.md
+      - README.ko.md
+      - README.fr.md
+      - README.ru.md
+      - scripts/update-contributors.py
+      - Tests/test_update_contributors.py
+      - .github/workflows/update-contributors.yml
+  push:
+    branches:
+      - main
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test contributor sync script
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Run contributor sync unit tests
+        shell: bash
+        run: python3 -m unittest discover -s Tests -p "test_update_contributors.py" -v
+
+  update:
+    name: Refresh human contributors in READMEs
+    if: github.event_name != 'pull_request'
+    needs: test
+    runs-on: ubuntu-latest
+    concurrency:
+      group: update-contributors
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      pull-requests: write
+      # Pull requests opened with GITHUB_TOKEN do not trigger pull_request workflows,
+      # so required checks are dispatched on the branch explicitly.
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      FANBAR_REPOSITORY: ${{ github.repository }}
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Refresh contributor tables
+        id: contributors
+        shell: bash
+        run: |
+          python3 scripts/update-contributors.py --repo "$FANBAR_REPOSITORY"
+          if git diff --quiet -- README.md README.zh-CN.md README.zh-TW.md README.ja.md README.ko.md README.fr.md README.ru.md; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Push branch and open pull request
+        if: steps.contributors.outputs.changed == 'true'
+        shell: bash
+        run: |
+          branch="chore/update-contributors"
+          readmes=(
+            README.md
+            README.zh-CN.md
+            README.zh-TW.md
+            README.ja.md
+            README.ko.md
+            README.fr.md
+            README.ru.md
+          )
+          open_pr="$(gh pr list --head "${branch}" --base main --state open --json number --jq '.[].number')"
+          if [[ -n "${open_pr}" ]] && git ls-remote --exit-code --heads origin "${branch}" >/dev/null 2>&1; then
+            git fetch --depth=1 origin "${branch}"
+            if git diff --quiet FETCH_HEAD -- "${readmes[@]}"; then
+              echo "Open PR #${open_pr} already matches the refreshed contributor tables; skipping push and CI dispatch."
+              exit 0
+            fi
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "${branch}"
+          git commit -m "docs(readme): refresh contributors list" -- "${readmes[@]}"
+          git push --force origin "${branch}"
+
+          if [[ -z "${open_pr}" ]]; then
+            gh pr create --base main --head "${branch}" \
+              --title "docs(readme): refresh contributors list" \
+              --body "Refreshes the human contributors avatar table across all seven README files (excluding bots and AI accounts). Opened by the \`Update README contributors\` workflow."
+          fi
+
+          gh workflow run quality.yml --ref "${branch}"
