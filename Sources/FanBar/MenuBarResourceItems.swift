@@ -1,16 +1,59 @@
 import AppKit
 import FanBarShared
 
-/// Which resource items show, and in which style. Missing switches mean off.
+/// Which resource items show, how they are arranged, and in which style.
+/// Missing switches mean off; upgraded users with an existing switch keep
+/// Separate arrangement until they opt into Merged.
 struct MenuBarResourcePreferences {
+    static let unifiedStyleKey = "fanbar.menuBarResource.style"
+    static let arrangementKey = MenuBarResourceArrangement.preferenceKey
+
     var defaults: UserDefaults = .standard
 
     func isEnabled(_ resource: MenuBarResource) -> Bool {
         defaults.bool(forKey: resource.preferenceKey)
     }
 
+    func arrangement() -> MenuBarResourceArrangement {
+        resolvedState().arrangement
+    }
+
+    func unifiedStyle() -> MenuBarResourceStyle {
+        resolvedState().unifiedStyle
+    }
+
     func style(_ resource: MenuBarResource) -> MenuBarResourceStyle {
-        MenuBarResourceStyle.resolve(defaults.string(forKey: resource.stylePreferenceKey))
+        resolvedState().style(for: resource)
+    }
+
+    /// Writes the migrated arrangement and unified style once so subsequent
+    /// toggle changes never re-derive a different arrangement or style.
+    func persistMigrationIfNeeded() {
+        let state = resolvedState()
+        if (defaults.string(forKey: Self.arrangementKey) ?? "").isEmpty {
+            defaults.set(state.arrangement.rawValue, forKey: Self.arrangementKey)
+        }
+        if (defaults.string(forKey: Self.unifiedStyleKey) ?? "").isEmpty {
+            defaults.set(state.unifiedStyle.rawValue, forKey: Self.unifiedStyleKey)
+        }
+    }
+
+    private func resolvedState() -> MenuBarResourceSettingsState {
+        let enabled = Dictionary(uniqueKeysWithValues: MenuBarResource.allCases.map {
+            ($0, defaults.bool(forKey: $0.preferenceKey))
+        })
+        var legacyStyles: [MenuBarResource: String] = [:]
+        for resource in MenuBarResourceSettingsState.legacyResources {
+            if let raw = defaults.string(forKey: resource.stylePreferenceKey) {
+                legacyStyles[resource] = raw
+            }
+        }
+        return MenuBarResourceSettingsState.resolve(
+            arrangementRaw: defaults.string(forKey: Self.arrangementKey),
+            unifiedStyleRaw: defaults.string(forKey: Self.unifiedStyleKey),
+            enabledResources: enabled,
+            legacyStyles: legacyStyles
+        )
     }
 }
 
@@ -24,14 +67,25 @@ extension MenuBarResourceStyle {
 }
 
 /// Everything one resource status item shows.
-struct MenuBarResourceItemContent: Equatable {
+struct MenuBarResourceItemContent: Equatable, Sendable {
+    let resource: MenuBarResource
+    let style: MenuBarResourceStyle
     let title: String
+    let labelText: String
+    let valueText: String
+    let stackedLabel: String
     let showsIcon: Bool
     let toolTip: String
     let accessibilityTitle: String
     /// The widest title the item can show. Its width, and so the panel's
     /// anchor, stays put while the value changes.
     let widestTitle: String
+    /// Sanitized `0...1` history samples for `.sparkline`; empty for other styles.
+    let sparklineSamples: [Double]
+
+    var usesRenderedImage: Bool {
+        style == .sparkline || style == .stacked
+    }
 
     /// The button's own fit for the widest title: AppKit leaves about 2 pt
     /// between an icon and its title, and 5 pt of inset around the title text.
@@ -47,14 +101,34 @@ struct MenuBarResourceItemContent: Equatable {
         usage: SystemUsage,
         style: MenuBarResourceStyle
     ) -> MenuBarResourceItemContent {
-        let value = resource.valueText(for: usage)
+        make(resource, snapshot: MenuBarResourceSnapshot(usage: usage), style: style)
+    }
+
+    static func make(
+        _ resource: MenuBarResource,
+        snapshot: MenuBarResourceSnapshot,
+        style: MenuBarResourceStyle
+    ) -> MenuBarResourceItemContent {
+        let isCompact = style == .sparkline || style == .stacked
+        let value = snapshot.valueText(for: resource, compact: isCompact)
+        let widestValue = snapshot.widestValueText(for: resource, compact: isCompact)
         let showsLabel = style == .label
+        let samples: [Double] = style == .sparkline
+            ? snapshot.history(for: resource).compactMap { $0.isFinite ? min(max($0, 0), 1) : nil }
+            : []
+        let label = resource.label
         return MenuBarResourceItemContent(
-            title: showsLabel ? "\(resource.label) \(value)" : value,
+            resource: resource,
+            style: style,
+            title: showsLabel ? "\(label) \(value)" : value,
+            labelText: label,
+            valueText: value,
+            stackedLabel: resource.stackedLabel,
             showsIcon: style == .icon,
             toolTip: resource.title,
-            accessibilityTitle: "\(resource.title), \(value)",
-            widestTitle: showsLabel ? "\(resource.label) 100%" : "100%"
+            accessibilityTitle: snapshot.accessibilityTitle(for: resource),
+            widestTitle: showsLabel ? "\(label) \(widestValue)" : widestValue,
+            sparklineSamples: samples
         )
     }
 }
@@ -83,8 +157,48 @@ extension NSPopover {
     }
 }
 
-/// Owns the optional resource status items. Every assignment to a status
-/// button re-snapshots the menu bar, so only changed properties are written.
+/// Minimal abstraction over `NSStatusItem` so independent-item lifecycle and
+/// rendering transitions can be tested without flashing live system items.
+@MainActor
+protocol StatusItemSlot: AnyObject {
+    var button: NSStatusBarButton? { get }
+    var length: CGFloat { get set }
+    var isVisible: Bool { get set }
+    func setAutosaveName(_ name: String)
+    func remove()
+}
+
+@MainActor
+private final class SystemStatusItemSlot: StatusItemSlot {
+    private let item: NSStatusItem
+
+    init() {
+        item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+    }
+
+    var button: NSStatusBarButton? { item.button }
+
+    var length: CGFloat {
+        get { item.length }
+        set { item.length = newValue }
+    }
+
+    var isVisible: Bool {
+        get { item.isVisible }
+        set { item.isVisible = newValue }
+    }
+
+    func setAutosaveName(_ name: String) {
+        item.autosaveName = name
+    }
+
+    func remove() {
+        NSStatusBar.system.removeStatusItem(item)
+    }
+}
+
+/// Owns the optional independent resource status items. Every assignment to a
+/// status button re-snapshots the menu bar, so only changed properties are written.
 @MainActor
 final class MenuBarResourceItems {
     private static let font = NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium)
@@ -92,14 +206,23 @@ final class MenuBarResourceItems {
     private let preferences: MenuBarResourcePreferences
     private weak var target: AnyObject?
     private let action: Selector
-    private var items: [MenuBarResource: NSStatusItem] = [:]
+    private let makeSlot: () -> StatusItemSlot
+    private var items: [MenuBarResource: StatusItemSlot] = [:]
     private var shown: [MenuBarResource: MenuBarResourceItemContent] = [:]
     private var icons: [MenuBarResource: NSImage] = [:]
+    private var enabledResources: Set<MenuBarResource>
 
-    init(preferences: MenuBarResourcePreferences = MenuBarResourcePreferences(), target: AnyObject, action: Selector) {
+    init(
+        preferences: MenuBarResourcePreferences = MenuBarResourcePreferences(),
+        target: AnyObject,
+        action: Selector,
+        makeSlot: @escaping () -> StatusItemSlot = { SystemStatusItemSlot() }
+    ) {
         self.preferences = preferences
         self.target = target
         self.action = action
+        self.makeSlot = makeSlot
+        enabledResources = Set(MenuBarResource.allCases.filter { preferences.isEnabled($0) })
     }
 
     /// Stable per resource, so positions arranged with ⌘-drag stay with the
@@ -119,56 +242,121 @@ final class MenuBarResourceItems {
 
     /// `willRemove` runs before an item leaves the menu bar, so a panel
     /// anchored to it can close first.
-    func update(usage: SystemUsage, willRemove: (NSStatusBarButton) -> Void) {
+    func update(snapshot: MenuBarResourceSnapshot, willRemove: (NSStatusBarButton) -> Void) {
+        let currentlyEnabled = Set(MenuBarResource.allCases.filter { preferences.isEnabled($0) })
+        let newlyEnabled = currentlyEnabled.subtracting(enabledResources)
+        enabledResources = currentlyEnabled
+
+        guard preferences.arrangement() == .separate else {
+            removeAll(willRemove: willRemove)
+            return
+        }
         for resource in MenuBarResource.allCases {
-            guard preferences.isEnabled(resource) else {
+            guard currentlyEnabled.contains(resource), snapshot.isAvailable(resource) else {
                 remove(resource, willRemove: willRemove)
                 continue
             }
-            let item = items[resource] ?? makeItem(for: resource)
-            apply(.make(resource, usage: usage, style: preferences.style(resource)), to: item, resource: resource)
+            let slot = items[resource] ?? makeItem(for: resource, forceVisible: newlyEnabled.contains(resource))
+            let content = MenuBarResourceItemContent.make(
+                resource,
+                snapshot: snapshot,
+                style: preferences.style(resource)
+            )
+            apply(content, to: slot, resource: resource)
         }
     }
 
-    private func makeItem(for resource: MenuBarResource) -> NSStatusItem {
-        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        item.autosaveName = Self.autosaveName(for: resource)
-        // Turning the switch on shows the item even if it was ⌘-dragged out before.
-        item.isVisible = true
-        item.button?.target = target
-        item.button?.action = action
-        item.button?.font = Self.font
-        item.button?.imageScaling = .scaleProportionallyDown
-        item.button?.imageHugsTitle = true
-        items[resource] = item
-        return item
+    func removeAll(willRemove: (NSStatusBarButton) -> Void) {
+        for resource in Array(items.keys) {
+            remove(resource, willRemove: willRemove)
+        }
+    }
+
+    private func makeItem(for resource: MenuBarResource, forceVisible: Bool) -> StatusItemSlot {
+        let slot = makeSlot()
+        slot.setAutosaveName(Self.autosaveName(for: resource))
+        // Only force visibility when the user toggles the switch from off to on,
+        // so availability recovery never drags back an item ⌘-dragged out.
+        if forceVisible {
+            slot.isVisible = true
+        }
+        slot.button?.target = target
+        slot.button?.action = action
+        slot.button?.font = Self.font
+        slot.button?.imageScaling = .scaleProportionallyDown
+        slot.button?.imageHugsTitle = true
+        items[resource] = slot
+        return slot
     }
 
     private func remove(_ resource: MenuBarResource, willRemove: (NSStatusBarButton) -> Void) {
-        guard let item = items.removeValue(forKey: resource) else { return }
+        guard let slot = items.removeValue(forKey: resource) else { return }
         shown[resource] = nil
-        if let button = item.button { willRemove(button) }
-        NSStatusBar.system.removeStatusItem(item)
+        if let button = slot.button { willRemove(button) }
+        slot.remove()
     }
 
-    private func apply(_ content: MenuBarResourceItemContent, to item: NSStatusItem, resource: MenuBarResource) {
+    private func apply(_ content: MenuBarResourceItemContent, to slot: StatusItemSlot, resource: MenuBarResource) {
         let old = shown[resource]
-        guard old != content, let button = item.button else { return }
-        if old?.title != content.title { button.title = content.title }
-        if old?.showsIcon != content.showsIcon {
-            button.image = content.showsIcon ? icon(for: resource) : nil
-            button.imagePosition = content.showsIcon ? .imageLeading : .noImage
+        guard old != content, let button = slot.button else { return }
+        if content.usesRenderedImage {
+            applyRenderedImage(content, previous: old, to: button, slot: slot)
+        } else {
+            applyNativeButton(content, previous: old, to: button, slot: slot, resource: resource)
         }
         if old?.toolTip != content.toolTip { button.toolTip = content.toolTip }
         if old?.accessibilityTitle != content.accessibilityTitle {
             button.setAccessibilityTitle(content.accessibilityTitle)
         }
-        if old?.widestTitle != content.widestTitle || old?.showsIcon != content.showsIcon {
-            let titleWidth = (content.widestTitle as NSString).size(withAttributes: [.font: Self.font]).width
-            let iconWidth = content.showsIcon ? button.image?.size.width ?? 14 : nil
-            item.length = MenuBarResourceItemContent.length(titleWidth: titleWidth, iconWidth: iconWidth)
-        }
         shown[resource] = content
+    }
+
+    private func applyRenderedImage(
+        _ content: MenuBarResourceItemContent,
+        previous: MenuBarResourceItemContent?,
+        to button: NSStatusBarButton,
+        slot: StatusItemSlot
+    ) {
+        if previous?.usesRenderedImage != true || !button.title.isEmpty {
+            button.title = ""
+        }
+        if button.imageScaling != .scaleNone {
+            button.imageScaling = .scaleNone
+        }
+        button.image = MenuBarResourceRenderer.renderResourceImage(content)
+        if button.imagePosition != .imageOnly {
+            button.imagePosition = .imageOnly
+        }
+        let length = MenuBarMergedLayout.separateStatusItemLength(for: content.resource, style: content.style)
+        if slot.length != length {
+            slot.length = length
+        }
+    }
+
+    private func applyNativeButton(
+        _ content: MenuBarResourceItemContent,
+        previous: MenuBarResourceItemContent?,
+        to button: NSStatusBarButton,
+        slot: StatusItemSlot,
+        resource: MenuBarResource
+    ) {
+        let wasRendered = previous?.usesRenderedImage == true
+        if button.imageScaling != .scaleProportionallyDown {
+            button.imageScaling = .scaleProportionallyDown
+        }
+        if wasRendered || previous?.title != content.title {
+            button.title = content.title
+        }
+        if wasRendered || previous?.showsIcon != content.showsIcon {
+            button.image = content.showsIcon ? icon(for: resource) : nil
+            button.imagePosition = content.showsIcon ? .imageLeading : .noImage
+        }
+        if wasRendered || previous?.widestTitle != content.widestTitle || previous?.showsIcon != content.showsIcon {
+            let length = MenuBarMergedLayout.separateStatusItemLength(for: resource, style: content.style)
+            if slot.length != length {
+                slot.length = length
+            }
+        }
     }
 
     private func icon(for resource: MenuBarResource) -> NSImage {

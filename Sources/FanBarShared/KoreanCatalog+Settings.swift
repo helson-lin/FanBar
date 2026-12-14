@@ -213,6 +213,7 @@ extension KoreanCatalog {
         "Temperature": "온도",
         "Power": "전력",
         "%d W": "%d W",
+        "%dW": "%dW",
         "High & critical": "높음 및 위험",
         "Critical only": "위험만",
         "Warns early when pressure stays high, and right away when critical or swap space runs low":
@@ -250,5 +251,22 @@ extension KoreanCatalog {
         "Resets after pressure returns to normal. The panel also shows a critical banner.":
             "정상 수준으로 돌아오면 초기화됩니다. 위험 수준에서는 패널에도 경고 배너가 표시됩니다.",
         "Alert level": "알림 수준",
+        "Sparkline": "추세선",
+        "Stacked": "2줄 압축",
+        "Label": "레이블",
+        "Arrangement": "배열 방식",
+        "Merged": "통합 표시",
+        "Separate": "개별 표시",
+        "Combine with FanBar into one tight group": "팬 항목과 하나로 합쳐 불필요한 여백을 줄입니다",
+        "Separate items; ⌘-drag directly in the menu bar": "항목별 개별 표시. 메뉴 막대에서 ⌘ 키를 누른 채 드래그하여 위치 이동",
+        "Style": "표시 스타일",
+        "Applies to CPU, Memory, GPU & Power": "CPU, 메모리, GPU 및 전력에 공통 적용",
+        "PWR": "전력",
+        "Unavailable": "사용 불가",
+        "No data": "데이터 없음",
+        "Click anywhere in the merged item to open the panel. Power comes from SMC every 2 s and hides when unavailable.":
+            "통합 항목의 아무 곳이나 클릭하면 패널이 열립니다. 전력은 SMC에서 2초마다 읽어 오며, 읽을 수 없으면 자동으로 숨겨집니다.",
+        "Whole-system power (PSTR) is unavailable on this Mac, so it hides from the menu bar instead of showing 0 W.":
+            "이 Mac에서는 전체 소비 전력(PSTR)을 읽을 수 없어 0 W를 표시하지 않고 메뉴 막대에서 자동으로 숨깁니다.",
     ]
 }

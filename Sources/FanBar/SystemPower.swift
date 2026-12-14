@@ -60,7 +60,7 @@ enum SMCPowerDecoder {
 }
 
 /// The whole-system power shown after the Temperature heading.
-struct SystemPowerReadout: Equatable {
+struct SystemPowerReadout: Equatable, Sendable {
     /// No Mac idles at 0 W, and a reading above 500 W is a misdecoded key
     /// rather than a measurement; neither is shown.
     static let plausibleWatts: ClosedRange<Double> = 0.5...500
@@ -89,6 +89,14 @@ struct SystemPowerReadout: Equatable {
     }
 
     var valueText: String { fanBarFormat("%d W", "%d W", watts) }
+
+    /// Compact unitless-space form for stacked and sparkline menu bar slots.
+    var compactValueText: String { fanBarFormat("%dW", "%dW", watts) }
+
+    /// The widest reading `plausibleWatts` allows, used to reserve fixed menu bar width.
+    static var widestValueText: String { fanBarFormat("%d W", "%d W", 500) }
+
+    static var widestCompactValueText: String { fanBarFormat("%dW", "%dW", 500) }
 
     var accessibilityLabel: String { fanBarFormat("整机功耗 %d 瓦", "Power %d watts", watts) }
 }

@@ -23,7 +23,14 @@ enum MenuBarStatusReadout {
 @MainActor
 enum StackedStatusLabelLayout {
     @discardableResult
-    static func align(in button: NSButton, leadingConstraint: NSLayoutConstraint?) -> CGFloat? {
+    static func align(
+        in button: NSButton,
+        leadingConstraint: NSLayoutConstraint?,
+        layoutWindow: Bool = false
+    ) -> CGFloat? {
+        if layoutWindow {
+            button.window?.layoutIfNeeded()
+        }
         button.layoutSubtreeIfNeeded()
         guard let cell = button.cell else { return nil }
         let leading = ceil(cell.titleRect(forBounds: button.bounds).minX)

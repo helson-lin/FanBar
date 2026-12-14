@@ -12,10 +12,12 @@ struct MenuBarButtonContent: Equatable {
     let length: CGFloat
     /// False for the None icon: the button shows its title and no image.
     let showsGlyph: Bool
+    /// Non-nil when Merged mode renders fan + resources in an overlay strip.
+    let mergedTailWidth: CGFloat?
 
     var imagePosition: NSControl.ImagePosition {
         guard showsGlyph else { return .noImage }
-        return text == nil ? .imageOnly : .imageLeading
+        return (text == nil && mergedTailWidth == nil) ? .imageOnly : .imageLeading
     }
 
     /// Digits should not change their advance width as the reading changes.
@@ -37,7 +39,30 @@ struct MenuBarButtonContent: Equatable {
             isStacked: isStacked,
             accessibilityTitle: isStacked ? text?.replacingOccurrences(of: "\n", with: ", ") : nil,
             length: length(for: displayMode, iconWidth: iconWidth, showsGlyph: showsGlyph),
-            showsGlyph: showsGlyph
+            showsGlyph: showsGlyph,
+            mergedTailWidth: nil
+        )
+    }
+
+    @MainActor static func makeMerged(
+        tailWidth: CGFloat,
+        toolTip: String,
+        accessibilityTitle: String,
+        iconWidth: CGFloat,
+        showsGlyph: Bool
+    ) -> MenuBarButtonContent {
+        MenuBarButtonContent(
+            toolTip: toolTip,
+            text: nil,
+            isStacked: false,
+            accessibilityTitle: accessibilityTitle,
+            length: MenuBarMergedLayout.mergedStatusItemLength(
+                tailWidth: tailWidth,
+                iconWidth: iconWidth,
+                showsGlyph: showsGlyph
+            ),
+            showsGlyph: showsGlyph,
+            mergedTailWidth: tailWidth
         )
     }
 
@@ -110,9 +135,13 @@ final class MenuBarButtonWriter {
         if old?.usesDigitFont != content.usesDigitFont {
             button.font = content.usesDigitFont ? MenuBarButtonContent.digitFont : MenuBarButtonContent.iconOnlyFont
         }
-        let titleChanged = old?.isStacked != content.isStacked || (!content.isStacked && old?.text != content.text)
+        let titleChanged = old?.isStacked != content.isStacked
+            || old?.mergedTailWidth != content.mergedTailWidth
+            || (!content.isStacked && content.mergedTailWidth == nil && old?.text != content.text)
         if titleChanged {
-            if content.isStacked {
+            if let tailWidth = content.mergedTailWidth {
+                button.attributedTitle = MenuBarMergedLayout.placeholderAttributedString(width: tailWidth)
+            } else if content.isStacked {
                 button.attributedTitle = MenuBarButtonContent.stackedPlaceholder
             } else {
                 button.title = content.text ?? ""

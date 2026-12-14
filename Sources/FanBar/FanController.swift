@@ -182,8 +182,9 @@ final class FanController: ObservableObject {
     @Published private(set) var helperState: HelperState = .notRegistered
     @Published private(set) var temperatureHistory: [ThermalReading] = []
     @Published private(set) var usage = SystemUsage()
-    /// CPU and GPU utilization over the last minute, oldest first, for the panel's trend lines.
+    /// CPU, memory, and GPU utilization over the last minute, oldest first, for trend lines.
     @Published private(set) var cpuHistory: [Double] = []
+    @Published private(set) var memoryHistory: [Double] = []
     @Published private(set) var gpuHistory: [Double] = []
     /// Apps using the most CPU; only sampled while the panel's CPU detail is open.
     @Published private(set) var topApps: TopAppsSnapshot?
@@ -363,7 +364,7 @@ final class FanController: ObservableObject {
     /// Bumped on every start and stop, so a late result from an earlier session is dropped.
     private var topAppsGeneration = 0
     /// Sixty seconds at the two-second refresh cadence.
-    static let usageHistorySampleCount = 30
+    nonisolated static let usageHistorySampleCount = 30
 
     private static func appendUsage(_ value: Double?, to history: inout [Double]) {
         guard let value else { return }
@@ -704,6 +705,7 @@ final class FanController: ObservableObject {
         usage = readUsage()
         evaluateMemoryPressure(using: usage)
         Self.appendUsage(usage.cpuFraction, to: &cpuHistory)
+        Self.appendUsage(usage.memoryFraction, to: &memoryHistory)
         Self.appendUsage(usage.gpuFraction, to: &gpuHistory)
         if isSamplingTopApps {
             sampleTopApps()

@@ -153,9 +153,9 @@ struct FanBarSettingsView: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel(fanBarText("菜单栏", "Menu Bar"))
 
-        MenuPanelShortcutSettings()
-
         MenuBarResourceSettings(controller: controller)
+
+        MenuPanelShortcutSettings()
 
         SettingsSection(title: fanBarText("动画", "Animation")) {
             Toggle(isOn: $switchFeedbackAnimationEnabled) {

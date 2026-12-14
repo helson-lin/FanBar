@@ -78,8 +78,6 @@ enum KoreanCatalog {
         "Panels": "패널",
         "Fan Speed": "팬 속도",
         "Display content": "표시 내용",
-        "Label and value": "이름과 값",
-        "Icon and value": "아이콘과 값",
         "CPU usage": "CPU 사용량",
         "Memory usage": "메모리 사용량",
         "MEM": "메모리",
