@@ -1,0 +1,39 @@
+<style>
+:root{--fg:#1d1d1f;--muted:#515154;--line:rgba(0,0,0,.08);--surface:rgba(0,0,0,.035);--new-bg:rgba(0,122,255,.10);--new-fg:#0066d6;--thanks-bg:rgba(255,149,0,.08);--thanks-border:rgba(255,149,0,.22);--thanks-fg:#b25e00}
+@media (prefers-color-scheme:dark){:root{--fg:rgba(255,255,255,.92);--muted:rgba(255,255,255,.68);--line:rgba(255,255,255,.10);--surface:rgba(255,255,255,.06);--new-bg:rgba(64,156,255,.16);--new-fg:#66b2ff;--thanks-bg:rgba(255,179,64,.11);--thanks-border:rgba(255,179,64,.24);--thanks-fg:#ffc466}}
+body{margin:0;padding:0;background:transparent}
+.fb-notes{box-sizing:border-box;padding:12px 16px 14px;font:13px/1.6 -apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo",sans-serif;color:var(--fg);-webkit-font-smoothing:antialiased}
+.fb-head{display:flex;align-items:center;justify-content:space-between;padding-bottom:9px;margin-bottom:12px;border-bottom:1px solid var(--line)}
+.fb-brand{font-size:13px;font-weight:600;letter-spacing:-.01em;color:var(--fg)}
+.fb-ver{font-size:11px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:1px 8px}
+.fb-thanks{display:flex;align-items:flex-start;margin:0 0 12px;padding:9px 11px;border-radius:9px;background:var(--thanks-bg);border:1px solid var(--thanks-border);font-size:12.5px;line-height:1.55;color:var(--fg)}
+.fb-thanks-emoji{font-size:14px;line-height:1.4;margin-right:8px;flex-shrink:0}
+.fb-thanks-title{margin:0 6px 0 0;display:inline;font-size:12.5px;font-weight:600;color:var(--thanks-fg)}
+.fb-thanks p{margin:0;color:var(--muted)}
+.fb-thanks strong{color:var(--fg);font-weight:600}
+.fb-sec{margin:0 0 12px}
+.fb-sec:last-child{margin-bottom:0}
+.fb-badge{display:inline-flex;align-items:center;font-size:11px;font-weight:600;line-height:1.2;letter-spacing:.01em;border-radius:999px;padding:3px 9px 3px 7px;margin:0 0 7px}
+.fb-badge svg{width:12px;height:12px;margin-right:5px;flex-shrink:0}
+.fb-new{background:var(--new-bg);color:var(--new-fg)}
+.fb-list{list-style:none;margin:0;padding:0}
+.fb-list li{position:relative;padding-left:14px;color:var(--muted)}
+.fb-list li+li{margin-top:6px}
+.fb-list li::before{content:"";position:absolute;left:3px;top:8px;width:4px;height:4px;border-radius:50%;background:var(--muted);opacity:.55}
+.fb-list strong{color:var(--fg);font-weight:600}
+</style>
+<div class="fb-notes">
+  <div class="fb-head"><span class="fb-brand">FanBar</span><span class="fb-ver">v0.14.0</span></div>
+  <div class="fb-thanks">
+    <span class="fb-thanks-emoji" aria-hidden="true">🙏</span>
+    <p><span class="fb-thanks-title">감사</span>‘繁體中文（台灣）’ 언어 옵션을 기여해 주신 <strong>@DingWeizhe</strong> 님께 감사드립니다 (#226)!</p>
+  </div>
+  <section class="fb-sec">
+    <h3 class="fb-badge fb-new"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5l1.55 4.45L14 7.5l-4.45 1.55L8 13.5l-1.55-4.45L2 7.5l4.45-1.55L8 1.5z"/></svg>새로운 기능</h3>
+    <ul class="fb-list">
+      <li><strong>메모리 압력 알림</strong> — 설정 → 일반에 선택형 ‘메모리 압력 알림’을 추가했습니다. 알림 수준과 사운드, 12초 지속 고압 필터링, 스왑 및 시동 디스크 여유 공간 부족 경고, 활성 상태 보기 및 Finder 바로가기, 심각 상태 시 패널 상단 배너를 지원합니다.</li>
+      <li><strong>메뉴 패널 전역 단축키</strong> — 설정 → 메뉴 막대에서 전역 키보드 단축키를 기록하거나 지워 어떤 앱에서든 FanBar 패널을 열고 닫을 수 있으며, 충돌 감지와 VoiceOver 레이블을 지원합니다.</li>
+      <li><strong>繁體中文（台灣） 언어 옵션</strong> — 번체 중국어를 대만 macOS 용어를 사용하는 ‘繁體中文（台灣）’과 범용 ‘繁體中文’으로 분리하고, 두 옵션 모두의 ICU 문자 변환 오류를 수정했습니다.</li>
+    </ul>
+  </section>
+</div>
