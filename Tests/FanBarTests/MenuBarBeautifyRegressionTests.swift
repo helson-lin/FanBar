@@ -48,12 +48,12 @@ final class MenuBarBeautifyRegressionTests: XCTestCase {
         XCTAssertEqual(upgraded.arrangement(), .separate)
         XCTAssertEqual(upgraded.unifiedStyle(), .label)
 
-        // Fresh install stays Merged when enabling CPU for the first time.
+        // Fresh install defaults to Separate when enabling CPU for the first time.
         let freshDefaults = try XCTUnwrap(UserDefaults(suiteName: "Fresh.\(UUID().uuidString)"))
         let fresh = MenuBarResourcePreferences(defaults: freshDefaults)
         fresh.persistMigrationIfNeeded()
         freshDefaults.set(true, forKey: MenuBarResource.cpu.preferenceKey)
-        XCTAssertEqual(fresh.arrangement(), .merged)
+        XCTAssertEqual(fresh.arrangement(), .separate)
         XCTAssertEqual(fresh.unifiedStyle(), .icon)
     }
 

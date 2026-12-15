@@ -197,7 +197,7 @@ struct MenuBarResourceSettingsState: Equatable {
         enabledResources: [MenuBarResource: Bool],
         legacyStyles: [MenuBarResource: String]
     ) -> MenuBarResourceSettingsState {
-        let arrangement = resolveArrangement(arrangementRaw, enabledResources: enabledResources)
+        let arrangement = resolveArrangement(arrangementRaw)
         let unifiedStyle = resolveUnifiedStyle(
             unifiedStyleRaw,
             enabledResources: enabledResources,
@@ -224,15 +224,9 @@ struct MenuBarResourceSettingsState: Equatable {
         MenuBarResource.allCases.filter { isEnabled($0) && snapshot.isAvailable($0) }
     }
 
-    private static func resolveArrangement(
-        _ rawValue: String?,
-        enabledResources: [MenuBarResource: Bool]
-    ) -> MenuBarResourceArrangement {
-        if let rawValue, !rawValue.isEmpty {
-            return MenuBarResourceArrangement(rawValue: rawValue) ?? .merged
-        }
-        let hasLegacyEnabled = legacyResources.contains { enabledResources[$0] == true }
-        return hasLegacyEnabled ? .separate : .merged
+    private static func resolveArrangement(_ rawValue: String?) -> MenuBarResourceArrangement {
+        guard let rawValue else { return .separate }
+        return MenuBarResourceArrangement(rawValue: rawValue) ?? .separate
     }
 
     private static func resolveUnifiedStyle(

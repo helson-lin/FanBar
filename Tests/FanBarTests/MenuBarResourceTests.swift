@@ -108,9 +108,9 @@ final class MenuBarResourceTests: XCTestCase {
 
     // MARK: Preferences & Migration (AC-1, AC-2, AC-3)
 
-    func testFreshInstallDefaultsToMergedAndIconStyle() {
+    func testFreshInstallDefaultsToSeparateAndIconStyle() {
         let preferences = MenuBarResourcePreferences(defaults: defaults)
-        XCTAssertEqual(preferences.arrangement(), .merged)
+        XCTAssertEqual(preferences.arrangement(), .separate)
         XCTAssertEqual(preferences.unifiedStyle(), .icon)
         for resource in MenuBarResource.allCases {
             XCTAssertFalse(preferences.isEnabled(resource))
@@ -140,15 +140,19 @@ final class MenuBarResourceTests: XCTestCase {
             XCTAssertEqual(preferences.style(resource), .sparkline)
         }
 
-        // Unknown arrangement rawValue falls back cleanly to merged.
-        defaults.set("unknown", forKey: MenuBarResourcePreferences.arrangementKey)
+        // Explicit Merged preference is respected.
+        defaults.set(MenuBarResourceArrangement.merged.rawValue, forKey: MenuBarResourcePreferences.arrangementKey)
         XCTAssertEqual(preferences.arrangement(), .merged)
+
+        // Unknown arrangement rawValue falls back cleanly to separate.
+        defaults.set("unknown", forKey: MenuBarResourcePreferences.arrangementKey)
+        XCTAssertEqual(preferences.arrangement(), .separate)
     }
 
     func testUnifiedStyleFallsBackToDisabledLegacyStyleBeforeIcon() {
         defaults.set("label", forKey: MenuBarResource.gpu.stylePreferenceKey)
         let preferences = MenuBarResourcePreferences(defaults: defaults)
-        XCTAssertEqual(preferences.arrangement(), .merged)
+        XCTAssertEqual(preferences.arrangement(), .separate)
         XCTAssertEqual(preferences.unifiedStyle(), .label)
         XCTAssertEqual(preferences.style(.cpu), .label)
         XCTAssertEqual(preferences.style(.power), .label)
