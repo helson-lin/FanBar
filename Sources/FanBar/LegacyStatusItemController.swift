@@ -12,7 +12,7 @@ final class LegacyStatusItemController: NSObject {
     private lazy var resourceItems = MenuBarResourceItems(target: self, action: #selector(togglePopover(_:)))
     /// The status button the open panel hangs from.
     private weak var activeButton: NSStatusBarButton?
-    private var popover: NSPopover?
+    private var popover: MenuBarPanelPopover?
     private weak var controller: FanController?
     private var observation: AnyCancellable?
     private var feedbackObservation: AnyCancellable?
@@ -67,10 +67,10 @@ final class LegacyStatusItemController: NSObject {
         item.button?.imageScaling = .scaleProportionallyDown
         item.button?.imageHugsTitle = true
 
-        let popover = NSPopover()
-        popover.behavior = .transient
-        popover.animates = true
-        popover.delegate = self
+        let popover = MenuBarPanelPopover()
+        popover.onWillShow = { [weak self] in self?.handlePopoverWillShow() }
+        popover.onWillClose = { [weak self] in self?.handlePopoverWillClose() }
+        popover.onDidClose = { [weak self] in self?.handlePopoverDidClose() }
 
         statusItem = item
         self.popover = popover
@@ -130,7 +130,7 @@ final class LegacyStatusItemController: NSObject {
 
     @objc private func togglePopover(_ sender: Any?) {
         let button = sender as? NSStatusBarButton ?? statusItem?.button
-        switch MenuBarPanelClick.action(isShown: popover?.isShown == true, fromAnchorItem: activeButton === button) {
+        switch MenuBarPanelClick.action(isShown: popover?.isOpen == true, fromAnchorItem: activeButton === button) {
         case .open:
             showPopover(from: button, resource: resourceItems.resource(for: button))
         case .close:
@@ -143,10 +143,14 @@ final class LegacyStatusItemController: NSObject {
     }
 
     func toggleFromShortcut() {
-        if popover?.isShown == true {
-            closePopover(nil)
-        } else {
+        switch MenuBarPanelToggleAction.forShortcut(
+            isShown: popover?.isShown == true,
+            isClosing: popover?.isClosing == true
+        ) {
+        case .open:
             showPopover()
+        case .close:
+            closePopover(nil)
         }
     }
 
@@ -156,16 +160,19 @@ final class LegacyStatusItemController: NSObject {
     }
 
     private func showPopover(from button: NSStatusBarButton?, resource: MenuBarResource?) {
-        guard let button, let popover, !popover.isShown else { return }
+        guard let button, let popover, !popover.isOpen else { return }
         panelReleaseWorkItem?.cancel()
         panelReleaseWorkItem = nil
         panelVisibility.focusedResource = resource?.panelResource
         activeButton = button
         installPanelContentIfNeeded(in: popover)
         NSApplication.shared.activate(ignoringOtherApps: true)
-        popover.appearance = nil
-        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
-        popover.contentViewController?.view.window?.makeKey()
+        guard popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY) else {
+            panelVisibility.focusedResource = nil
+            activeButton = nil
+            return
+        }
+        popover.window?.makeKey()
         clearInitialFocus(in: popover)
         startOutsideClickMonitoring()
     }
@@ -173,12 +180,12 @@ final class LegacyStatusItemController: NSObject {
     private func updateResourceItems() {
         guard let controller else { return }
         resourceItems.update(snapshot: controller.menuBarResourceSnapshot) { [weak self] button in
-            guard let self, self.activeButton === button, self.popover?.isShown == true else { return }
+            guard let self, self.activeButton === button, self.popover?.isOpen == true else { return }
             self.closePopover(nil)
         }
     }
 
-    private func installPanelContentIfNeeded(in popover: NSPopover) {
+    private func installPanelContentIfNeeded(in popover: MenuBarPanelPopover) {
         guard popover.contentViewController == nil, let controller else { return }
         let hostingController = NSHostingController(
             rootView: PanelRoot(controller: controller, visibility: panelVisibility)
@@ -198,7 +205,7 @@ final class LegacyStatusItemController: NSObject {
         panelReleaseWorkItem?.cancel()
         let workItem = DispatchWorkItem { [weak self] in
             guard let self, let popover = self.popover, !popover.isShown else { return }
-            popover.contentViewController = nil
+            popover.releaseContentIfClosed()
             self.panelReleaseWorkItem = nil
             MemoryRelief.returnFreedPages()
         }
@@ -210,8 +217,8 @@ final class LegacyStatusItemController: NSObject {
     /// ring before the user has touched the keyboard. Start on the panel
     /// itself instead; Tab still reaches every control. SwiftUI may assign
     /// focus once more after the first layout, so clear it again then.
-    private func clearInitialFocus(in popover: NSPopover) {
-        let window = popover.contentViewController?.view.window
+    private func clearInitialFocus(in popover: MenuBarPanelPopover) {
+        let window = popover.window
         window?.makeFirstResponder(nil)
         DispatchQueue.main.async { [weak window] in
             window?.makeFirstResponder(nil)
@@ -248,9 +255,9 @@ final class LegacyStatusItemController: NSObject {
     }
 
     private func shouldClosePopover(for event: NSEvent) -> Bool {
-        guard popover?.isShown == true else { return false }
+        guard popover?.isOpen == true else { return false }
         let clickedWindow = event.window
-        let popoverWindow = popover?.contentViewController?.view.window
+        let popoverWindow = popover?.window
         let statusItemWindows = [statusItem?.button?.window].compactMap { $0 } + resourceItems.windows
         return clickedWindow !== popoverWindow && !statusItemWindows.contains { $0 === clickedWindow }
     }
@@ -448,19 +455,18 @@ final class LegacyStatusItemController: NSObject {
         let average = Int((Double(total) / Double(controller.fans.count)).rounded())
         return FanBarNumberFormatter.grouped(average)
     }
-}
 
-extension LegacyStatusItemController: NSPopoverDelegate {
-    func popoverWillShow(_ notification: Notification) {
+    private func handlePopoverWillShow() {
         panelVisibility.isVisible = true
         controller?.setPanelVisible(true)
         controller?.refreshServiceStatus()
     }
 
-    func popoverDidClose(_ notification: Notification) {
-        // Moving the panel to another item reopens it at once. A late close
-        // notification must not clear the new item's focus or release the panel.
-        guard popover?.isShown != true else { return }
+    private func handlePopoverWillClose() {
+        stopOutsideClickMonitoring()
+    }
+
+    private func handlePopoverDidClose() {
         // Also clean up when AppKit closes the transient popover itself.
         stopOutsideClickMonitoring()
         panelVisibility.isVisible = false
