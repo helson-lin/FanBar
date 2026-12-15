@@ -13,7 +13,7 @@ enum MenuBarResourceRenderer {
     static let sparklineHeight: CGFloat = 15
     static let sparklineSpacing: CGFloat = 3.5
     static let iconSide: CGFloat = 14
-    static let iconSpacing: CGFloat = 3
+    static let iconSpacing: CGFloat = 2
     static let stackedLabelAlpha: CGFloat = 0.78
     static let sparklineFillAlpha: CGFloat = 0.25
     static let sparklineBaselineAlpha: CGFloat = 0.45
@@ -52,27 +52,46 @@ enum MenuBarResourceRenderer {
         }
     }
 
-    static func stackedTextWidth(for resource: MenuBarResource) -> CGFloat {
-        let snapshot = MenuBarResourceSnapshot()
+    static func stackedTextWidth(for resource: MenuBarResource, budgetValueText: String? = nil) -> CGFloat {
+        let resolvedBudget = budgetValueText ?? MenuBarResourceSnapshot().widestValueText(for: resource, compact: true)
         let labelWidth = measure(resource.stackedLabel, font: stackedLabelFont)
-        let valueWidth = measure(snapshot.widestValueText(for: resource, compact: true), font: stackedValueFont)
+        let valueWidth = measure(resolvedBudget, font: stackedValueFont)
         return ceil(max(labelWidth, valueWidth))
     }
 
-    /// Fixed width for one resource slot so live value changes never shift items.
-    static func slotWidth(for resource: MenuBarResource, style: MenuBarResourceStyle) -> CGFloat {
+    /// Tiered slot width for a live menu bar item (`0–99` uses a 2-digit budget; `100+` steps up to 3 digits).
+    static func slotWidth(for content: MenuBarResourceItemContent) -> CGFloat {
+        slotWidth(
+            for: content.resource,
+            style: content.style,
+            budgetValueText: content.slotBudgetValueText
+        )
+    }
+
+    /// Fixed width for one resource slot. Omit `budgetValueText` for the 3-digit ceiling used to align Settings pills.
+    static func slotWidth(
+        for resource: MenuBarResource,
+        style: MenuBarResourceStyle,
+        budgetValueText: String? = nil
+    ) -> CGFloat {
         let snapshot = MenuBarResourceSnapshot()
         switch style {
         case .sparkline:
-            return ceil(sparklineWidth + sparklineSpacing + stackedTextWidth(for: resource))
+            return ceil(
+                sparklineWidth + sparklineSpacing
+                    + stackedTextWidth(for: resource, budgetValueText: budgetValueText)
+            )
         case .stacked:
-            return stackedTextWidth(for: resource)
+            return stackedTextWidth(for: resource, budgetValueText: budgetValueText)
         case .icon:
-            let widestValue = snapshot.widestValueText(for: resource, compact: false)
-            return ceil(iconSide + iconSpacing + measure(widestValue, font: singleLineFont))
+            let resolvedBudget = budgetValueText ?? snapshot.widestValueText(for: resource, compact: false)
+            return ceil(iconSide + iconSpacing + measure(resolvedBudget, font: singleLineFont))
         case .label:
-            let widestText = "\(resource.label) \(snapshot.widestValueText(for: resource, compact: false))"
-            return ceil(measure(widestText, font: singleLineFont))
+            let resolvedBudget = budgetValueText ?? snapshot.widestValueText(for: resource, compact: false)
+            let combined = measure("\(resource.label) \(resolvedBudget)", font: singleLineFont)
+            let split = measure("\(resource.label) ", font: singleLineFont)
+                + measure(resolvedBudget, font: singleLineFont)
+            return ceil(max(combined, split))
         }
     }
 
@@ -118,11 +137,17 @@ enum MenuBarResourceRenderer {
     /// Renders a single resource item as an 18 pt high template image.
     static func renderResourceImage(
         _ content: MenuBarResourceItemContent,
-        fixedSlotWidth: Bool = true
+        fixedSlotWidth: Bool = true,
+        slotWidth customSlotWidth: CGFloat? = nil
     ) -> NSImage {
-        let width = fixedSlotWidth
-            ? slotWidth(for: content.resource, style: content.style)
-            : intrinsicWidth(for: content)
+        let width: CGFloat
+        if let customSlotWidth {
+            width = customSlotWidth
+        } else if fixedSlotWidth {
+            width = slotWidth(for: content.resource, style: content.style)
+        } else {
+            width = intrinsicWidth(for: content)
+        }
         let size = NSSize(width: max(width, 1), height: canvasHeight)
         let image = NSImage(size: size, flipped: true) { rect in
             drawResource(content, in: rect, ink: .black)

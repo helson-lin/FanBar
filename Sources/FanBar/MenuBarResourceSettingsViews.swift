@@ -5,7 +5,7 @@ import SwiftUI
 enum MenuBarResourcePreviewLayout {
     static let horizontalInset: CGFloat = 8
     static let iconWidth: CGFloat = 14
-    static let contentSpacing: CGFloat = 3
+    static let contentSpacing: CGFloat = MenuBarResourceRenderer.iconSpacing
     /// Representative one-minute load curve for the static style selector chips.
     static let sampleSparkline: [Double] = [
         0.14, 0.16, 0.15, 0.18, 0.22, 0.19, 0.17, 0.24,

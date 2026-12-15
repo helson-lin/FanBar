@@ -134,7 +134,7 @@ struct MenuBarPreviewStrip: View {
                     snapshot: snapshot
                 )
                 .fixedSize()
-                .padding(.horizontal, 6)
+                .padding(.horizontal, 4)
                 .padding(.vertical, 3)
                 .background(RoundedRectangle(cornerRadius: 5, style: .continuous).fill(Color.primary.opacity(0.09)))
             }

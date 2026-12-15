@@ -61,48 +61,80 @@ final class MenuBarResourceItemsTests: XCTestCase {
         manager.update(snapshot: snapshot, willRemove: { _ in })
 
         XCTAssertEqual(createdSlots.count, 4)
-        for slot in createdSlots {
-            let button = try XCTUnwrap(slot.button)
-            let resource = try XCTUnwrap(manager.resource(for: button))
-            let expectedSlotWidth = MenuBarResourceRenderer.slotWidth(for: resource, style: .sparkline)
-            XCTAssertEqual(button.title, "")
-            XCTAssertEqual(button.imagePosition, .imageOnly)
-            XCTAssertEqual(button.imageScaling, .scaleNone)
-            XCTAssertEqual(button.image?.isTemplate, true)
-            XCTAssertEqual(slot.length, ceil((button.image?.size.width ?? 0) + 6))
-            button.frame = NSRect(x: 0, y: 0, width: slot.length, height: 22)
-            let drawnRect = try XCTUnwrap(button.cell).imageRect(forBounds: button.bounds)
-            XCTAssertEqual(drawnRect.height, MenuBarResourceRenderer.canvasHeight)
-            XCTAssertEqual(drawnRect.width, expectedSlotWidth)
-        }
-
-        let buttonByResource = Dictionary(uniqueKeysWithValues: createdSlots.compactMap { slot -> (MenuBarResource, NSStatusBarButton)? in
-            guard let button = slot.button, let resource = manager.resource(for: button) else { return nil }
-            return (resource, button)
+        let slotByResource = Dictionary(uniqueKeysWithValues: createdSlots.compactMap { slot -> (MenuBarResource, FakeStatusItemSlot)? in
+            guard let resource = manager.resource(for: slot.button) else { return nil }
+            return (resource, slot)
         })
-        XCTAssertEqual(manager.resource(for: buttonByResource[.cpu])?.panelResource, .cpu)
-        XCTAssertEqual(manager.resource(for: buttonByResource[.memory])?.panelResource, .memory)
-        XCTAssertEqual(manager.resource(for: buttonByResource[.gpu])?.panelResource, .gpu)
-        XCTAssertNil(manager.resource(for: buttonByResource[.power])?.panelResource)
+        XCTAssertEqual(manager.resource(for: slotByResource[.cpu]?.button)?.panelResource, .cpu)
+        XCTAssertEqual(manager.resource(for: slotByResource[.memory]?.button)?.panelResource, .memory)
+        XCTAssertEqual(manager.resource(for: slotByResource[.gpu]?.button)?.panelResource, .gpu)
+        XCTAssertNil(manager.resource(for: slotByResource[.power]?.button)?.panelResource)
 
-        defaults.set(MenuBarResourceStyle.stacked.rawValue, forKey: MenuBarResourcePreferences.unifiedStyleKey)
-        manager.update(snapshot: snapshot, willRemove: { _ in })
-        XCTAssertEqual(createdSlots.count, 4)
-        XCTAssertEqual(buttonByResource[.cpu]?.imagePosition, .imageOnly)
-        XCTAssertEqual(buttonByResource[.cpu]?.title, "")
+        for style in MenuBarResourceStyle.allCases {
+            defaults.set(style.rawValue, forKey: MenuBarResourcePreferences.unifiedStyleKey)
+            manager.update(snapshot: snapshot, willRemove: { _ in })
+            XCTAssertEqual(createdSlots.count, 4)
+            for (resource, slot) in slotByResource {
+                let button = try XCTUnwrap(slot.button)
+                let content = MenuBarResourceItemContent.make(resource, snapshot: snapshot, style: style)
+                let expectedWidth = MenuBarResourceRenderer.slotWidth(for: content)
+                XCTAssertEqual(button.title, "")
+                XCTAssertEqual(button.imagePosition, .imageOnly)
+                XCTAssertEqual(button.imageScaling, .scaleNone)
+                XCTAssertEqual(button.image?.isTemplate, true)
+                XCTAssertEqual(slot.length, expectedWidth)
+                button.frame = NSRect(x: 0, y: 0, width: slot.length, height: 22)
+                let drawnRect = try XCTUnwrap(button.cell).imageRect(forBounds: button.bounds)
+                XCTAssertEqual(drawnRect.height, MenuBarResourceRenderer.canvasHeight)
+                XCTAssertEqual(drawnRect.width, expectedWidth)
+            }
+            XCTAssertEqual(slotByResource[.cpu]?.button?.accessibilityTitle(), "CPU usage, 24%")
+            XCTAssertEqual(slotByResource[.power]?.button?.accessibilityTitle(), "Power 28 watts")
+        }
+    }
 
-        defaults.set(MenuBarResourceStyle.icon.rawValue, forKey: MenuBarResourcePreferences.unifiedStyleKey)
-        manager.update(snapshot: snapshot, willRemove: { _ in })
-        XCTAssertEqual(buttonByResource[.cpu]?.imageScaling, .scaleProportionallyDown)
-        XCTAssertEqual(buttonByResource[.cpu]?.imagePosition, .imageLeading)
-        XCTAssertEqual(buttonByResource[.cpu]?.title, "24%")
-        XCTAssertEqual(buttonByResource[.power]?.title, "28 W")
+    @MainActor
+    func testSeparateModeUsesCompactTwoDigitSlotsAndExpandsOnlyAtThreeDigits() throws {
+        var createdSlots: [FakeStatusItemSlot] = []
+        let target = NSObject()
+        let manager = MenuBarResourceItems(
+            preferences: MenuBarResourcePreferences(defaults: defaults),
+            target: target,
+            action: #selector(NSObject.description),
+            makeSlot: {
+                let slot = FakeStatusItemSlot()
+                createdSlots.append(slot)
+                return slot
+            }
+        )
+        enableAllResources(arrangement: .separate, style: .icon)
 
-        defaults.set(MenuBarResourceStyle.label.rawValue, forKey: MenuBarResourcePreferences.unifiedStyleKey)
-        manager.update(snapshot: snapshot, willRemove: { _ in })
-        XCTAssertEqual(buttonByResource[.cpu]?.imagePosition, .noImage)
-        XCTAssertEqual(buttonByResource[.cpu]?.title, "CPU 24%")
-        XCTAssertEqual(buttonByResource[.power]?.title, "PWR 28 W")
+        let singleDigit = makeCustomSnapshot(cpu: 0.05, powerWatts: 8)
+        let twoDigit = makeCustomSnapshot(cpu: 0.99, powerWatts: 99)
+        let threeDigitLow = makeCustomSnapshot(cpu: 1.0, powerWatts: 120)
+        let threeDigitHigh = makeCustomSnapshot(cpu: 1.0, powerWatts: 480)
+
+        for style in MenuBarResourceStyle.allCases {
+            defaults.set(style.rawValue, forKey: MenuBarResourcePreferences.unifiedStyleKey)
+            manager.update(snapshot: singleDigit, willRemove: { _ in })
+            let cpuSlot = try XCTUnwrap(createdSlots.first { manager.resource(for: $0.button) == .cpu })
+            let powerSlot = try XCTUnwrap(createdSlots.first { manager.resource(for: $0.button) == .power })
+            let cpuSingleLen = cpuSlot.length
+            let powerSingleLen = powerSlot.length
+
+            manager.update(snapshot: twoDigit, willRemove: { _ in })
+            XCTAssertEqual(cpuSlot.length, cpuSingleLen, "0–99% must not jitter in \(style)")
+            XCTAssertEqual(powerSlot.length, powerSingleLen, "1–99 W must not jitter in \(style)")
+
+            manager.update(snapshot: threeDigitLow, willRemove: { _ in })
+            let cpuThreeLen = cpuSlot.length
+            let powerThreeLen = powerSlot.length
+            XCTAssertGreaterThan(cpuThreeLen, cpuSingleLen, "100% must expand slot in \(style)")
+            XCTAssertGreaterThan(powerThreeLen, powerSingleLen, ">= 100 W must expand slot in \(style)")
+
+            manager.update(snapshot: threeDigitHigh, willRemove: { _ in })
+            XCTAssertEqual(powerSlot.length, powerThreeLen, "100–500 W must stay constant in \(style)")
+        }
     }
 
     @MainActor
@@ -250,8 +282,12 @@ final class MenuBarResourceItemsTests: XCTestCase {
     }
 
     private func makeSnapshot(powerWatts: Double?) -> MenuBarResourceSnapshot {
+        makeCustomSnapshot(cpu: 0.24, powerWatts: powerWatts)
+    }
+
+    private func makeCustomSnapshot(cpu: Double, powerWatts: Double?) -> MenuBarResourceSnapshot {
         var usage = SystemUsage()
-        usage.cpuFraction = 0.24
+        usage.cpuFraction = cpu
         usage.gpuFraction = 0.12
         usage.memory = MemoryBreakdown(
             appBytes: 73,
@@ -263,7 +299,7 @@ final class MenuBarResourceItemsTests: XCTestCase {
         return MenuBarResourceSnapshot(
             usage: usage,
             power: SystemPowerReadout(watts: powerWatts),
-            cpuHistory: [0.15, 0.24],
+            cpuHistory: [0.15, cpu],
             memoryHistory: [0.71, 0.73],
             gpuHistory: [0.10, 0.12],
             powerHistory: powerWatts == nil ? [] : [0.4, 0.56]

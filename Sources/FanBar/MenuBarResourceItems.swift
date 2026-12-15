@@ -77,24 +77,13 @@ struct MenuBarResourceItemContent: Equatable, Sendable {
     let showsIcon: Bool
     let toolTip: String
     let accessibilityTitle: String
-    /// The widest title the item can show. Its width, and so the panel's
-    /// anchor, stays put while the value changes.
+    /// Full-scale widest title (3-digit ceiling) used to align Settings preview columns.
     let widestTitle: String
+    /// Tiered value budget (`99%` / `99 W` below 100, stepping up to `100%` / `500 W` at 100+)
+    /// so live menu bar slots stay compact without jittering inside 0–99 or 100–500.
+    let slotBudgetValueText: String
     /// Sanitized `0...1` history samples for `.sparkline`; empty for other styles.
     let sparklineSamples: [Double]
-
-    var usesRenderedImage: Bool {
-        style == .sparkline || style == .stacked
-    }
-
-    /// The button's own fit for the widest title: AppKit leaves about 2 pt
-    /// between an icon and its title, and 5 pt of inset around the title text.
-    /// Anything wider shows as a gap next to the neighboring items, which
-    /// space themselves already.
-    static func length(titleWidth: CGFloat, iconWidth: CGFloat?) -> CGFloat {
-        let icon = iconWidth.map { $0 + 2 } ?? 0
-        return ceil(titleWidth + icon + 5)
-    }
 
     static func make(
         _ resource: MenuBarResource,
@@ -112,6 +101,7 @@ struct MenuBarResourceItemContent: Equatable, Sendable {
         let isCompact = style == .sparkline || style == .stacked
         let value = snapshot.valueText(for: resource, compact: isCompact)
         let widestValue = snapshot.widestValueText(for: resource, compact: isCompact)
+        let slotBudgetValue = snapshot.slotBudgetValueText(for: resource, compact: isCompact)
         let showsLabel = style == .label
         let samples: [Double] = style == .sparkline
             ? snapshot.history(for: resource).compactMap { $0.isFinite ? min(max($0, 0), 1) : nil }
@@ -128,6 +118,7 @@ struct MenuBarResourceItemContent: Equatable, Sendable {
             toolTip: resource.title,
             accessibilityTitle: snapshot.accessibilityTitle(for: resource),
             widestTitle: showsLabel ? "\(label) \(widestValue)" : widestValue,
+            slotBudgetValueText: slotBudgetValue,
             sparklineSamples: samples
         )
     }
@@ -201,15 +192,12 @@ private final class SystemStatusItemSlot: StatusItemSlot {
 /// status button re-snapshots the menu bar, so only changed properties are written.
 @MainActor
 final class MenuBarResourceItems {
-    private static let font = NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium)
-
     private let preferences: MenuBarResourcePreferences
     private weak var target: AnyObject?
     private let action: Selector
     private let makeSlot: () -> StatusItemSlot
     private var items: [MenuBarResource: StatusItemSlot] = [:]
     private var shown: [MenuBarResource: MenuBarResourceItemContent] = [:]
-    private var icons: [MenuBarResource: NSImage] = [:]
     private var enabledResources: Set<MenuBarResource>
     private var pendingForceVisible: Set<MenuBarResource> = []
 
@@ -288,9 +276,9 @@ final class MenuBarResourceItems {
         }
         slot.button?.target = target
         slot.button?.action = action
-        slot.button?.font = Self.font
-        slot.button?.imageScaling = .scaleProportionallyDown
-        slot.button?.imageHugsTitle = true
+        slot.button?.title = ""
+        slot.button?.imagePosition = .imageOnly
+        slot.button?.imageScaling = .scaleNone
         items[resource] = slot
         return slot
     }
@@ -305,70 +293,29 @@ final class MenuBarResourceItems {
     private func apply(_ content: MenuBarResourceItemContent, to slot: StatusItemSlot, resource: MenuBarResource) {
         let old = shown[resource]
         guard old != content, let button = slot.button else { return }
-        if content.usesRenderedImage {
-            applyRenderedImage(content, previous: old, to: button, slot: slot)
-        } else {
-            applyNativeButton(content, previous: old, to: button, slot: slot, resource: resource)
+        if !button.title.isEmpty {
+            button.title = ""
+        }
+        if button.imageScaling != .scaleNone {
+            button.imageScaling = .scaleNone
+        }
+        let slotWidth = MenuBarResourceRenderer.slotWidth(for: content)
+        button.image = MenuBarResourceRenderer.renderResourceImage(
+            content,
+            fixedSlotWidth: true,
+            slotWidth: slotWidth
+        )
+        if button.imagePosition != .imageOnly {
+            button.imagePosition = .imageOnly
+        }
+        let length = MenuBarMergedLayout.separateStatusItemLength(for: content)
+        if slot.length != length {
+            slot.length = length
         }
         if old?.toolTip != content.toolTip { button.toolTip = content.toolTip }
         if old?.accessibilityTitle != content.accessibilityTitle {
             button.setAccessibilityTitle(content.accessibilityTitle)
         }
         shown[resource] = content
-    }
-
-    private func applyRenderedImage(
-        _ content: MenuBarResourceItemContent,
-        previous: MenuBarResourceItemContent?,
-        to button: NSStatusBarButton,
-        slot: StatusItemSlot
-    ) {
-        if previous?.usesRenderedImage != true || !button.title.isEmpty {
-            button.title = ""
-        }
-        if button.imageScaling != .scaleNone {
-            button.imageScaling = .scaleNone
-        }
-        button.image = MenuBarResourceRenderer.renderResourceImage(content)
-        if button.imagePosition != .imageOnly {
-            button.imagePosition = .imageOnly
-        }
-        let length = MenuBarMergedLayout.separateStatusItemLength(for: content.resource, style: content.style)
-        if slot.length != length {
-            slot.length = length
-        }
-    }
-
-    private func applyNativeButton(
-        _ content: MenuBarResourceItemContent,
-        previous: MenuBarResourceItemContent?,
-        to button: NSStatusBarButton,
-        slot: StatusItemSlot,
-        resource: MenuBarResource
-    ) {
-        let wasRendered = previous?.usesRenderedImage == true
-        if button.imageScaling != .scaleProportionallyDown {
-            button.imageScaling = .scaleProportionallyDown
-        }
-        if wasRendered || previous?.title != content.title {
-            button.title = content.title
-        }
-        if wasRendered || previous?.showsIcon != content.showsIcon {
-            button.image = content.showsIcon ? icon(for: resource) : nil
-            button.imagePosition = content.showsIcon ? .imageLeading : .noImage
-        }
-        if wasRendered || previous?.widestTitle != content.widestTitle || previous?.showsIcon != content.showsIcon {
-            let length = MenuBarMergedLayout.separateStatusItemLength(for: resource, style: content.style)
-            if slot.length != length {
-                slot.length = length
-            }
-        }
-    }
-
-    private func icon(for resource: MenuBarResource) -> NSImage {
-        if let icon = icons[resource] { return icon }
-        let icon = resource.icon
-        icons[resource] = icon
-        return icon
     }
 }

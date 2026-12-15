@@ -109,7 +109,11 @@ final class MenuBarMergedLayoutTests: XCTestCase {
                     )
                     let mainLength = rawMain == NSStatusItem.squareLength ? 22 : rawMain
                     let separateItemsWidth = visible.reduce(CGFloat(0)) { total, resource in
-                        total + MenuBarMergedLayout.separateStatusItemLength(for: resource, style: style)
+                        total + MenuBarMergedLayout.separateStatusItemLength(
+                            for: resource,
+                            style: style,
+                            snapshot: snapshot
+                        )
                     }
                     let separateTotal = mainLength + separateItemsWidth + CGFloat(visible.count) * systemStatusItemGap
 
@@ -130,8 +134,8 @@ final class MenuBarMergedLayoutTests: XCTestCase {
         defaults.set(true, forKey: MenuBarResource.power.preferenceKey)
         let preferences = MenuBarResourcePreferences(defaults: defaults)
 
-        let lowSnapshot = makeSnapshot(cpu: 0.05, memory: 0.10, gpu: 0.02, powerWatts: 10)
-        let highSnapshot = makeSnapshot(cpu: 0.99, memory: 0.95, gpu: 0.98, powerWatts: 120)
+        let lowSnapshot = makeSnapshot(cpu: 0.05, memory: 0.10, gpu: 0.02, powerWatts: 8)
+        let highTwoDigitSnapshot = makeSnapshot(cpu: 0.99, memory: 0.95, gpu: 0.98, powerWatts: 99)
 
         for style in MenuBarResourceStyle.allCases {
             defaults.set(style.rawValue, forKey: MenuBarResourcePreferences.unifiedStyleKey)
@@ -157,7 +161,7 @@ final class MenuBarMergedLayoutTests: XCTestCase {
                     displayMode: displayMode,
                     composition: highComposition,
                     isManual: true,
-                    snapshot: highSnapshot,
+                    snapshot: highTwoDigitSnapshot,
                     preferences: preferences
                 ))
                 XCTAssertEqual(lowState.tailWidth, highState.tailWidth, "\(style) / \(displayMode)")
@@ -175,6 +179,45 @@ final class MenuBarMergedLayoutTests: XCTestCase {
                 )
                 XCTAssertNotEqual(lowState, highState)
             }
+        }
+    }
+
+    @MainActor
+    func testMergedWidthStepsUpCleanlyAtThreeDigitsAndStaysConstantAboveHundred() throws {
+        defaults.set(MenuBarResourceArrangement.merged.rawValue, forKey: MenuBarResourcePreferences.arrangementKey)
+        defaults.set(true, forKey: MenuBarResource.cpu.preferenceKey)
+        defaults.set(true, forKey: MenuBarResource.power.preferenceKey)
+        let preferences = MenuBarResourcePreferences(defaults: defaults)
+        let twoDigit = makeSnapshot(cpu: 0.99, memory: 0.95, gpu: 0.98, powerWatts: 99)
+        let threeDigitLow = makeSnapshot(cpu: 1.0, memory: 1.0, gpu: 1.0, powerWatts: 110)
+        let threeDigitHigh = makeSnapshot(cpu: 1.0, memory: 1.0, gpu: 1.0, powerWatts: 480)
+        let composition = MenuBarStatusComposition.make(style: .fan, displayMode: .iconOnly, reading: nil)
+
+        for style in MenuBarResourceStyle.allCases {
+            defaults.set(style.rawValue, forKey: MenuBarResourcePreferences.unifiedStyleKey)
+            let twoState = try XCTUnwrap(MenuBarMergedLayout.makeState(
+                displayMode: .iconOnly,
+                composition: composition,
+                isManual: false,
+                snapshot: twoDigit,
+                preferences: preferences
+            ))
+            let threeLowState = try XCTUnwrap(MenuBarMergedLayout.makeState(
+                displayMode: .iconOnly,
+                composition: composition,
+                isManual: false,
+                snapshot: threeDigitLow,
+                preferences: preferences
+            ))
+            let threeHighState = try XCTUnwrap(MenuBarMergedLayout.makeState(
+                displayMode: .iconOnly,
+                composition: composition,
+                isManual: false,
+                snapshot: threeDigitHigh,
+                preferences: preferences
+            ))
+            XCTAssertGreaterThan(threeLowState.tailWidth, twoState.tailWidth, "\(style)")
+            XCTAssertEqual(threeLowState.tailWidth, threeHighState.tailWidth, "\(style)")
         }
     }
 

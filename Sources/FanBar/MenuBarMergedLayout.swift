@@ -27,8 +27,11 @@ enum MenuBarMergedLayout {
     static let itemSpacing: CGFloat = 8
     /// Extra breathing space between an icon-only fan glyph and the first resource.
     static let iconOnlyLeadingGap: CGFloat = 4
-    /// Horizontal button inset added to glyph + tail width for the status item length.
+    /// Horizontal button inset added to glyph + tail width for the merged status item length.
     static let buttonHorizontalInset: CGFloat = 6
+    /// Separate status items already sit inside macOS's system inter-item padding,
+    /// so their rendered template slots add no extra internal horizontal margin.
+    static let separateHorizontalInset: CGFloat = 0
 
     /// Returns nil when no enabled resource has a displayable reading so the
     /// status item stays on the ordinary main-item path.
@@ -52,7 +55,7 @@ enum MenuBarMergedLayout {
             )
         }
         let itemSlotWidths = items.map { item in
-            MenuBarResourceRenderer.slotWidth(for: item.resource, style: item.style)
+            MenuBarResourceRenderer.slotWidth(for: item)
         }
         let fanReadout = makeFanReadout(
             displayMode: displayMode,
@@ -95,22 +98,19 @@ enum MenuBarMergedLayout {
         return ceil(glyphWidth + tailWidth + buttonHorizontalInset)
     }
 
-    /// Separate `NSStatusItem.length` for one resource in the given style.
+    /// Separate `NSStatusItem.length` for one rendered resource content item.
+    static func separateStatusItemLength(for content: MenuBarResourceItemContent) -> CGFloat {
+        ceil(MenuBarResourceRenderer.slotWidth(for: content) + separateHorizontalInset)
+    }
+
+    /// Separate `NSStatusItem.length` for one resource in the given style and snapshot tier.
     static func separateStatusItemLength(
         for resource: MenuBarResource,
-        style: MenuBarResourceStyle
+        style: MenuBarResourceStyle,
+        snapshot: MenuBarResourceSnapshot = MenuBarResourceSnapshot()
     ) -> CGFloat {
-        switch style {
-        case .sparkline, .stacked:
-            return ceil(MenuBarResourceRenderer.slotWidth(for: resource, style: style) + 6)
-        case .icon, .label:
-            let content = MenuBarResourceItemContent.make(resource, snapshot: MenuBarResourceSnapshot(), style: style)
-            let titleWidth = (content.widestTitle as NSString).size(
-                withAttributes: [.font: MenuBarResourceRenderer.singleLineFont]
-            ).width
-            let iconWidth: CGFloat? = content.showsIcon ? MenuBarResourceRenderer.iconSide : nil
-            return MenuBarResourceItemContent.length(titleWidth: titleWidth, iconWidth: iconWidth)
-        }
+        let content = MenuBarResourceItemContent.make(resource, snapshot: snapshot, style: style)
+        return separateStatusItemLength(for: content)
     }
 
     /// Transparent attachment title reserving exact width in the button's title slot.

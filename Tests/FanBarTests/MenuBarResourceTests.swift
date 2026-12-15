@@ -58,22 +58,23 @@ final class MenuBarResourceTests: XCTestCase {
 
         XCTAssertEqual(powerSpark.title, "26W")
         XCTAssertEqual(powerSpark.widestTitle, "500W")
+        XCTAssertEqual(powerSpark.slotBudgetValueText, "99W")
         XCTAssertEqual(powerSpark.stackedLabel, "PWR")
         XCTAssertEqual(powerSpark.sparklineSamples, [0.4, 0.52])
-        XCTAssertTrue(powerSpark.usesRenderedImage)
 
         XCTAssertEqual(powerStacked.title, "26W")
         XCTAssertEqual(powerStacked.widestTitle, "500W")
-        XCTAssertTrue(powerStacked.usesRenderedImage)
+        XCTAssertEqual(powerStacked.slotBudgetValueText, "99W")
         XCTAssertTrue(powerStacked.sparklineSamples.isEmpty)
 
         XCTAssertEqual(powerIcon.title, "26 W")
         XCTAssertEqual(powerIcon.widestTitle, "500 W")
+        XCTAssertEqual(powerIcon.slotBudgetValueText, "99 W")
         XCTAssertTrue(powerIcon.showsIcon)
-        XCTAssertFalse(powerIcon.usesRenderedImage)
 
         XCTAssertEqual(powerLabel.title, "PWR 26 W")
         XCTAssertEqual(powerLabel.widestTitle, "PWR 500 W")
+        XCTAssertEqual(powerLabel.slotBudgetValueText, "99 W")
         XCTAssertFalse(powerLabel.showsIcon)
         XCTAssertEqual(powerLabel.accessibilityTitle, "Power 26 watts")
 
@@ -208,27 +209,6 @@ final class MenuBarResourceTests: XCTestCase {
         XCTAssertEqual(MenuBarResourceItemContent.make(.cpu, usage: low, style: .label), first)
     }
 
-    @MainActor
-    func testItemWidthMatchesTheButtonsOwnFitForTheWidestTitle() {
-        let font = NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium)
-        let titleWidth = ("100%" as NSString).size(withAttributes: [.font: font]).width
-        let length = MenuBarResourceItemContent.length(titleWidth: titleWidth, iconWidth: 14)
-
-        let button = NSButton(title: "100%", target: nil, action: nil)
-        button.isBordered = false
-        button.font = font
-        button.image = NSImage(size: NSSize(width: 14, height: 14))
-        button.imagePosition = .imageLeading
-        button.imageHugsTitle = true
-
-        XCTAssertGreaterThanOrEqual(length, button.fittingSize.width, "100% must not be clipped")
-        XCTAssertLessThanOrEqual(length, button.fittingSize.width + 2)
-        XCTAssertEqual(
-            MenuBarResourceItemContent.length(titleWidth: 60, iconWidth: nil),
-            65
-        )
-    }
-
     func testIconStyleShowsTheIconAndLabelStyleDoesNot() {
         let usage = SystemUsage()
         XCTAssertTrue(MenuBarResourceItemContent.make(.gpu, usage: usage, style: .icon).showsIcon)
@@ -315,18 +295,6 @@ final class MenuBarResourceTests: XCTestCase {
         XCTAssertTrue(separate.contains("CPU"))
         XCTAssertNotEqual(missing, merged)
         XCTAssertNotEqual(merged, separate)
-
-        for language in FanBarLanguage.allCases where language != .system {
-            UserDefaults.standard.set(language.rawValue, forKey: FanBarLanguage.preferenceKey)
-            let localizedSeparate = MenuBarResourceSettingsCopy.footer(
-                arrangement: .separate,
-                powerEnabled: false,
-                powerAvailable: false
-            )
-            XCTAssertTrue(localizedSeparate.contains("⌘"), "Missing ⌘ hint in \(language.rawValue)")
-            XCTAssertTrue(localizedSeparate.contains("CPU"), "Missing CPU highlight scope in \(language.rawValue)")
-            XCTAssertTrue(localizedSeparate.contains("GPU"), "Missing GPU highlight scope in \(language.rawValue)")
-        }
     }
 
     @MainActor

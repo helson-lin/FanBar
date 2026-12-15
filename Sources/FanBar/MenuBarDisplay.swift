@@ -270,7 +270,7 @@ enum MenuBarResource: String, CaseIterable {
         MenuBarResourceItemContent.make(self, usage: usage, style: style).title
     }
 
-    func valueText(for usage: SystemUsage) -> String {
+    func roundedPercent(for usage: SystemUsage) -> Int? {
         let fraction: Double?
         switch self {
         case .cpu: fraction = usage.cpuFraction
@@ -278,8 +278,13 @@ enum MenuBarResource: String, CaseIterable {
         case .gpu: fraction = usage.gpuFraction
         case .power: fraction = nil
         }
-        guard let value = fraction, value.isFinite else { return "—" }
-        return "\(Int((min(max(value, 0), 1) * 100).rounded()))%"
+        guard let value = fraction, value.isFinite else { return nil }
+        return Int((min(max(value, 0), 1) * 100).rounded())
+    }
+
+    func valueText(for usage: SystemUsage) -> String {
+        guard let percent = roundedPercent(for: usage) else { return "—" }
+        return "\(percent)%"
     }
 }
 

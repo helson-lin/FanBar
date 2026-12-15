@@ -309,6 +309,51 @@ final class MenuBarBeautifyRegressionTests: XCTestCase {
         }
     }
 
+    @MainActor
+    func testSeparateStatusItemLengthEliminatesExtraPaddingAndExpandsAtThreeDigits() {
+        let everyday = makeFullSnapshot(cpu: 0.24, powerWatts: 28)
+        var saturatedUsage = SystemUsage()
+        saturatedUsage.cpuFraction = 1.0
+        saturatedUsage.gpuFraction = 0.996
+        saturatedUsage.memory = MemoryBreakdown(
+            appBytes: 100,
+            cachedBytes: 0,
+            compressedBytes: 0,
+            totalBytes: 100,
+            swapUsedBytes: nil
+        )
+        let saturated = MenuBarResourceSnapshot(
+            usage: saturatedUsage,
+            power: SystemPowerReadout(watts: 150)
+        )
+
+        for style in MenuBarResourceStyle.allCases {
+            for resource in MenuBarResource.allCases {
+                let compactContent = MenuBarResourceItemContent.make(resource, snapshot: everyday, style: style)
+                let expandedContent = MenuBarResourceItemContent.make(resource, snapshot: saturated, style: style)
+                let compactLength = MenuBarMergedLayout.separateStatusItemLength(for: compactContent)
+                let expandedLength = MenuBarMergedLayout.separateStatusItemLength(for: expandedContent)
+
+                XCTAssertEqual(compactLength, MenuBarResourceRenderer.slotWidth(for: compactContent))
+                XCTAssertLessThan(compactLength, expandedLength, "\(resource) / \(style)")
+            }
+        }
+    }
+
+    func testSeparateFooterIncludesCommandDragAndHighlightScopeAcrossLanguages() {
+        for language in FanBarLanguage.allCases where language != .system {
+            UserDefaults.standard.set(language.rawValue, forKey: FanBarLanguage.preferenceKey)
+            let localizedSeparate = MenuBarResourceSettingsCopy.footer(
+                arrangement: .separate,
+                powerEnabled: false,
+                powerAvailable: false
+            )
+            XCTAssertTrue(localizedSeparate.contains("⌘"), "Missing ⌘ hint in \(language.rawValue)")
+            XCTAssertTrue(localizedSeparate.contains("CPU"), "Missing CPU highlight scope in \(language.rawValue)")
+            XCTAssertTrue(localizedSeparate.contains("GPU"), "Missing GPU highlight scope in \(language.rawValue)")
+        }
+    }
+
     private func makeSnapshot(cpu: Double) -> MenuBarResourceSnapshot {
         var usage = SystemUsage()
         usage.cpuFraction = cpu

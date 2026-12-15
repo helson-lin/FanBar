@@ -149,6 +149,22 @@ struct MenuBarResourceSnapshot: Equatable, Sendable {
         }
     }
 
+    /// Two-digit everyday budget (`99%` / `99 W`) below 100, stepping up to the
+    /// three-digit ceiling (`100%` / `500 W`) only when the displayed reading reaches 100+.
+    func slotBudgetValueText(for resource: MenuBarResource, compact: Bool) -> String {
+        switch resource {
+        case .cpu, .memory, .gpu:
+            let reachesThreeDigits = (resource.roundedPercent(for: usage) ?? 0) >= 100
+            return reachesThreeDigits ? "100%" : "99%"
+        case .power:
+            let reachesThreeDigits = (power?.watts ?? 0) >= 100
+            if reachesThreeDigits {
+                return compact ? SystemPowerReadout.widestCompactValueText : SystemPowerReadout.widestValueText
+            }
+            return compact ? SystemPowerReadout.twoDigitCompactValueText : SystemPowerReadout.twoDigitValueText
+        }
+    }
+
     func accessibilityTitle(for resource: MenuBarResource) -> String {
         if resource == .power, let power {
             return power.accessibilityLabel

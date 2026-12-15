@@ -93,7 +93,12 @@ struct SystemPowerReadout: Equatable, Sendable {
     /// Compact unitless-space form for stacked and sparkline menu bar slots.
     var compactValueText: String { fanBarFormat("%dW", "%dW", watts) }
 
-    /// The widest reading `plausibleWatts` allows, used to reserve fixed menu bar width.
+    /// Everyday two-digit reading budget (`1–99 W`), keeping the slot compact below 100 W.
+    static var twoDigitValueText: String { fanBarFormat("%d W", "%d W", 99) }
+
+    static var twoDigitCompactValueText: String { fanBarFormat("%dW", "%dW", 99) }
+
+    /// The widest reading `plausibleWatts` allows, used for `>= 100 W` and Settings column alignment.
     static var widestValueText: String { fanBarFormat("%d W", "%d W", 500) }
 
     static var widestCompactValueText: String { fanBarFormat("%dW", "%dW", 500) }
