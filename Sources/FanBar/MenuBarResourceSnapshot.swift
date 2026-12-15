@@ -226,13 +226,12 @@ struct MenuBarResourceSettingsState: Equatable {
 
     private static func resolveArrangement(
         _ rawValue: String?,
-        enabledResources: [MenuBarResource: Bool]
+        enabledResources _: [MenuBarResource: Bool]
     ) -> MenuBarResourceArrangement {
         if let rawValue, !rawValue.isEmpty {
             return MenuBarResourceArrangement(rawValue: rawValue) ?? .merged
         }
-        let hasLegacyEnabled = legacyResources.contains { enabledResources[$0] == true }
-        return hasLegacyEnabled ? .separate : .merged
+        return .separate
     }
 
     private static func resolveUnifiedStyle(
