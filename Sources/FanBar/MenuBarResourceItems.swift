@@ -2,8 +2,8 @@ import AppKit
 import FanBarShared
 
 /// Which resource items show, how they are arranged, and in which style.
-/// Missing switches mean off; upgraded users with an existing switch keep
-/// Separate arrangement until they opt into Merged.
+/// Missing switches mean off; unset or unknown arrangement defaults to
+/// Separate until the user opts into Merged.
 struct MenuBarResourcePreferences {
     static let unifiedStyleKey = "fanbar.menuBarResource.style"
     static let arrangementKey = MenuBarResourceArrangement.preferenceKey

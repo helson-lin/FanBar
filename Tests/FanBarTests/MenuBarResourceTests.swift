@@ -140,9 +140,13 @@ final class MenuBarResourceTests: XCTestCase {
             XCTAssertEqual(preferences.style(resource), .sparkline)
         }
 
-        // Unknown arrangement rawValue falls back cleanly to merged.
-        defaults.set("unknown", forKey: MenuBarResourcePreferences.arrangementKey)
+        // Explicit Merged preference is respected.
+        defaults.set(MenuBarResourceArrangement.merged.rawValue, forKey: MenuBarResourcePreferences.arrangementKey)
         XCTAssertEqual(preferences.arrangement(), .merged)
+
+        // Unknown arrangement rawValue falls back cleanly to separate.
+        defaults.set("unknown", forKey: MenuBarResourcePreferences.arrangementKey)
+        XCTAssertEqual(preferences.arrangement(), .separate)
     }
 
     func testUnifiedStyleFallsBackToDisabledLegacyStyleBeforeIcon() {
