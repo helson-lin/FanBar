@@ -122,7 +122,7 @@ struct MenuBarStatusLabel: View {
                 "FanBar，%@模式",
                 "FanBar, %@ mode",
                 controller.mode == .automatic
-                    ? fanBarText("系统", "automatic")
+                    ? fanBarText("自动", "automatic")
                     : fanBarText("手动", "manual")
             )
         }
@@ -130,70 +130,103 @@ struct MenuBarStatusLabel: View {
     }
 }
 
-/// Optional independent status items. Missing preferences deliberately default to off.
+/// Optional menu bar resource items. Missing preferences deliberately default to off.
 enum MenuBarResource: String, CaseIterable {
-    case cpu, memory, gpu
+    case cpu, memory, gpu, power
 
     var preferenceKey: String { "fanbar.menuBarResource.\(rawValue)" }
     var stylePreferenceKey: String { "\(preferenceKey).style" }
+
     /// A shared template glyph keeps the settings preview and status item identical.
     var icon: NSImage {
         let resource = self
         let image = NSImage(size: NSSize(width: 14, height: 14), flipped: false) { _ in
             NSColor.black.setStroke()
             NSColor.black.setFill()
-            func line(_ start: NSPoint, _ end: NSPoint) {
-                let path = NSBezierPath()
-                path.lineWidth = 1.1
-                path.lineCapStyle = .round
-                path.move(to: start)
-                path.line(to: end)
-                path.stroke()
-            }
-            let rect: NSRect = resource == .memory
-                ? NSRect(x: 1.5, y: 4.0, width: 11, height: 6)
-                : NSRect(x: 3, y: 3, width: 8, height: 8)
-            if resource != .gpu {
-                let outline = NSBezierPath(roundedRect: rect, xRadius: 1.6, yRadius: 1.6)
-                outline.lineWidth = 1.1
-                outline.stroke()
-            }
-            switch resource {
-            case .cpu:
-                for position in [5.0, 9.0] {
-                    line(NSPoint(x: position, y: 1.5), NSPoint(x: position, y: 3))
-                    line(NSPoint(x: position, y: 11), NSPoint(x: position, y: 12.5))
-                    line(NSPoint(x: 1.5, y: position), NSPoint(x: 3, y: position))
-                    line(NSPoint(x: 11, y: position), NSPoint(x: 12.5, y: position))
-                }
-                NSBezierPath(roundedRect: NSRect(x: 5.25, y: 5.25, width: 3.5, height: 3.5), xRadius: 0.8, yRadius: 0.8).fill()
-            case .memory:
-                for x in [4.5, 7.0, 9.5] {
-                    line(NSPoint(x: x, y: 6), NSPoint(x: x, y: 8))
-                }
-            case .gpu:
-                // A horizontal expansion card: bracket, vents, fan and contacts.
-                // The off-centre fan avoids a camera-like silhouette.
-                let board = NSBezierPath(roundedRect: NSRect(x: 2, y: 4, width: 10, height: 6), xRadius: 0.7, yRadius: 0.7)
-                board.lineWidth = 1.1
-                board.stroke()
-                line(NSPoint(x: 1, y: 3), NSPoint(x: 1, y: 11))
-                line(NSPoint(x: 1, y: 4), NSPoint(x: 2, y: 4))
-                line(NSPoint(x: 1, y: 10), NSPoint(x: 2, y: 10))
-                for x in [4.0, 6.0, 8.0, 10.0] {
-                    line(NSPoint(x: x, y: 3), NSPoint(x: x, y: 4))
-                }
-                line(NSPoint(x: 3.8, y: 5.7), NSPoint(x: 3.8, y: 8.3))
-                line(NSPoint(x: 5.5, y: 5.7), NSPoint(x: 5.5, y: 8.3))
-                let fan = NSBezierPath(ovalIn: NSRect(x: 7, y: 5.25, width: 3.5, height: 3.5))
-                fan.lineWidth = 1.1
-                fan.stroke()
-                NSBezierPath(ovalIn: NSRect(x: 8.3, y: 6.55, width: 0.9, height: 0.9)).fill()
-            }
+            resource.drawIcon()
             return true
         }
         image.isTemplate = true
         return image
+    }
+
+    private func drawIcon() {
+        switch self {
+        case .cpu:
+            Self.drawCPUIcon()
+        case .memory:
+            Self.drawMemoryIcon()
+        case .gpu:
+            Self.drawGPUIcon()
+        case .power:
+            Self.drawPowerIcon()
+        }
+    }
+
+    private static func strokeLine(_ start: NSPoint, _ end: NSPoint) {
+        let path = NSBezierPath()
+        path.lineWidth = 1.1
+        path.lineCapStyle = .round
+        path.move(to: start)
+        path.line(to: end)
+        path.stroke()
+    }
+
+    private static func drawCPUIcon() {
+        let outline = NSBezierPath(roundedRect: NSRect(x: 3, y: 3, width: 8, height: 8), xRadius: 1.6, yRadius: 1.6)
+        outline.lineWidth = 1.1
+        outline.stroke()
+        for position in [5.0, 9.0] {
+            strokeLine(NSPoint(x: position, y: 1.5), NSPoint(x: position, y: 3))
+            strokeLine(NSPoint(x: position, y: 11), NSPoint(x: position, y: 12.5))
+            strokeLine(NSPoint(x: 1.5, y: position), NSPoint(x: 3, y: position))
+            strokeLine(NSPoint(x: 11, y: position), NSPoint(x: 12.5, y: position))
+        }
+        NSBezierPath(roundedRect: NSRect(x: 5.25, y: 5.25, width: 3.5, height: 3.5), xRadius: 0.8, yRadius: 0.8).fill()
+    }
+
+    private static func drawMemoryIcon() {
+        let outline = NSBezierPath(roundedRect: NSRect(x: 1.5, y: 4.0, width: 11, height: 6), xRadius: 1.6, yRadius: 1.6)
+        outline.lineWidth = 1.1
+        outline.stroke()
+        for x in [4.5, 7.0, 9.5] {
+            strokeLine(NSPoint(x: x, y: 6), NSPoint(x: x, y: 8))
+        }
+    }
+
+    private static func drawGPUIcon() {
+        // A horizontal expansion card: bracket, vents, fan and contacts.
+        // The off-centre fan avoids a camera-like silhouette.
+        let board = NSBezierPath(roundedRect: NSRect(x: 2, y: 4, width: 10, height: 6), xRadius: 0.7, yRadius: 0.7)
+        board.lineWidth = 1.1
+        board.stroke()
+        strokeLine(NSPoint(x: 1, y: 3), NSPoint(x: 1, y: 11))
+        strokeLine(NSPoint(x: 1, y: 4), NSPoint(x: 2, y: 4))
+        strokeLine(NSPoint(x: 1, y: 10), NSPoint(x: 2, y: 10))
+        for x in [4.0, 6.0, 8.0, 10.0] {
+            strokeLine(NSPoint(x: x, y: 3), NSPoint(x: x, y: 4))
+        }
+        strokeLine(NSPoint(x: 3.8, y: 5.7), NSPoint(x: 3.8, y: 8.3))
+        strokeLine(NSPoint(x: 5.5, y: 5.7), NSPoint(x: 5.5, y: 8.3))
+        let fan = NSBezierPath(ovalIn: NSRect(x: 7, y: 5.25, width: 3.5, height: 3.5))
+        fan.lineWidth = 1.1
+        fan.stroke()
+        NSBezierPath(ovalIn: NSRect(x: 8.3, y: 6.55, width: 0.9, height: 0.9)).fill()
+    }
+
+    private static func drawPowerIcon() {
+        let bolt = NSBezierPath()
+        bolt.move(to: NSPoint(x: 8.0, y: 12.5))
+        bolt.line(to: NSPoint(x: 3.4, y: 6.3))
+        bolt.line(to: NSPoint(x: 6.7, y: 6.3))
+        bolt.line(to: NSPoint(x: 6.0, y: 1.5))
+        bolt.line(to: NSPoint(x: 10.6, y: 7.7))
+        bolt.line(to: NSPoint(x: 7.3, y: 7.7))
+        bolt.close()
+        bolt.lineJoinStyle = .round
+        bolt.lineWidth = 0.6
+        bolt.fill()
+        bolt.stroke()
     }
 
     var label: String {
@@ -201,6 +234,17 @@ enum MenuBarResource: String, CaseIterable {
         case .cpu: "CPU"
         case .memory: fanBarText("内存", "MEM")
         case .gpu: "GPU"
+        case .power: fanBarText("功耗", "PWR")
+        }
+    }
+
+    /// Compact uppercase tag used by the stacked and sparkline styles.
+    var stackedLabel: String {
+        switch self {
+        case .cpu: "CPU"
+        case .memory: "RAM"
+        case .gpu: "GPU"
+        case .power: "PWR"
         }
     }
 
@@ -209,14 +253,16 @@ enum MenuBarResource: String, CaseIterable {
         case .cpu: fanBarText("CPU 使用率", "CPU usage")
         case .memory: fanBarText("内存使用率", "Memory usage")
         case .gpu: fanBarText("GPU 使用率", "GPU usage")
+        case .power: SystemPowerReadout.title
         }
     }
 
-    var panelResource: PanelResourceList.Resource {
+    var panelResource: PanelResourceList.Resource? {
         switch self {
         case .cpu: .cpu
         case .memory: .memory
         case .gpu: .gpu
+        case .power: nil
         }
     }
 
@@ -224,26 +270,39 @@ enum MenuBarResource: String, CaseIterable {
         MenuBarResourceItemContent.make(self, usage: usage, style: style).title
     }
 
-    func valueText(for usage: SystemUsage) -> String {
+    func roundedPercent(for usage: SystemUsage) -> Int? {
         let fraction: Double?
         switch self {
         case .cpu: fraction = usage.cpuFraction
         case .memory: fraction = usage.memoryFraction
         case .gpu: fraction = usage.gpuFraction
+        case .power: fraction = nil
         }
-        guard let value = fraction, value.isFinite else { return "—" }
-        return "\(Int((min(max(value, 0), 1) * 100).rounded()))%"
+        guard let value = fraction, value.isFinite else { return nil }
+        return Int((min(max(value, 0), 1) * 100).rounded())
+    }
+
+    func valueText(for usage: SystemUsage) -> String {
+        guard let percent = roundedPercent(for: usage) else { return "—" }
+        return "\(percent)%"
     }
 }
 
-/// Per-resource presentation. Explicitly saved choices are preserved.
+/// Resource presentation style in the menu bar.
 enum MenuBarResourceStyle: String, CaseIterable, Identifiable {
-    case label, icon
+    case sparkline
+    case stacked
+    case icon
+    case label
+
     var id: String { rawValue }
+
     var title: String {
         switch self {
-        case .label: fanBarText("名称与数值", "Label and value")
-        case .icon: fanBarText("图标与数值", "Icon and value")
+        case .sparkline: fanBarText("折线趋势", "Sparkline")
+        case .stacked: fanBarText("双行紧凑", "Stacked")
+        case .icon: fanBarText("图标数值", "Icon")
+        case .label: fanBarText("单行文字", "Label")
         }
     }
 }

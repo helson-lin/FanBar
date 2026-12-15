@@ -34,6 +34,16 @@ final class LegacyStatusItemController: NSObject {
     }()
 
     private var stackedLabelLeading: NSLayoutConstraint?
+    /// Draws fan readout + enabled resources inside one tight status item in Merged mode.
+    private lazy var mergedStrip: MenuBarMergedStripView = {
+        let strip = MenuBarMergedStripView()
+        strip.translatesAutoresizingMaskIntoConstraints = false
+        strip.isHidden = true
+        return strip
+    }()
+
+    private var mergedStripLeading: NSLayoutConstraint?
+    private var mergedStripWidth: NSLayoutConstraint?
     /// NSPopover keeps its content view alive after closing, so continuous
     /// animations inside it must be told when nobody can see them.
     private let panelVisibility = PanelVisibility()
@@ -86,6 +96,7 @@ final class LegacyStatusItemController: NSObject {
                 self?.scheduleRefresh()
             }
         }
+        MenuBarResourcePreferences().persistMigrationIfNeeded()
         updateButton()
         updateResourceItems()
     }
@@ -161,7 +172,7 @@ final class LegacyStatusItemController: NSObject {
 
     private func updateResourceItems() {
         guard let controller else { return }
-        resourceItems.update(usage: controller.usage) { [weak self] button in
+        resourceItems.update(snapshot: controller.menuBarResourceSnapshot) { [weak self] button in
             guard let self, self.activeButton === button, self.popover?.isShown == true else { return }
             self.closePopover(nil)
         }
@@ -276,29 +287,102 @@ final class LegacyStatusItemController: NSObject {
             )
         )
         updateIcon(style: iconStyle, showsGlyph: composition.showsGlyph, on: button, controller: controller)
+        let iconWidth = composition.showsGlyph ? (button.image?.size.width ?? MenuBarIconStyle.canvasSide) : 0
+        let preferences = MenuBarResourcePreferences()
+        if preferences.arrangement() == .merged,
+           let mergedState = MenuBarMergedLayout.makeState(
+               displayMode: displayMode,
+               composition: composition,
+               isManual: controller.isManualStatus,
+               snapshot: controller.menuBarResourceSnapshot,
+               preferences: preferences
+           ) {
+            applyMergedButton(
+                mergedState,
+                toolTip: toolTip,
+                iconWidth: iconWidth,
+                showsGlyph: composition.showsGlyph,
+                on: button
+            )
+            return
+        }
+        hideMergedStrip()
         let content = MenuBarButtonContent.make(
             displayMode: displayMode,
             text: composition.text,
             toolTip: toolTip,
-            iconWidth: composition.showsGlyph ? (button.image?.size.width ?? MenuBarIconStyle.canvasSide) : 0,
+            iconWidth: iconWidth,
             showsGlyph: composition.showsGlyph
         )
-        buttonWriter.apply(content, to: button, statusItem: statusItem)
+        let layoutChanged = buttonWriter.apply(content, to: button, statusItem: statusItem)
         if content.isStacked, let text = composition.text {
             installStackedLabelIfNeeded(in: button)
             stackedLabel.text = text
         }
         if stackedLabel.isHidden == content.isStacked { stackedLabel.isHidden = !content.isStacked }
         if content.isStacked {
-            alignStackedLabel(in: button)
+            alignStackedLabel(in: button, layoutWindow: layoutChanged)
         }
+    }
+
+    private func applyMergedButton(
+        _ state: MenuBarMergedStripState,
+        toolTip: String,
+        iconWidth: CGFloat,
+        showsGlyph: Bool,
+        on button: NSStatusBarButton
+    ) {
+        let content = MenuBarButtonContent.makeMerged(
+            tailWidth: state.tailWidth,
+            toolTip: toolTip,
+            accessibilityTitle: state.accessibilityTitle,
+            iconWidth: iconWidth,
+            showsGlyph: showsGlyph
+        )
+        let layoutChanged = buttonWriter.apply(content, to: button, statusItem: statusItem)
+        if !stackedLabel.isHidden { stackedLabel.isHidden = true }
+        installMergedStripIfNeeded(in: button, width: state.tailWidth)
+        if mergedStripWidth?.constant != state.tailWidth {
+            mergedStripWidth?.constant = state.tailWidth
+        }
+        mergedStrip.state = state
+        if mergedStrip.isHidden { mergedStrip.isHidden = false }
+        StackedStatusLabelLayout.align(
+            in: button,
+            leadingConstraint: mergedStripLeading,
+            layoutWindow: layoutChanged
+        )
+    }
+
+    private func hideMergedStrip() {
+        if !mergedStrip.isHidden { mergedStrip.isHidden = true }
+        mergedStrip.state = nil
+    }
+
+    private func installMergedStripIfNeeded(in button: NSStatusBarButton, width: CGFloat) {
+        guard mergedStrip.superview !== button else { return }
+        button.addSubview(mergedStrip)
+        let leading = mergedStrip.leadingAnchor.constraint(equalTo: button.leadingAnchor)
+        let widthConstraint = mergedStrip.widthAnchor.constraint(equalToConstant: width)
+        NSLayoutConstraint.activate([
+            leading,
+            mergedStrip.topAnchor.constraint(equalTo: button.topAnchor),
+            mergedStrip.bottomAnchor.constraint(equalTo: button.bottomAnchor),
+            widthConstraint
+        ])
+        mergedStripLeading = leading
+        mergedStripWidth = widthConstraint
     }
 
     /// `titleRect` is only valid after AppKit lays out the resized status item.
     /// The overlay must move after that pass, and lay out again with its new
     /// leading constant so it does not sit under the icon.
-    private func alignStackedLabel(in button: NSButton) {
-        StackedStatusLabelLayout.align(in: button, leadingConstraint: stackedLabelLeading)
+    private func alignStackedLabel(in button: NSButton, layoutWindow: Bool) {
+        StackedStatusLabelLayout.align(
+            in: button,
+            leadingConstraint: stackedLabelLeading,
+            layoutWindow: layoutWindow
+        )
     }
 
     private func installStackedLabelIfNeeded(in button: NSStatusBarButton) {
