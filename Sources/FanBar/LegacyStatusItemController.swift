@@ -167,7 +167,11 @@ final class LegacyStatusItemController: NSObject {
         activeButton = button
         installPanelContentIfNeeded(in: popover)
         NSApplication.shared.activate(ignoringOtherApps: true)
-        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        guard popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY) else {
+            panelVisibility.focusedResource = nil
+            activeButton = nil
+            return
+        }
         popover.window?.makeKey()
         clearInitialFocus(in: popover)
         startOutsideClickMonitoring()

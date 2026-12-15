@@ -61,12 +61,18 @@ final class MenuBarPanelPopover: NSObject {
     @discardableResult
     func show(relativeTo bounds: NSRect, of view: NSView, preferredEdge: NSRectEdge) -> Bool {
         guard !isOpen else { return false }
-        if popover.isShown {
+        let replacedClosing = popover.isShown
+        if replacedClosing {
             replaceClosingPopover()
         }
         isClosing = false
-        popover.appearance = nil
-        popover.show(relativeTo: bounds, of: view, preferredEdge: preferredEdge)
+        if view.window != nil, popover.contentViewController != nil {
+            popover.appearance = nil
+            popover.show(relativeTo: bounds, of: view, preferredEdge: preferredEdge)
+        }
+        if !popover.isShown, replacedClosing {
+            onDidClose?()
+        }
         return popover.isShown
     }
 

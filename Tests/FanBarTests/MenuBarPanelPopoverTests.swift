@@ -33,7 +33,7 @@ final class MenuBarPanelPopoverTests: XCTestCase {
         let shortcutAction = MenuBarPanelToggleAction.forShortcut(isShown: popover.isShown, isClosing: popover.isClosing)
         XCTAssertEqual(shortcutAction, .open)
 
-        let wasStillShown = firstPopover.isShown
+        XCTAssertTrue(firstPopover.isShown)
         XCTAssertTrue(popover.show(relativeTo: host.anchor.bounds, of: host.anchor, preferredEdge: .minY))
         XCTAssertTrue(popover.isOpen)
         XCTAssertTrue(popover.isShown)
@@ -41,9 +41,7 @@ final class MenuBarPanelPopoverTests: XCTestCase {
         XCTAssertEqual(counts.willShow, 2)
         XCTAssertTrue(popover.contentViewController === originalVC)
         XCTAssertEqual(popover.contentSize, size)
-        if wasStillShown {
-            XCTAssertFalse(popover.popover === firstPopover)
-        }
+        XCTAssertFalse(popover.popover === firstPopover)
 
         // Wait past AppKit's ~0.5 s close animation so a stale popoverDidClose would surface.
         RunLoop.main.run(until: Date().addingTimeInterval(0.7))
@@ -109,14 +107,11 @@ final class MenuBarPanelPopoverTests: XCTestCase {
         // Cutting short an in-flight animated close completes cleanup via onDidClose.
         RunLoop.main.run(until: Date().addingTimeInterval(0.02))
         popover.performClose(nil)
-        if popover.isClosing {
-            popover.closeImmediately()
-            XCTAssertFalse(popover.isClosing)
-            XCTAssertFalse(popover.isShown)
-            XCTAssertEqual(didClose, 1)
-        } else {
-            popover.closeImmediately()
-        }
+        XCTAssertTrue(popover.isClosing)
+        popover.closeImmediately()
+        XCTAssertFalse(popover.isClosing)
+        XCTAssertFalse(popover.isShown)
+        XCTAssertEqual(didClose, 1)
 
         popover.releaseContentIfClosed()
         XCTAssertNil(popover.contentViewController)
@@ -152,6 +147,36 @@ final class MenuBarPanelPopoverTests: XCTestCase {
         XCTAssertEqual(willClose, 1)
 
         popover.closeImmediately()
+    }
+
+    @MainActor
+    func testFailedReopenDuringAnimatedCloseCompletesCloseCallback() {
+        let host = makeAnchorWindow()
+        defer { host.window.orderOut(nil) }
+
+        let counts = CallbackCounts()
+        let popover = makePopover(content: makeContentController(), size: NSSize(width: 120, height: 80), counts: counts)
+
+        XCTAssertTrue(popover.show(relativeTo: host.anchor.bounds, of: host.anchor, preferredEdge: .minY))
+        RunLoop.main.run(until: Date().addingTimeInterval(0.02))
+
+        popover.performClose(nil)
+        XCTAssertTrue(popover.isClosing)
+        XCTAssertEqual(counts.didClose, 0)
+
+        let detachedView = NSView(frame: NSRect(x: 0, y: 0, width: 40, height: 20))
+        XCTAssertFalse(popover.show(relativeTo: detachedView.bounds, of: detachedView, preferredEdge: .minY))
+        XCTAssertFalse(popover.isOpen)
+        XCTAssertFalse(popover.isShown)
+        XCTAssertFalse(popover.isClosing)
+        XCTAssertEqual(counts.didClose, 1)
+
+        // Wait past the retired popover's close animation to ensure no duplicate callback fires.
+        RunLoop.main.run(until: Date().addingTimeInterval(0.7))
+        XCTAssertEqual(counts.didClose, 1)
+
+        XCTAssertFalse(popover.show(relativeTo: detachedView.bounds, of: detachedView, preferredEdge: .minY))
+        XCTAssertEqual(counts.didClose, 1)
     }
 
     // MARK: Helpers
