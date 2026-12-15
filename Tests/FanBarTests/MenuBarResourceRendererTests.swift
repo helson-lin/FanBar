@@ -77,6 +77,40 @@ final class MenuBarResourceRendererTests: XCTestCase {
         }
     }
 
+    func testStandaloneMergedStripTintsIconStyleTemplatesInDarkAppearance() throws {
+        let suite = try XCTUnwrap(UserDefaults(suiteName: "MenuBarResourceRendererTests.\(UUID().uuidString)"))
+        suite.set(true, forKey: MenuBarResource.cpu.preferenceKey)
+        suite.set(MenuBarResourceStyle.icon.rawValue, forKey: MenuBarResourcePreferences.unifiedStyleKey)
+        var usage = SystemUsage()
+        usage.cpuFraction = 0.42
+        let snapshot = MenuBarResourceSnapshot(usage: usage)
+        let composition = MenuBarStatusComposition.make(style: .none, displayMode: .iconOnly, reading: nil)
+        let state = try XCTUnwrap(MenuBarMergedLayout.makeState(
+            displayMode: .iconOnly,
+            composition: composition,
+            isManual: false,
+            snapshot: snapshot,
+            preferences: MenuBarResourcePreferences(defaults: suite)
+        ))
+
+        let standalone = MenuBarMergedStripView(frame: NSRect(x: 0, y: 0, width: state.tailWidth, height: 22))
+        standalone.appearance = NSAppearance(named: .darkAqua)
+        standalone.state = state
+
+        let rep = try XCTUnwrap(standalone.bitmapImageRepForCachingDisplay(in: standalone.bounds))
+        standalone.cacheDisplay(in: standalone.bounds, to: rep)
+        let scaleX = CGFloat(rep.pixelsWide) / max(standalone.bounds.width, 1)
+        let iconMaxPixelX = min(Int(floor(MenuBarResourceRenderer.iconSide * scaleX)), rep.pixelsWide)
+        var iconPeakLuminance: CGFloat = 0
+        for y in 0..<rep.pixelsHigh {
+            for x in 0..<iconMaxPixelX {
+                guard let color = rep.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { continue }
+                iconPeakLuminance = max(iconPeakLuminance, color.redComponent * color.alphaComponent)
+            }
+        }
+        XCTAssertGreaterThan(iconPeakLuminance, 0.7, "Standalone fallback must tint .icon template glyphs with ink")
+    }
+
     private func visiblePixelCount(of image: NSImage) throws -> Int {
         let width = max(Int(ceil(image.size.width * 2)), 2)
         let height = max(Int(ceil(image.size.height * 2)), 2)

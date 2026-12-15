@@ -211,6 +211,7 @@ final class MenuBarResourceItems {
     private var shown: [MenuBarResource: MenuBarResourceItemContent] = [:]
     private var icons: [MenuBarResource: NSImage] = [:]
     private var enabledResources: Set<MenuBarResource>
+    private var pendingForceVisible: Set<MenuBarResource> = []
 
     init(
         preferences: MenuBarResourcePreferences = MenuBarResourcePreferences(),
@@ -244,7 +245,8 @@ final class MenuBarResourceItems {
     /// anchored to it can close first.
     func update(snapshot: MenuBarResourceSnapshot, willRemove: (NSStatusBarButton) -> Void) {
         let currentlyEnabled = Set(MenuBarResource.allCases.filter { preferences.isEnabled($0) })
-        let newlyEnabled = currentlyEnabled.subtracting(enabledResources)
+        pendingForceVisible.formUnion(currentlyEnabled.subtracting(enabledResources))
+        pendingForceVisible.formIntersection(currentlyEnabled)
         enabledResources = currentlyEnabled
 
         guard preferences.arrangement() == .separate else {
@@ -256,7 +258,11 @@ final class MenuBarResourceItems {
                 remove(resource, willRemove: willRemove)
                 continue
             }
-            let slot = items[resource] ?? makeItem(for: resource, forceVisible: newlyEnabled.contains(resource))
+            let forceVisible = pendingForceVisible.remove(resource) != nil
+            let slot = items[resource] ?? makeItem(for: resource, forceVisible: forceVisible)
+            if forceVisible, !slot.isVisible {
+                slot.isVisible = true
+            }
             let content = MenuBarResourceItemContent.make(
                 resource,
                 snapshot: snapshot,

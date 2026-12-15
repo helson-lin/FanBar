@@ -206,14 +206,7 @@ enum MenuBarResourceRenderer {
                 width: iconSide,
                 height: iconSide
             )
-            content.resource.icon.draw(
-                in: iconRect,
-                from: .zero,
-                operation: .sourceOver,
-                fraction: 1,
-                respectFlipped: true,
-                hints: nil
-            )
+            drawTintedIcon(content.resource.icon, in: iconRect, ink: ink)
             drawRightAlignedSingleLineText(
                 content.valueText,
                 minX: iconRect.maxX + iconSpacing,
@@ -230,6 +223,31 @@ enum MenuBarResourceRenderer {
                 ink: ink
             )
         }
+    }
+
+    private static func drawTintedIcon(_ icon: NSImage, in rect: NSRect, ink: NSColor) {
+        guard let cgContext = NSGraphicsContext.current?.cgContext else {
+            icon.draw(in: rect, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+            return
+        }
+        cgContext.saveGState()
+        cgContext.clip(to: rect)
+        cgContext.beginTransparencyLayer(in: rect, auxiliaryInfo: nil)
+        icon.draw(
+            in: rect,
+            from: .zero,
+            operation: .sourceOver,
+            fraction: 1,
+            respectFlipped: true,
+            hints: nil
+        )
+        cgContext.saveGState()
+        ink.setFill()
+        cgContext.setBlendMode(.sourceIn)
+        cgContext.fill(rect)
+        cgContext.restoreGState()
+        cgContext.endTransparencyLayer()
+        cgContext.restoreGState()
     }
 
     private static func drawSparkline(_ samples: [Double], in rect: NSRect, ink: NSColor) {

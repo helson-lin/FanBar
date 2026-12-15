@@ -190,6 +190,54 @@ final class MenuBarResourceItemsTests: XCTestCase {
         XCTAssertTrue(createdSlots[2].isVisible)
     }
 
+    @MainActor
+    func testPendingForceVisibleSurvivesMergedToggleAndDelayedPowerAvailability() {
+        let nextDefaultVisibility = false
+        var createdSlots: [FakeStatusItemSlot] = []
+        let target = NSObject()
+        let manager = MenuBarResourceItems(
+            preferences: MenuBarResourcePreferences(defaults: defaults),
+            target: target,
+            action: #selector(NSObject.description),
+            makeSlot: {
+                let slot = FakeStatusItemSlot()
+                slot.isVisible = nextDefaultVisibility
+                createdSlots.append(slot)
+                return slot
+            }
+        )
+
+        // Toggling CPU on (and GPU on then off) while in Merged keeps only CPU's
+        // pending forceVisible until arrangement switches back to Separate.
+        defaults.set(MenuBarResourceArrangement.merged.rawValue, forKey: MenuBarResourcePreferences.arrangementKey)
+        defaults.set(true, forKey: MenuBarResource.cpu.preferenceKey)
+        defaults.set(true, forKey: MenuBarResource.gpu.preferenceKey)
+        manager.update(snapshot: makeSnapshot(powerWatts: nil), willRemove: { _ in })
+        defaults.set(false, forKey: MenuBarResource.gpu.preferenceKey)
+        manager.update(snapshot: makeSnapshot(powerWatts: nil), willRemove: { _ in })
+        XCTAssertTrue(createdSlots.isEmpty)
+
+        // Toggling Power on in Separate before PSTR arrives preserves forceVisible
+        // until the first valid power reading creates the slot.
+        defaults.set(MenuBarResourceArrangement.separate.rawValue, forKey: MenuBarResourcePreferences.arrangementKey)
+        defaults.set(true, forKey: MenuBarResource.power.preferenceKey)
+        manager.update(snapshot: makeSnapshot(powerWatts: nil), willRemove: { _ in })
+        XCTAssertEqual(createdSlots.count, 1)
+        XCTAssertEqual(createdSlots[0].autosaveName, MenuBarResourceItems.autosaveName(for: .cpu))
+        XCTAssertTrue(createdSlots[0].isVisible)
+
+        manager.update(snapshot: makeSnapshot(powerWatts: 28), willRemove: { _ in })
+        XCTAssertEqual(createdSlots.count, 2)
+        XCTAssertEqual(createdSlots[1].autosaveName, MenuBarResourceItems.autosaveName(for: .power))
+        XCTAssertTrue(createdSlots[1].isVisible)
+
+        // Once consumed, a subsequent availability bounce respects dragged-out state.
+        manager.update(snapshot: makeSnapshot(powerWatts: nil), willRemove: { _ in })
+        manager.update(snapshot: makeSnapshot(powerWatts: 30), willRemove: { _ in })
+        XCTAssertEqual(createdSlots.count, 3)
+        XCTAssertFalse(createdSlots[2].isVisible)
+    }
+
     private func enableAllResources(
         arrangement: MenuBarResourceArrangement,
         style: MenuBarResourceStyle

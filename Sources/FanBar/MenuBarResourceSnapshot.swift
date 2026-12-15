@@ -276,8 +276,8 @@ enum MenuBarResourceSettingsCopy {
             )
         case .separate:
             return fanBarText(
-                "每项独立显示在菜单栏中，按住 ⌘ 拖动位置；点击可打开面板并突出对应资源。",
-                "Each item appears separately in the menu bar. Click one to open the panel and highlight that resource."
+                "每项独立显示在菜单栏中，按住 ⌘ 拖动位置；点击可打开面板，CPU、内存与 GPU 会突出对应资源。",
+                "Each item appears separately; ⌘-drag to reorder. Click to open the panel; CPU, Memory & GPU highlight that resource."
             )
         }
     }

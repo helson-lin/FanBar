@@ -109,7 +109,8 @@ enum JapaneseCatalog {
         "MEM": "メモリ",
         "GPU usage": "GPU 使用率",
         "System resources": "システムリソース",
-        "Each item appears separately in the menu bar. Click one to open the panel and highlight that resource.": "各項目はメニューバーに個別に表示されます。クリックするとパネルが開き、対応するリソースが強調表示されます。",
+        "Each item appears separately; ⌘-drag to reorder. Click to open the panel; CPU, Memory & GPU highlight that resource.":
+            "各項目はメニューバーに個別表示され、⌘ ドラッグで並べ替えられます。クリックでパネルが開き、CPU・メモリ・GPU は該当項目を強調表示します。",
         "CPU average": "CPU 平均",
         "CPU avg": "CPU 平均",
         "CPU max": "CPU 最高",

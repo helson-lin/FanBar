@@ -110,7 +110,8 @@ enum RussianCatalog {
         "MEM": "ОЗУ",
         "GPU usage": "Загрузка GPU",
         "System resources": "Системные ресурсы",
-        "Each item appears separately in the menu bar. Click one to open the panel and highlight that resource.": "Каждый показатель отображается отдельно в строке меню. Нажмите его, чтобы открыть панель и выделить соответствующий ресурс.",
+        "Each item appears separately; ⌘-drag to reorder. Click to open the panel; CPU, Memory & GPU highlight that resource.":
+            "Значки отображаются отдельно (перетаскивайте с ⌘). Нажатие открывает панель и выделяет CPU, память или GPU.",
         "CPU average": "CPU средн.",
         "CPU avg": "CPU средн.",
         "CPU max": "CPU макс.",

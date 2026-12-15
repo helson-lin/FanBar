@@ -83,8 +83,8 @@ enum KoreanCatalog {
         "MEM": "메모리",
         "GPU usage": "GPU 사용량",
         "System resources": "시스템 리소스",
-        "Each item appears separately in the menu bar. Click one to open the panel and highlight that resource.":
-            "각 항목이 메뉴 막대에 개별적으로 표시됩니다. 클릭하면 패널이 열리고 해당 리소스가 강조됩니다.",
+        "Each item appears separately; ⌘-drag to reorder. Click to open the panel; CPU, Memory & GPU highlight that resource.":
+            "각 항목이 메뉴 막대에 개별 표시되며 ⌘-드래그로 순서를 바꿉니다. 클릭하면 패널이 열리고 CPU·메모리·GPU는 해당 리소스가 강조됩니다.",
         "CPU average": "CPU 평균",
         "CPU avg": "CPU 평균",
         "CPU max": "CPU 최대",

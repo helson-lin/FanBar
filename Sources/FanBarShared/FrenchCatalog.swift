@@ -107,7 +107,8 @@ enum FrenchCatalog {
         "MEM": "MÉM",
         "GPU usage": "Utilisation du GPU",
         "System resources": "Ressources système",
-        "Each item appears separately in the menu bar. Click one to open the panel and highlight that resource.": "Chaque élément apparaît séparément dans la barre des menus. Cliquez dessus pour ouvrir le panneau et mettre la ressource en évidence.",
+        "Each item appears separately; ⌘-drag to reorder. Click to open the panel; CPU, Memory & GPU highlight that resource.":
+            "Chaque élément est séparé (⌘-glisser pour réorganiser). Un clic ouvre le panneau et met CPU, mémoire ou GPU en évidence.",
         "CPU average": "CPU moyenne",
         "CPU avg": "CPU moy.",
         "CPU max": "CPU max.",

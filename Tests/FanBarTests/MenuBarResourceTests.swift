@@ -311,8 +311,22 @@ final class MenuBarResourceTests: XCTestCase {
         XCTAssertTrue(missing.contains("0 W"))
         XCTAssertTrue(merged.contains("SMC"))
         XCTAssertTrue(separate.contains("separately"))
+        XCTAssertTrue(separate.contains("⌘"))
+        XCTAssertTrue(separate.contains("CPU"))
         XCTAssertNotEqual(missing, merged)
         XCTAssertNotEqual(merged, separate)
+
+        for language in FanBarLanguage.allCases where language != .system {
+            UserDefaults.standard.set(language.rawValue, forKey: FanBarLanguage.preferenceKey)
+            let localizedSeparate = MenuBarResourceSettingsCopy.footer(
+                arrangement: .separate,
+                powerEnabled: false,
+                powerAvailable: false
+            )
+            XCTAssertTrue(localizedSeparate.contains("⌘"), "Missing ⌘ hint in \(language.rawValue)")
+            XCTAssertTrue(localizedSeparate.contains("CPU"), "Missing CPU highlight scope in \(language.rawValue)")
+            XCTAssertTrue(localizedSeparate.contains("GPU"), "Missing GPU highlight scope in \(language.rawValue)")
+        }
     }
 
     @MainActor
