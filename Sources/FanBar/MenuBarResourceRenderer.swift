@@ -84,10 +84,10 @@ enum MenuBarResourceRenderer {
         case .stacked:
             return stackedTextWidth(for: resource, budgetValueText: budgetValueText)
         case .icon:
-            let resolvedBudget = budgetValueText ?? snapshot.widestValueText(for: resource, compact: false)
+            let resolvedBudget = budgetValueText ?? snapshot.widestValueText(for: resource, style: .icon)
             return ceil(iconSide + iconSpacing + measure(resolvedBudget, font: singleLineFont))
         case .label:
-            let resolvedBudget = budgetValueText ?? snapshot.widestValueText(for: resource, compact: false)
+            let resolvedBudget = budgetValueText ?? snapshot.widestValueText(for: resource, style: .label)
             let combined = measure("\(resource.label) \(resolvedBudget)", font: singleLineFont)
             let split = measure("\(resource.label) ", font: singleLineFont)
                 + measure(resolvedBudget, font: singleLineFont)

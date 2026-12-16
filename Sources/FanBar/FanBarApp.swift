@@ -86,12 +86,6 @@ private struct SettingsScenePlaceholder: NSViewRepresentable {
 struct FanBarApp: App {
     @NSApplicationDelegateAdaptor(FanBarAppDelegate.self) private var appDelegate
     @StateObject private var controller: FanController
-    @AppStorage(MenuBarDisplayMode.preferenceKey)
-    private var menuBarDisplayModeRawValue = MenuBarDisplayMode.defaultMode.rawValue
-
-    private var menuBarDisplayMode: MenuBarDisplayMode {
-        MenuBarDisplayMode(rawValue: menuBarDisplayModeRawValue) ?? .defaultMode
-    }
 
     init() {
         if CommandLine.arguments.contains("--register-helper") {

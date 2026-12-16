@@ -20,7 +20,7 @@ enum MenuBarResourcePreviewLayout {
     }
 }
 
-/// System Resources card (Plan A): Arrangement + 4-option Style Strip + 4 resource rows.
+/// System Resources card with a shared arrangement and style.
 struct MenuBarResourceSettings: View {
     @ObservedObject var controller: FanController
     @AppStorage(FanBarLanguage.preferenceKey)
@@ -33,6 +33,8 @@ struct MenuBarResourceSettings: View {
     @AppStorage(MenuBarResource.memory.preferenceKey) private var memoryEnabled = false
     @AppStorage(MenuBarResource.gpu.preferenceKey) private var gpuEnabled = false
     @AppStorage(MenuBarResource.power.preferenceKey) private var powerEnabled = false
+    @AppStorage(MenuBarResource.cpuTemperature.preferenceKey) private var temperatureEnabled = false
+    @AppStorage(MenuBarResource.fanSpeed.preferenceKey) private var fanSpeedEnabled = false
     @AppStorage(MenuBarResource.cpu.stylePreferenceKey) private var legacyCPUStyle = ""
     @AppStorage(MenuBarResource.memory.stylePreferenceKey) private var legacyMemoryStyle = ""
     @AppStorage(MenuBarResource.gpu.stylePreferenceKey) private var legacyGPUStyle = ""
@@ -46,6 +48,8 @@ struct MenuBarResourceSettings: View {
                 .memory: memoryEnabled,
                 .gpu: gpuEnabled,
                 .power: powerEnabled,
+                .cpuTemperature: temperatureEnabled,
+                .fanSpeed: fanSpeedEnabled,
             ],
             legacyStyles: [
                 .cpu: legacyCPUStyle,
@@ -280,29 +284,15 @@ private struct MenuBarResourceSettingsRow: View {
     }
 }
 
-/// Fixed-width preview capsule that stays aligned across all four rows and never
-/// truncates three-digit values or translated "No data" labels.
+/// Preview capsule sized to its own resource's widest reading so live updates
+/// stay steady without stretching shorter rows to match a wider outlier.
 struct MenuBarResourcePreviewPill: View {
     let resource: MenuBarResource
     let style: MenuBarResourceStyle
     let snapshot: MenuBarResourceSnapshot
 
-    private var needsNoDataSizing: Bool {
-        MenuBarResource.allCases.contains { !snapshot.isAvailable($0) }
-    }
-
     var body: some View {
-        ZStack(alignment: .leading) {
-            ForEach(MenuBarResource.allCases, id: \.rawValue) { candidate in
-                sizingPlaceholder(for: candidate)
-                    .hidden()
-            }
-            if needsNoDataSizing {
-                Text(MenuBarResourceSettingsCopy.noData)
-                    .font(.system(size: 11))
-                    .lineLimit(1)
-                    .hidden()
-            }
+        Group {
             if !snapshot.isAvailable(resource) {
                 Text(MenuBarResourceSettingsCopy.noData)
                     .font(.system(size: 11))
@@ -323,28 +313,6 @@ struct MenuBarResourcePreviewPill: View {
         .padding(.vertical, 4)
         .background(Capsule().fill(Color.primary.opacity(0.06)))
         .accessibilityHidden(true)
-    }
-
-    @ViewBuilder
-    private func sizingPlaceholder(for candidate: MenuBarResource) -> some View {
-        switch style {
-        case .sparkline, .stacked:
-            Color.clear.frame(
-                width: MenuBarResourceRenderer.slotWidth(for: candidate, style: style),
-                height: MenuBarResourceRenderer.canvasHeight
-            )
-        case .icon:
-            let widest = MenuBarResourceItemContent.make(candidate, snapshot: snapshot, style: .icon).widestTitle
-            HStack(spacing: MenuBarResourcePreviewLayout.contentSpacing) {
-                Color.clear.frame(width: MenuBarResourcePreviewLayout.iconWidth, height: 14)
-                Text(widest)
-            }
-            .font(.system(size: 12, weight: .medium).monospacedDigit())
-        case .label:
-            let widest = MenuBarResourceItemContent.make(candidate, snapshot: snapshot, style: .label).widestTitle
-            Text(widest)
-                .font(.system(size: 12, weight: .medium).monospacedDigit())
-        }
     }
 }
 

@@ -47,6 +47,8 @@ struct MenuBarResourceSnapshot: Equatable, Sendable {
     let memoryHistory: [Double]
     let gpuHistory: [Double]
     let powerHistory: [Double]
+    let thermal: MenuBarThermalResources
+    let temperatureUnit: FanBarTemperatureUnit
 
     init(
         usage: SystemUsage = SystemUsage(),
@@ -55,7 +57,9 @@ struct MenuBarResourceSnapshot: Equatable, Sendable {
         cpuHistory: [Double] = [],
         memoryHistory: [Double] = [],
         gpuHistory: [Double] = [],
-        powerHistory: [Double] = []
+        powerHistory: [Double] = [],
+        thermal: MenuBarThermalResources = MenuBarThermalResources(),
+        temperatureUnit: FanBarTemperatureUnit = .celsius
     ) {
         self.usage = usage
         self.power = power
@@ -64,6 +68,8 @@ struct MenuBarResourceSnapshot: Equatable, Sendable {
         self.memoryHistory = memoryHistory
         self.gpuHistory = gpuHistory
         self.powerHistory = powerHistory
+        self.thermal = thermal
+        self.temperatureUnit = temperatureUnit
     }
 
     static func make(
@@ -72,7 +78,9 @@ struct MenuBarResourceSnapshot: Equatable, Sendable {
         cpuHistory: [Double],
         memoryHistory: [Double],
         gpuHistory: [Double],
-        now: Date = Date()
+        now: Date = Date(),
+        thermal: MenuBarThermalResources = MenuBarThermalResources(),
+        temperatureUnit: FanBarTemperatureUnit = .celsius
     ) -> MenuBarResourceSnapshot {
         let power = SystemPowerReadout.current(from: temperatureHistory, now: now)
         let hasFreshThermalSample = temperatureHistory.last.map {
@@ -90,7 +98,9 @@ struct MenuBarResourceSnapshot: Equatable, Sendable {
             cpuHistory: cpuHistory,
             memoryHistory: memoryHistory,
             gpuHistory: gpuHistory,
-            powerHistory: powerHistory
+            powerHistory: powerHistory,
+            thermal: thermal,
+            temperatureUnit: temperatureUnit
         )
     }
 
@@ -125,9 +135,13 @@ struct MenuBarResourceSnapshot: Equatable, Sendable {
     /// a brief retry gap and displays `"—"` rather than `0 W` or jumping width.
     func isAvailable(_ resource: MenuBarResource) -> Bool {
         switch resource {
-        case .cpu, .memory, .gpu: true
+        case .cpu, .memory, .gpu, .cpuTemperature, .fanSpeed: true
         case .power: isPowerAvailable
         }
+    }
+
+    func valueText(for resource: MenuBarResource, style: MenuBarResourceStyle) -> String {
+        valueText(for: resource, compact: resource.usesCompactValue(in: style))
     }
 
     func valueText(for resource: MenuBarResource, compact: Bool) -> String {
@@ -137,7 +151,17 @@ struct MenuBarResourceSnapshot: Equatable, Sendable {
         case .power:
             guard let power else { return "—" }
             return compact ? power.compactValueText : power.valueText
+        case .cpuTemperature:
+            guard let celsius = thermal.cpuCelsius else { return "—" }
+            return temperatureText(celsius: celsius, compact: compact)
+        case .fanSpeed:
+            guard let rpm = thermal.averageFanRPM else { return "—" }
+            return fanSpeedText(rpm: rpm, compact: compact)
         }
+    }
+
+    func widestValueText(for resource: MenuBarResource, style: MenuBarResourceStyle) -> String {
+        widestValueText(for: resource, compact: resource.usesCompactValue(in: style))
     }
 
     func widestValueText(for resource: MenuBarResource, compact: Bool) -> String {
@@ -146,7 +170,15 @@ struct MenuBarResourceSnapshot: Equatable, Sendable {
             "100%"
         case .power:
             compact ? SystemPowerReadout.widestCompactValueText : SystemPowerReadout.widestValueText
+        case .cpuTemperature:
+            temperatureText(celsius: 150, compact: compact)
+        case .fanSpeed:
+            fanSpeedText(rpm: 99_999, compact: compact)
         }
+    }
+
+    func slotBudgetValueText(for resource: MenuBarResource, style: MenuBarResourceStyle) -> String {
+        slotBudgetValueText(for: resource, compact: resource.usesCompactValue(in: style))
     }
 
     /// Two-digit everyday budget (`99%` / `99 W`) below 100, stepping up to the
@@ -162,6 +194,13 @@ struct MenuBarResourceSnapshot: Equatable, Sendable {
                 return compact ? SystemPowerReadout.widestCompactValueText : SystemPowerReadout.widestValueText
             }
             return compact ? SystemPowerReadout.twoDigitCompactValueText : SystemPowerReadout.twoDigitValueText
+        case .cpuTemperature:
+            let displayed = thermal.cpuCelsius.map { temperatureUnit.roundedDegrees(fromCelsius: $0) } ?? 0
+            let needsThreeDigits = displayed >= 100 || displayed < -9
+            let budgetCelsius = needsThreeDigits ? 150.0 : temperatureUnit.celsius(fromValue: 99)
+            return temperatureText(celsius: budgetCelsius, compact: compact)
+        case .fanSpeed:
+            return fanSpeedText(rpm: (thermal.averageFanRPM ?? 0) >= 10_000 ? 99_999 : 9_999, compact: compact)
         }
     }
 
@@ -178,7 +217,18 @@ struct MenuBarResourceSnapshot: Equatable, Sendable {
         case .memory: memoryHistory
         case .gpu: gpuHistory
         case .power: powerHistory
+        case .cpuTemperature: thermal.temperatureHistory
+        case .fanSpeed: thermal.fanHistory
         }
+    }
+
+    private func temperatureText(celsius: Double, compact: Bool) -> String {
+        compact ? temperatureUnit.formatCompact(celsius: celsius) : temperatureUnit.formatWhole(celsius: celsius)
+    }
+
+    private func fanSpeedText(rpm: Int, compact: Bool) -> String {
+        let number = FanBarNumberFormatter.grouped(rpm)
+        return compact ? number : fanBarFormat("%@ RPM", "%@ RPM", number)
     }
 }
 
@@ -261,7 +311,7 @@ enum MenuBarResourceSettingsCopy {
     static var arrangementTitle: String { fanBarText("排列方式", "Arrangement") }
     static var styleTitle: String { fanBarText("显示样式", "Style") }
     static var styleSubtitle: String {
-        fanBarText("统一应用到 CPU、内存、GPU 与整机功耗", "Applies to CPU, Memory, GPU & Power")
+        fanBarText("应用于所有资源项目", "Applies to all resource items")
     }
 
     static var unavailableBadge: String { fanBarText("暂不可用", "Unavailable") }
@@ -300,7 +350,9 @@ extension FanController {
             temperatureHistory: temperatureHistory,
             cpuHistory: cpuHistory,
             memoryHistory: memoryHistory,
-            gpuHistory: gpuHistory
+            gpuHistory: gpuHistory,
+            thermal: menuBarThermalResources,
+            temperatureUnit: .current
         )
     }
 }

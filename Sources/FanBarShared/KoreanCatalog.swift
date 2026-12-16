@@ -77,7 +77,6 @@ enum KoreanCatalog {
         "It follows your Menu Bar settings.": "메뉴 막대 설정을 따릅니다.",
         "Panels": "패널",
         "Fan Speed": "팬 속도",
-        "Display content": "표시 내용",
         "CPU usage": "CPU 사용량",
         "Memory usage": "메모리 사용량",
         "MEM": "메모리",
@@ -139,8 +138,6 @@ enum KoreanCatalog {
         "Cache": "캐시",
         "Comp.": "압축",
         "CPU highest temperature": "CPU 최고 온도",
-        "Show the highest CPU temperature for a quick load check.": "CPU 최고 온도를 표시하여 부하를 빠르게 확인합니다.",
-        "Show highest CPU temperature and average fan speed together.": "CPU 최고 온도와 평균 팬 속도를 함께 표시합니다.",
         "CPU average %@ · highest %@": "CPU 평균 %@ · 최고 %@",
         "Also includes bounded launch, approval, XPC, and control events from the last 24 hours and sanitized crash " +
             "summaries. Files stay local until you confirm upload.":

@@ -86,6 +86,29 @@ final class FanControllerReadingTests: XCTestCase {
         XCTAssertEqual(controller.gpuHistory.count, 5)
     }
 
+    func testMenuBarThermalsUseTheHottestSampleAndClearStaleFanSpeedAfterReadFailure() {
+        let source = FakeFanReadingSource()
+        source.cpuHottestCelsius = 65
+        let controller = makeController { source }
+        XCTAssertEqual(controller.menuBarResourceSnapshot.thermal.cpuCelsius, 65)
+        XCTAssertEqual(controller.menuBarResourceSnapshot.thermal.averageFanRPM, 1_875)
+        XCTAssertEqual(controller.menuBarResourceSnapshot.history(for: .fanSpeed).count, 1)
+
+        source.error = SMCError.unsupportedKey("FNum", -1)
+        controller.refresh()
+        XCTAssertEqual(controller.menuBarResourceSnapshot.thermal.cpuCelsius, 65)
+        XCTAssertNil(controller.menuBarResourceSnapshot.thermal.averageFanRPM)
+        XCTAssertTrue(controller.menuBarResourceSnapshot.history(for: .fanSpeed).isEmpty)
+
+        source.error = nil
+        source.cpuHottestCelsius = nil
+        source.readings = [FanReading(index: 0, minimumRPM: 1_200, currentRPM: 0, maximumRPM: 6_000, isManual: false)]
+        controller.refresh()
+        XCTAssertNil(controller.menuBarResourceSnapshot.thermal.cpuCelsius)
+        XCTAssertEqual(controller.menuBarResourceSnapshot.thermal.averageFanRPM, 0)
+        XCTAssertEqual(controller.menuBarResourceSnapshot.history(for: .fanSpeed), [0])
+    }
+
     func testEmptyFanListSamplesUsageOnceAndKeepsTheConnection() {
         let source = FakeFanReadingSource(readings: [])
         var connections = 0

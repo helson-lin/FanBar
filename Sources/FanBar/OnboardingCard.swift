@@ -78,8 +78,6 @@ struct OnboardingCard: View {
     /// Renders only the scrolling part, for measuring.
     var showsContentOnly = false
 
-    @AppStorage(MenuBarDisplayMode.preferenceKey)
-    private var displayModeRawValue = MenuBarDisplayMode.defaultMode.rawValue
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
     @State private var isVisible = false
@@ -94,10 +92,6 @@ struct OnboardingCard: View {
         DispatchQueue.main.async {
             lastHeight = Self.height(for: controller)
         }
-    }
-
-    private var displayMode: MenuBarDisplayMode {
-        MenuBarDisplayMode(rawValue: displayModeRawValue) ?? .defaultMode
     }
 
     var body: some View {
@@ -213,7 +207,7 @@ struct OnboardingCard: View {
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundColor(palette.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
-                    MenuBarStatusLabel(controller: controller, displayMode: displayMode)
+                    MenuBarStatusLabel(controller: controller, displayMode: .iconOnly)
                         .font(.system(size: 12.5, weight: .medium))
                         .padding(.horizontal, 7)
                         .padding(.vertical, 3)

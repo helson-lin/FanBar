@@ -220,10 +220,10 @@ final class MenuBarResourceTests: XCTestCase {
         XCTAssertEqual(MenuBarResourceItemContent.make(.gpu, usage: usage, style: .icon).widestTitle, "100%")
     }
 
-    // MARK: Settings Preview Pill Alignment (AC-10)
+    // MARK: Settings Preview Pill Sizing (AC-10)
 
     @MainActor
-    func testSettingsPreviewFitsThreeDigitValuesAndAlignsInEveryLanguageAndStyle() {
+    func testSettingsPreviewFitsEachResourceTightlyInEveryLanguageAndStyle() {
         let singleFont = NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium)
         let noDataFont = NSFont.systemFont(ofSize: 11)
         let availableSnapshot = makeFullSnapshot(powerWatts: 500)
@@ -233,15 +233,10 @@ final class MenuBarResourceTests: XCTestCase {
             UserDefaults.standard.set(language.rawValue, forKey: FanBarLanguage.preferenceKey)
             for snapshot in [availableSnapshot, missingPowerSnapshot] {
                 for style in MenuBarResourceStyle.allCases {
-                    var pillWidths: [CGFloat] = []
+                    var widthsByResource: [MenuBarResource: CGFloat] = [:]
                     for resource in MenuBarResource.allCases {
-                        let host = NSHostingView(rootView: MenuBarResourcePreviewPill(
-                            resource: resource,
-                            style: style,
-                            snapshot: snapshot
-                        ))
-                        let width = host.fittingSize.width
-                        pillWidths.append(width)
+                        let width = pillWidth(resource, style, snapshot)
+                        widthsByResource[resource] = width
 
                         let requiredInner = requiredPillContentWidth(
                             resource: resource,
@@ -255,18 +250,50 @@ final class MenuBarResourceTests: XCTestCase {
                             requiredInner + 2 * MenuBarResourcePreviewLayout.horizontalInset,
                             "\(language.rawValue) \(style.rawValue) \(resource.rawValue)"
                         )
-                    }
-                    for width in pillWidths {
-                        XCTAssertEqual(
+                        XCTAssertLessThanOrEqual(
                             width,
-                            pillWidths[0],
-                            accuracy: 0.5,
-                            "Pills misaligned for \(language.rawValue) \(style.rawValue)"
+                            requiredInner + 2 * MenuBarResourcePreviewLayout.horizontalInset + 8,
+                            "Excess padding for \(language.rawValue) \(style.rawValue) \(resource.rawValue)"
+                        )
+                    }
+                    if style == .icon {
+                        XCTAssertLessThan(
+                            widthsByResource[.cpu] ?? .infinity,
+                            widthsByResource[.fanSpeed] ?? 0,
+                            "Expected per-row icon pill sizing in \(language.rawValue)"
                         )
                     }
                 }
             }
         }
+    }
+
+    @MainActor
+    func testUnavailablePowerDoesNotInflateOtherPreviewPills() {
+        let availableSnapshot = makeFullSnapshot(powerWatts: 500)
+        let missingPowerSnapshot = makeFullSnapshot(powerWatts: nil)
+
+        for language in FanBarLanguage.allCases {
+            UserDefaults.standard.set(language.rawValue, forKey: FanBarLanguage.preferenceKey)
+            for style in MenuBarResourceStyle.allCases {
+                XCTAssertEqual(
+                    pillWidth(.cpu, style, availableSnapshot),
+                    pillWidth(.cpu, style, missingPowerSnapshot),
+                    accuracy: 0.5,
+                    "Unavailable power inflated CPU pill in \(language.rawValue) \(style.rawValue)"
+                )
+            }
+        }
+    }
+
+    @MainActor
+    private func pillWidth(
+        _ resource: MenuBarResource,
+        _ style: MenuBarResourceStyle,
+        _ snapshot: MenuBarResourceSnapshot
+    ) -> CGFloat {
+        NSHostingView(rootView: MenuBarResourcePreviewPill(resource: resource, style: style, snapshot: snapshot))
+            .fittingSize.width
     }
 
     func testEachResourceHasItsOwnAutosaveName() {

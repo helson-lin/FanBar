@@ -26,9 +26,22 @@ struct MenuBarResourcePreferences {
         resolvedState().style(for: resource)
     }
 
-    /// Writes the migrated arrangement and unified style once so subsequent
-    /// toggle changes never re-derive a different arrangement or style.
+    private var legacyDisplayMode: MenuBarDisplayMode {
+        defaults.string(forKey: MenuBarDisplayMode.preferenceKey)
+            .flatMap(MenuBarDisplayMode.init(rawValue:)) ?? .defaultMode
+    }
+
+    func fanItemDisplayMode() -> MenuBarDisplayMode {
+        let legacy = legacyDisplayMode
+        return legacy.thermalResources.allSatisfy { defaults.object(forKey: $0.preferenceKey) != nil }
+            ? .iconOnly : legacy
+    }
+
+    /// Saves the previous choices before drawing the independent or merged items.
     func persistMigrationIfNeeded() {
+        for resource in legacyDisplayMode.thermalResources where defaults.object(forKey: resource.preferenceKey) == nil {
+            defaults.set(true, forKey: resource.preferenceKey)
+        }
         let state = resolvedState()
         if (defaults.string(forKey: Self.arrangementKey) ?? "").isEmpty {
             defaults.set(state.arrangement.rawValue, forKey: Self.arrangementKey)
@@ -98,10 +111,9 @@ struct MenuBarResourceItemContent: Equatable, Sendable {
         snapshot: MenuBarResourceSnapshot,
         style: MenuBarResourceStyle
     ) -> MenuBarResourceItemContent {
-        let isCompact = style == .sparkline || style == .stacked
-        let value = snapshot.valueText(for: resource, compact: isCompact)
-        let widestValue = snapshot.widestValueText(for: resource, compact: isCompact)
-        let slotBudgetValue = snapshot.slotBudgetValueText(for: resource, compact: isCompact)
+        let value = snapshot.valueText(for: resource, style: style)
+        let widestValue = snapshot.widestValueText(for: resource, style: style)
+        let slotBudgetValue = snapshot.slotBudgetValueText(for: resource, style: style)
         let showsLabel = style == .label
         let samples: [Double] = style == .sparkline
             ? snapshot.history(for: resource).compactMap { $0.isFinite ? min(max($0, 0), 1) : nil }

@@ -6,6 +6,7 @@ import Foundation
 final class FakeFanReadingSource: FanReadingSource {
     var readings: [FanReading]
     var cpuCelsius: Double?
+    var cpuHottestCelsius: Double?
     var systemWatts: Double?
     var error: Error?
 
@@ -32,6 +33,7 @@ final class FakeFanReadingSource: FanReadingSource {
             sampledAt: date,
             cpuCelsius: cpuCelsius,
             gpuCelsius: cpuCelsius.map { $0 - 4 },
+            cpuHottestCelsius: cpuHottestCelsius,
             systemWatts: systemWatts
         )
     }
