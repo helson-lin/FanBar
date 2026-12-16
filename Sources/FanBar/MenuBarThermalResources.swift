@@ -10,7 +10,8 @@ struct MenuBarThermalResources: Equatable, Sendable {
 
     mutating func record(thermal: ThermalReading?, fans: [FanReading], now: Date = Date()) {
         let sampledAt = thermal?.sampledAt ?? now
-        if let lastSampleAt, !(0...5).contains(sampledAt.timeIntervalSince(lastSampleAt)) {
+        if let lastSampleAt,
+           !(0...MenuBarResourceSnapshot.maximumPowerHistoryGap).contains(sampledAt.timeIntervalSince(lastSampleAt)) {
             temperatureHistory.removeAll()
             fanHistory.removeAll()
         }

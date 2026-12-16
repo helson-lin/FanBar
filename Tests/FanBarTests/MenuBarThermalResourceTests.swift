@@ -48,6 +48,14 @@ final class MenuBarThermalResourceTests: XCTestCase {
         XCTAssertEqual(thermal.temperatureHistory.count, MenuBarResourceSnapshot.historySampleCount)
         XCTAssertEqual(thermal.fanHistory.count, MenuBarResourceSnapshot.historySampleCount)
 
+        let afterPause = ThermalReading(
+            sampledAt: start.addingTimeInterval(Double(MenuBarResourceSnapshot.historySampleCount * 2) + 12),
+            cpuCelsius: nil, gpuCelsius: nil, cpuHottestCelsius: 72
+        )
+        thermal.record(thermal: afterPause, fans: [fan])
+        XCTAssertEqual(thermal.temperatureHistory.count, MenuBarResourceSnapshot.historySampleCount)
+        XCTAssertEqual(thermal.fanHistory.count, MenuBarResourceSnapshot.historySampleCount)
+
         let afterWake = ThermalReading(
             sampledAt: start.addingTimeInterval(600), cpuCelsius: nil, gpuCelsius: nil, cpuHottestCelsius: 60
         )
@@ -55,6 +63,17 @@ final class MenuBarThermalResourceTests: XCTestCase {
         XCTAssertEqual(thermal.temperatureHistory, [0.5])
         XCTAssertTrue(thermal.fanHistory.isEmpty)
         XCTAssertEqual(MenuBarResourceSnapshot(thermal: thermal).valueText(for: .fanSpeed, compact: false), "—")
+    }
+
+    func testFittedSymbolRectRejectsZeroOrNonFiniteSizesAndCentersValidSymbols() {
+        XCTAssertNil(MenuBarResource.fittedSymbolRect(for: .zero))
+        XCTAssertNil(MenuBarResource.fittedSymbolRect(for: NSSize(width: -1, height: 10)))
+        XCTAssertNil(MenuBarResource.fittedSymbolRect(for: NSSize(width: CGFloat.nan, height: 10)))
+        XCTAssertNil(MenuBarResource.fittedSymbolRect(for: NSSize(width: CGFloat.infinity, height: 10)))
+        XCTAssertEqual(
+            MenuBarResource.fittedSymbolRect(for: NSSize(width: 26, height: 13)),
+            NSRect(x: 0.5, y: 3.75, width: 13, height: 6.5)
+        )
     }
 
     func testLegacyThermalModesMigrateToResourceSwitchesWithoutChangingSharedPreferences() {

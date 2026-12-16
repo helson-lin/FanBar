@@ -150,11 +150,20 @@ enum MenuBarResource: String, CaseIterable {
         }
     }
 
+    static func fittedSymbolRect(for symbolSize: NSSize) -> NSRect? {
+        guard symbolSize.width.isFinite, symbolSize.height.isFinite,
+              symbolSize.width > 0, symbolSize.height > 0 else {
+            return nil
+        }
+        let scale = 13 / max(symbolSize.width, symbolSize.height)
+        let size = NSSize(width: symbolSize.width * scale, height: symbolSize.height * scale)
+        return NSRect(x: (14 - size.width) / 2, y: (14 - size.height) / 2, width: size.width, height: size.height)
+    }
+
     private static func drawSymbol(_ name: String) {
-        guard let symbol = NSImage(systemSymbolName: name, accessibilityDescription: nil) else { return }
-        let scale = 13 / max(symbol.size.width, symbol.size.height)
-        let size = NSSize(width: symbol.size.width * scale, height: symbol.size.height * scale)
-        symbol.draw(in: NSRect(x: (14 - size.width) / 2, y: (14 - size.height) / 2, width: size.width, height: size.height))
+        guard let symbol = NSImage(systemSymbolName: name, accessibilityDescription: nil),
+              let rect = fittedSymbolRect(for: symbol.size) else { return }
+        symbol.draw(in: rect)
     }
 
     private static func strokeLine(_ start: NSPoint, _ end: NSPoint) {
