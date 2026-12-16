@@ -1,0 +1,36 @@
+<style>
+:root{--fg:#1d1d1f;--muted:#515154;--line:rgba(0,0,0,.08);--surface:rgba(0,0,0,.035);--new-bg:rgba(0,122,255,.10);--new-fg:#0066d6;--fix-bg:rgba(40,167,69,.11);--fix-fg:#1d7a34}
+@media (prefers-color-scheme:dark){:root{--fg:rgba(255,255,255,.92);--muted:rgba(255,255,255,.68);--line:rgba(255,255,255,.10);--surface:rgba(255,255,255,.06);--new-bg:rgba(64,156,255,.16);--new-fg:#66b2ff;--fix-bg:rgba(48,209,88,.15);--fix-fg:#5ce07d}}
+body{margin:0;padding:0;background:transparent}
+.fb-notes{box-sizing:border-box;padding:12px 16px 14px;font:13px/1.6 -apple-system,BlinkMacSystemFont,"SF Pro Text","Hiragino Sans",sans-serif;color:var(--fg);-webkit-font-smoothing:antialiased}
+.fb-head{display:flex;align-items:center;justify-content:space-between;padding-bottom:9px;margin-bottom:12px;border-bottom:1px solid var(--line)}
+.fb-brand{font-size:13px;font-weight:600;letter-spacing:-.01em;color:var(--fg)}
+.fb-ver{font-size:11px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:1px 8px}
+.fb-sec{margin:0 0 12px}
+.fb-sec:last-child{margin-bottom:0}
+.fb-badge{display:inline-flex;align-items:center;font-size:11px;font-weight:600;line-height:1.2;letter-spacing:.01em;border-radius:999px;padding:3px 9px 3px 7px;margin:0 0 7px}
+.fb-badge svg{width:12px;height:12px;margin-right:5px;flex-shrink:0}
+.fb-new{background:var(--new-bg);color:var(--new-fg)}
+.fb-fix{background:var(--fix-bg);color:var(--fix-fg)}
+.fb-list{list-style:none;margin:0;padding:0}
+.fb-list li{position:relative;padding-left:14px;color:var(--muted)}
+.fb-list li+li{margin-top:6px}
+.fb-list li::before{content:"";position:absolute;left:3px;top:8px;width:4px;height:4px;border-radius:50%;background:var(--muted);opacity:.55}
+.fb-list strong{color:var(--fg);font-weight:600}
+</style>
+<div class="fb-notes">
+  <div class="fb-head"><span class="fb-brand">FanBar</span><span class="fb-ver">v0.15.0</span></div>
+  <section class="fb-sec">
+    <h3 class="fb-badge fb-new"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5l1.55 4.45L14 7.5l-4.45 1.55L8 13.5l-1.55-4.45L2 7.5l4.45-1.55L8 1.5z"/></svg>新機能</h3>
+    <ul class="fb-list">
+      <li><strong>システムリソースの刷新と消費電力表示</strong> — 設定 → メニューバーで「個別（⌘ ドラッグで並べ替え）／統合」の配置と 4 つの統一スタイル（折れ線・2行表示・アイコン・ラベル）を選択でき、桁数に応じた枠幅調整と SMC によるシステム全体の消費電力監視を追加しました。</li>
+      <li><strong>CPU 温度・ファン回転数の統合管理</strong> — CPU 最高温度と平均ファン回転数をシステムリソースの個別スイッチに移し、60 秒トレンド、コンパクトな表記、項目ごとのプレビュー表示、既存設定の自動移行に対応しました。</li>
+    </ul>
+  </section>
+  <section class="fb-sec">
+    <h3 class="fb-badge fb-fix"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M5.5 8.2l1.7 1.7 3.4-3.6"/></svg>修正</h3>
+    <ul class="fb-list">
+      <li><strong>パネル連続開閉時の再表示を修正</strong> — ポップオーバーを閉じるアニメーション中にグローバルショートカットやメニュー項目を再度押しても、古いポップオーバーを切り離して即座にパネルを再表示するようにしました。</li>
+    </ul>
+  </section>
+</div>
