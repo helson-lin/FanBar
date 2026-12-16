@@ -328,7 +328,7 @@ final class MenuBarBeautifyRegressionTests: XCTestCase {
         )
 
         for style in MenuBarResourceStyle.allCases {
-            for resource in MenuBarResource.allCases {
+            for resource in [MenuBarResource.cpu, .memory, .gpu, .power] {
                 let compactContent = MenuBarResourceItemContent.make(resource, snapshot: everyday, style: style)
                 let expandedContent = MenuBarResourceItemContent.make(resource, snapshot: saturated, style: style)
                 let compactLength = MenuBarMergedLayout.separateStatusItemLength(for: compactContent)

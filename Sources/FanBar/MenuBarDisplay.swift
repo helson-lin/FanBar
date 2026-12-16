@@ -2,7 +2,7 @@ import AppKit
 import FanBarShared
 import SwiftUI
 
-enum MenuBarDisplayMode: String, CaseIterable, Identifiable {
+enum MenuBarDisplayMode: String, CaseIterable {
     case iconOnly
     case cpuTemperature
     case fanSpeed
@@ -12,33 +12,16 @@ enum MenuBarDisplayMode: String, CaseIterable, Identifiable {
     static let preferenceKey = "fanbar.menuBarDisplayMode"
     static let defaultMode = MenuBarDisplayMode.iconOnly
 
-    var id: String { rawValue }
-
     /// Two lines must fit the 22pt menu bar, so the stacked mode uses the
     /// compact size system extras use for two-row readouts.
     static let stackedFontSize: CGFloat = 9
 
-    var title: String {
+    var thermalResources: [MenuBarResource] {
         switch self {
-        case .iconOnly: fanBarText("仅图标", "Icon only")
-        case .cpuTemperature: fanBarText("CPU 最高温度", "CPU highest temperature")
-        case .fanSpeed: fanBarText("风扇转速", "Fan speed")
-        case .temperatureAndFanSpeed: fanBarText("温度与转速", "Temperature + fan speed")
-        case .temperatureOverFanSpeed: fanBarText("温度与转速（上下排列）", "Temperature over fan speed")
-        }
-    }
-
-    var detail: String {
-        switch self {
-        case .iconOnly:
-            fanBarText(
-                "保持菜单栏最简洁：只显示图标；图标为「无」时显示 FanBar。",
-                "Keep the menu bar minimal: only the icon, or FanBar when the icon is None."
-            )
-        case .cpuTemperature: fanBarText("显示当前 CPU 最高温度，适合快速观察负载变化。", "Show the highest CPU temperature for a quick load check.")
-        case .fanSpeed: fanBarText("显示全部风扇的平均 RPM，并使用千位分隔。", "Show the average RPM across all fans with grouping separators.")
-        case .temperatureAndFanSpeed: fanBarText("同时显示 CPU 最高温度和平均风扇转速。", "Show highest CPU temperature and average fan speed together.")
-        case .temperatureOverFanSpeed: fanBarText("温度在上、转速在下，占用更少的菜单栏宽度。", "Stack temperature above fan speed to take less menu bar width.")
+        case .iconOnly: []
+        case .cpuTemperature: [.cpuTemperature]
+        case .fanSpeed: [.fanSpeed]
+        case .temperatureAndFanSpeed, .temperatureOverFanSpeed: [.cpuTemperature, .fanSpeed]
         }
     }
 }
@@ -132,7 +115,7 @@ struct MenuBarStatusLabel: View {
 
 /// Optional menu bar resource items. Missing preferences deliberately default to off.
 enum MenuBarResource: String, CaseIterable {
-    case cpu, memory, gpu, power
+    case cpu, memory, gpu, power, cpuTemperature, fanSpeed
 
     var preferenceKey: String { "fanbar.menuBarResource.\(rawValue)" }
     var stylePreferenceKey: String { "\(preferenceKey).style" }
@@ -160,7 +143,18 @@ enum MenuBarResource: String, CaseIterable {
             Self.drawGPUIcon()
         case .power:
             Self.drawPowerIcon()
+        case .cpuTemperature:
+            Self.drawSymbol("thermometer")
+        case .fanSpeed:
+            Self.drawSymbol(FanBarSymbols.fan)
         }
+    }
+
+    private static func drawSymbol(_ name: String) {
+        guard let symbol = NSImage(systemSymbolName: name, accessibilityDescription: nil) else { return }
+        let scale = 13 / max(symbol.size.width, symbol.size.height)
+        let size = NSSize(width: symbol.size.width * scale, height: symbol.size.height * scale)
+        symbol.draw(in: NSRect(x: (14 - size.width) / 2, y: (14 - size.height) / 2, width: size.width, height: size.height))
     }
 
     private static func strokeLine(_ start: NSPoint, _ end: NSPoint) {
@@ -235,6 +229,8 @@ enum MenuBarResource: String, CaseIterable {
         case .memory: fanBarText("内存", "MEM")
         case .gpu: "GPU"
         case .power: fanBarText("功耗", "PWR")
+        case .cpuTemperature: fanBarText("温度", "TEMP")
+        case .fanSpeed: fanBarText("风扇", "FAN")
         }
     }
 
@@ -245,6 +241,8 @@ enum MenuBarResource: String, CaseIterable {
         case .memory: "RAM"
         case .gpu: "GPU"
         case .power: "PWR"
+        case .cpuTemperature: "TEMP"
+        case .fanSpeed: "RPM"
         }
     }
 
@@ -254,6 +252,8 @@ enum MenuBarResource: String, CaseIterable {
         case .memory: fanBarText("内存使用率", "Memory usage")
         case .gpu: fanBarText("GPU 使用率", "GPU usage")
         case .power: SystemPowerReadout.title
+        case .cpuTemperature: fanBarText("CPU 最高温度", "CPU highest temperature")
+        case .fanSpeed: fanBarText("风扇转速", "Fan speed")
         }
     }
 
@@ -262,12 +262,24 @@ enum MenuBarResource: String, CaseIterable {
         case .cpu: .cpu
         case .memory: .memory
         case .gpu: .gpu
-        case .power: nil
+        case .power, .cpuTemperature, .fanSpeed: nil
         }
     }
 
     func text(for usage: SystemUsage, style: MenuBarResourceStyle = .label) -> String {
         MenuBarResourceItemContent.make(self, usage: usage, style: style).title
+    }
+
+    func usesCompactValue(in style: MenuBarResourceStyle) -> Bool {
+        if self == .fanSpeed {
+            return true
+        }
+        switch style {
+        case .sparkline, .stacked:
+            return true
+        case .icon, .label:
+            return false
+        }
     }
 
     func roundedPercent(for usage: SystemUsage) -> Int? {
@@ -276,7 +288,7 @@ enum MenuBarResource: String, CaseIterable {
         case .cpu: fraction = usage.cpuFraction
         case .memory: fraction = usage.memoryFraction
         case .gpu: fraction = usage.gpuFraction
-        case .power: fraction = nil
+        case .power, .cpuTemperature, .fanSpeed: fraction = nil
         }
         guard let value = fraction, value.isFinite else { return nil }
         return Int((min(max(value, 0), 1) * 100).rounded())

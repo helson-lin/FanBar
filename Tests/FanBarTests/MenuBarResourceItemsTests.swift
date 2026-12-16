@@ -60,7 +60,7 @@ final class MenuBarResourceItemsTests: XCTestCase {
         let snapshot = makeSnapshot(powerWatts: 28)
         manager.update(snapshot: snapshot, willRemove: { _ in })
 
-        XCTAssertEqual(createdSlots.count, 4)
+        XCTAssertEqual(createdSlots.count, MenuBarResource.allCases.count)
         let slotByResource = Dictionary(uniqueKeysWithValues: createdSlots.compactMap { slot -> (MenuBarResource, FakeStatusItemSlot)? in
             guard let resource = manager.resource(for: slot.button) else { return nil }
             return (resource, slot)
@@ -69,11 +69,13 @@ final class MenuBarResourceItemsTests: XCTestCase {
         XCTAssertEqual(manager.resource(for: slotByResource[.memory]?.button)?.panelResource, .memory)
         XCTAssertEqual(manager.resource(for: slotByResource[.gpu]?.button)?.panelResource, .gpu)
         XCTAssertNil(manager.resource(for: slotByResource[.power]?.button)?.panelResource)
+        XCTAssertEqual(manager.resource(for: slotByResource[.cpuTemperature]?.button), .cpuTemperature)
+        XCTAssertEqual(manager.resource(for: slotByResource[.fanSpeed]?.button), .fanSpeed)
 
         for style in MenuBarResourceStyle.allCases {
             defaults.set(style.rawValue, forKey: MenuBarResourcePreferences.unifiedStyleKey)
             manager.update(snapshot: snapshot, willRemove: { _ in })
-            XCTAssertEqual(createdSlots.count, 4)
+            XCTAssertEqual(createdSlots.count, MenuBarResource.allCases.count)
             for (resource, slot) in slotByResource {
                 let button = try XCTUnwrap(slot.button)
                 let content = MenuBarResourceItemContent.make(resource, snapshot: snapshot, style: style)
@@ -90,6 +92,8 @@ final class MenuBarResourceItemsTests: XCTestCase {
             }
             XCTAssertEqual(slotByResource[.cpu]?.button?.accessibilityTitle(), "CPU usage, 24%")
             XCTAssertEqual(slotByResource[.power]?.button?.accessibilityTitle(), "Power 28 watts")
+            XCTAssertEqual(slotByResource[.cpuTemperature]?.button?.accessibilityTitle(), "CPU highest temperature, 62°C")
+            XCTAssertEqual(slotByResource[.fanSpeed]?.button?.accessibilityTitle(), "Fan speed, 2,000 RPM")
         }
     }
 
@@ -155,7 +159,7 @@ final class MenuBarResourceItemsTests: XCTestCase {
         let fullSnapshot = makeSnapshot(powerWatts: 28)
         var removedButtons: [NSStatusBarButton] = []
         manager.update(snapshot: fullSnapshot, willRemove: { removedButtons.append($0) })
-        XCTAssertEqual(createdSlots.count, 4)
+        XCTAssertEqual(createdSlots.count, MenuBarResource.allCases.count)
         XCTAssertTrue(removedButtons.isEmpty)
 
         // Losing power removes only the power slot and runs willRemove first.
@@ -169,14 +173,14 @@ final class MenuBarResourceItemsTests: XCTestCase {
         removedButtons.removeAll()
         defaults.set(MenuBarResourceArrangement.merged.rawValue, forKey: MenuBarResourcePreferences.arrangementKey)
         manager.update(snapshot: fullSnapshot, willRemove: { removedButtons.append($0) })
-        XCTAssertEqual(removedButtons.count, 3)
+        XCTAssertEqual(removedButtons.count, MenuBarResource.allCases.count - 1)
         XCTAssertTrue(createdSlots.allSatisfy(\.removed))
 
-        // Switching back to Separate restores all 4 items with stable autosave names.
+        // Switching back to Separate restores all items with stable autosave names.
         defaults.set(MenuBarResourceArrangement.separate.rawValue, forKey: MenuBarResourcePreferences.arrangementKey)
         manager.update(snapshot: fullSnapshot, willRemove: { removedButtons.append($0) })
-        XCTAssertEqual(createdSlots.count, 8)
-        let restoredNames = Set(createdSlots.suffix(4).compactMap(\.autosaveName))
+        XCTAssertEqual(createdSlots.count, MenuBarResource.allCases.count * 2)
+        let restoredNames = Set(createdSlots.suffix(MenuBarResource.allCases.count).compactMap(\.autosaveName))
         XCTAssertEqual(restoredNames, Set(MenuBarResource.allCases.map(MenuBarResourceItems.autosaveName(for:))))
     }
 
@@ -296,13 +300,19 @@ final class MenuBarResourceItemsTests: XCTestCase {
             totalBytes: 100,
             swapUsedBytes: nil
         )
+        var thermal = MenuBarThermalResources()
+        thermal.record(
+            thermal: ThermalReading(sampledAt: Date(), cpuCelsius: 55, gpuCelsius: nil, cpuHottestCelsius: 62),
+            fans: [FanReading(index: 0, minimumRPM: 1_000, currentRPM: 2_000, maximumRPM: 6_000, isManual: false)]
+        )
         return MenuBarResourceSnapshot(
             usage: usage,
             power: SystemPowerReadout(watts: powerWatts),
             cpuHistory: [0.15, cpu],
             memoryHistory: [0.71, 0.73],
             gpuHistory: [0.10, 0.12],
-            powerHistory: powerWatts == nil ? [] : [0.4, 0.56]
+            powerHistory: powerWatts == nil ? [] : [0.4, 0.56],
+            thermal: thermal
         )
     }
 }

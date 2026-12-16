@@ -43,8 +43,6 @@ enum SettingsTab: String, CaseIterable, Identifiable {
 
 struct FanBarSettingsView: View {
     @ObservedObject var controller: FanController
-    @AppStorage(MenuBarDisplayMode.preferenceKey)
-    private var displayModeRawValue = MenuBarDisplayMode.defaultMode.rawValue
     @AppStorage(FanBarLanguage.preferenceKey)
     private var languageRawValue = FanBarLanguage.defaultValue
     @AppStorage(FanBarTemperatureUnit.preferenceKey)
@@ -55,10 +53,6 @@ struct FanBarSettingsView: View {
     private var panelAnimationEnabled = true
     @AppStorage(SettingsTab.preferenceKey)
     private var selectedTabRawValue = SettingsTab.cooling.rawValue
-
-    private var displayMode: MenuBarDisplayMode {
-        MenuBarDisplayMode(rawValue: displayModeRawValue) ?? .defaultMode
-    }
 
     private var currentTab: SettingsTab {
         SettingsTab(rawValue: selectedTabRawValue) ?? .cooling
@@ -117,38 +111,9 @@ struct FanBarSettingsView: View {
 
     @ViewBuilder
     private var menuBarTab: some View {
-        // Icon and readout are one decision about the same status item, so
-        // they share a card instead of two sections.
-        SettingsSection(
-            title: fanBarText("菜单栏", "Menu Bar"),
-            footer: fanBarText(
-                "选择 FanBar 在菜单栏里的图标和显示内容。",
-                "Choose FanBar's icon and what it shows in the menu bar."
-            )
-        ) {
-            // The strip shows the chosen icon and readout between system
-            // items, so their combined width is judged in context.
-            MenuBarPreviewStrip(controller: controller, displayMode: displayMode)
-
+        SettingsSection(title: fanBarText("菜单栏", "Menu Bar")) {
+            MenuBarPreviewStrip(controller: controller, displayMode: .iconOnly)
             MenuBarIconStylePicker(controller: controller)
-
-            SettingsChrome.rowDivider
-
-            HStack(spacing: 12) {
-                SettingsRowText(
-                    title: fanBarText("显示内容", "Display content"),
-                    detail: displayMode.detail
-                )
-                Picker(fanBarText("显示内容", "Display content"), selection: $displayModeRawValue) {
-                    ForEach(MenuBarDisplayMode.allCases) { mode in
-                        Text(mode.title).tag(mode.rawValue)
-                    }
-                }
-                .labelsHidden()
-                .id(languageRawValue)
-                .fixedSize()
-            }
-            .settingsRow()
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(fanBarText("菜单栏", "Menu Bar"))

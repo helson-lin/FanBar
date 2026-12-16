@@ -186,6 +186,7 @@ final class FanController: ObservableObject {
     @Published private(set) var cpuHistory: [Double] = []
     @Published private(set) var memoryHistory: [Double] = []
     @Published private(set) var gpuHistory: [Double] = []
+    private(set) var menuBarThermalResources = MenuBarThermalResources()
     /// Apps using the most CPU; only sampled while the panel's CPU detail is open.
     @Published private(set) var topApps: TopAppsSnapshot?
     @Published private(set) var launchAtLoginEnabled = false
@@ -693,14 +694,7 @@ final class FanController: ObservableObject {
         }
     }
 
-    func refresh() {
-        // While a service still needs setup or approval, keep polling every
-        // tick so approving it in System Settings shows up right away.
-        let isSettled = helperState == .enabled && !launchAtLoginRequiresApproval
-        if !isSettled
-            || Date().timeIntervalSince(lastServiceStatusRefresh) >= Self.settledServiceStatusInterval {
-            refreshServiceStatus()
-        }
+    private func refreshUsage() {
         // Usage comes from public system counters, so it still updates while the helper is unavailable.
         usage = readUsage()
         evaluateMemoryPressure(using: usage)
@@ -710,10 +704,22 @@ final class FanController: ObservableObject {
         if isSamplingTopApps {
             sampleTopApps()
         }
+    }
+
+    func refresh() {
+        // While a service still needs setup or approval, keep polling every
+        // tick so approving it in System Settings shows up right away.
+        let isSettled = helperState == .enabled && !launchAtLoginRequiresApproval
+        if !isSettled
+            || Date().timeIntervalSince(lastServiceStatusRefresh) >= Self.settledServiceStatusInterval {
+            refreshServiceStatus()
+        }
+        refreshUsage()
         if localClient == nil {
             do {
                 localClient = try makeReadingSource()
             } catch {
+                menuBarThermalResources.record(thermal: nil, fans: [])
                 recordDiagnosticSample(error: error)
                 compatibilityObservation = CompatibilityObservation(
                     sampledAt: Date(), thermal: nil, fanCount: nil, connectionFailed: true
@@ -728,6 +734,7 @@ final class FanController: ObservableObject {
         appendTemperature(thermal)
         do {
             fans = try localClient.fans()
+            menuBarThermalResources.record(thermal: thermal, fans: fans)
             temperatureLog.record(thermal: thermal, fans: fans, mode: mode)
             recordDiagnosticSample(thermal: thermal, fanCount: fans.count)
             compatibilityObservation = CompatibilityObservation(
@@ -747,6 +754,7 @@ final class FanController: ObservableObject {
             applyStartupPresetIfNeeded()
         } catch {
             // Fanless Macs report no fan keys; the temperatures read above are still worth logging.
+            menuBarThermalResources.record(thermal: thermal, fans: [])
             temperatureLog.record(thermal: thermal, fans: [], mode: mode)
             recordDiagnosticSample(thermal: thermal, error: error)
             compatibilityObservation = CompatibilityObservation(

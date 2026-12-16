@@ -281,8 +281,8 @@ final class LegacyStatusItemController: NSObject {
     private func updateButton() {
         guard let button = statusItem?.button, let controller else { return }
         let toolTip = controller.temperatureHistory.last?.cpuTemperatureSummary ?? "FanBar"
-        let modeRawValue = UserDefaults.standard.string(forKey: MenuBarDisplayMode.preferenceKey)
-        let displayMode = MenuBarDisplayMode(rawValue: modeRawValue ?? "") ?? .defaultMode
+        let preferences = MenuBarResourcePreferences()
+        let displayMode = preferences.fanItemDisplayMode()
         let iconStyle = MenuBarIconStyle.current
         let composition = MenuBarStatusComposition.make(
             style: iconStyle,
@@ -295,7 +295,6 @@ final class LegacyStatusItemController: NSObject {
         )
         updateIcon(style: iconStyle, showsGlyph: composition.showsGlyph, on: button, controller: controller)
         let iconWidth = composition.showsGlyph ? (button.image?.size.width ?? MenuBarIconStyle.canvasSide) : 0
-        let preferences = MenuBarResourcePreferences()
         if preferences.arrangement() == .merged,
            let mergedState = MenuBarMergedLayout.makeState(
                displayMode: displayMode,

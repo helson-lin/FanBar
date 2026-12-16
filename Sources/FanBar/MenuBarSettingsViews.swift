@@ -19,6 +19,8 @@ struct MenuBarPreviewStrip: View {
     @AppStorage(MenuBarResource.memory.preferenceKey) private var memoryEnabled = false
     @AppStorage(MenuBarResource.gpu.preferenceKey) private var gpuEnabled = false
     @AppStorage(MenuBarResource.power.preferenceKey) private var powerEnabled = false
+    @AppStorage(MenuBarResource.cpuTemperature.preferenceKey) private var temperatureEnabled = false
+    @AppStorage(MenuBarResource.fanSpeed.preferenceKey) private var fanSpeedEnabled = false
     @AppStorage(MenuBarResource.cpu.stylePreferenceKey) private var legacyCPUStyle = ""
     @AppStorage(MenuBarResource.memory.stylePreferenceKey) private var legacyMemoryStyle = ""
     @AppStorage(MenuBarResource.gpu.stylePreferenceKey) private var legacyGPUStyle = ""
@@ -39,6 +41,8 @@ struct MenuBarPreviewStrip: View {
                 .memory: memoryEnabled,
                 .gpu: gpuEnabled,
                 .power: powerEnabled,
+                .cpuTemperature: temperatureEnabled,
+                .fanSpeed: fanSpeedEnabled,
             ],
             legacyStyles: [
                 .cpu: legacyCPUStyle,
