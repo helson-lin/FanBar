@@ -1,6 +1,10 @@
 <div align="center">
 
-<img src="Assets/FanBar-readme-banner-light.png" alt="FanBar — contrôle des ventilateurs natif pour macOS, gratuit et open source" width="100%">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/banners/fanbar-readme-banner-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/banners/fanbar-readme-banner-light.png">
+  <img src="docs/banners/fanbar-readme-banner-light.png" alt="FanBar — contrôle des ventilateurs natif pour macOS, gratuit et open source" width="100%">
+</picture>
 
 # FanBar — contrôle des ventilateurs du Mac, gratuit et open source
 

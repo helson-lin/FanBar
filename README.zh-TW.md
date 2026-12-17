@@ -1,6 +1,10 @@
 <div align="center">
 
-<img src="Assets/FanBar-readme-banner-light.png" alt="FanBar — 免費開源的原生 macOS 風扇控制工具" width="100%">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/banners/fanbar-readme-banner-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/banners/fanbar-readme-banner-light.png">
+  <img src="docs/banners/fanbar-readme-banner-light.png" alt="FanBar — 免費開源的原生 macOS 風扇控制工具" width="100%">
+</picture>
 
 # FanBar
 

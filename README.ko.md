@@ -1,6 +1,10 @@
 <div align="center">
 
-<img src="Assets/FanBar-readme-banner-light.png" alt="FanBar — 무료 오픈 소스 macOS 팬 제어 앱" width="100%">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/banners/fanbar-readme-banner-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/banners/fanbar-readme-banner-light.png">
+  <img src="docs/banners/fanbar-readme-banner-light.png" alt="FanBar — 무료 오픈 소스 macOS 팬 제어 앱" width="100%">
+</picture>
 
 # FanBar — 무료 오픈 소스 Mac 팬 제어 앱
 
