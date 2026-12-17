@@ -37,6 +37,9 @@
   </a><!--
   --><a href="https://github.com/helson-lin/FanBar/stargazers">
     <img src="https://img.shields.io/github/stars/helson-lin/FanBar?color=yellow" alt="stars">
+  </a><!--
+  --><a href="#-поддержка-сертификата-apple">
+    <img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fhelson-lin%2FFanBar%2Fbadges%2Fsigning-fund.json" alt="Поддержка сертификата Apple" title="Прогресс сборов на продление сертификата Apple Developer ($99/год); синхронизируется из ветки badges.">
   </a>
 </p>
 
@@ -48,7 +51,8 @@
   <a href="#️-сборка-и-запуск">Сборка</a> •
   <a href="#️-архитектура">Архитектура</a> •
   <a href="#-непрерывная-интеграция-и-релизы">Релизы</a> •
-  <a href="#-сообщить-о-проблеме">Проблемы</a>
+  <a href="#-сообщить-о-проблеме">Проблемы</a> •
+  <a href="#-поддержка-сертификата-apple">Поддержка</a>
 </p>
 
 </div>
@@ -355,6 +359,26 @@ python3 scripts/update-homebrew-cask.py          # Последний стаби
 [![Star History Chart](https://api.star-history.com/svg?repos=helson-lin/FanBar&type=Date)](https://star-history.com/#helson-lin/FanBar&Date)
 
 </div>
+
+## 💛 Поддержка сертификата Apple
+
+FanBar бесплатен и открыт — без аккаунтов, подписок и рекламы. Однако официальные подписанные и нотаризованные сборки, а также проверка подлинности привилегированного хелпера для управления вентиляторами требуют участия в Apple Developer Program ($99/год).
+
+<div align="center">
+  <a href="https://checkout.dodopayments.com/buy/pdt_0NqThcy5f4slzzZQspCty?quantity=1">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/helson-lin/FanBar/badges/signing-fund-ru-dark.svg">
+      <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/helson-lin/FanBar/badges/signing-fund-ru-light.svg">
+      <img src="https://raw.githubusercontent.com/helson-lin/FanBar/badges/signing-fund-ru-light.svg" alt="Прогресс сборов на сертификат подписи Apple Developer" width="680">
+    </picture>
+  </a>
+</div>
+
+<p align="center">
+  <a href="https://checkout.dodopayments.com/buy/pdt_0NqThcy5f4slzzZQspCty?quantity=1"><strong>Поддержать продление сертификата Apple →</strong></a>
+</p>
+
+<sub>Поддержка полностью добровольна — FanBar в любом случае остаётся бесплатным и с открытым исходным кодом. В прогрессе учитываются чистые поступления (после удержания платёжных комиссий), которые идут исключительно на сертификат Apple Developer ($99/год); излишек переносится на последующие годы продления. Данные и карточки синхронизируются из ветки <a href="https://github.com/helson-lin/FanBar/tree/badges"><code>badges</code></a>.</sub>
 
 ## 🧩 Другие приложения автора
 
