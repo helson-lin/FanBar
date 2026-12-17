@@ -1,6 +1,10 @@
 <div align="center">
 
-<img src="Assets/FanBar-readme-banner-light.png" alt="FanBar — 免费开源的原生 macOS 风扇控制工具" width="100%">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/banners/fanbar-readme-banner-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/banners/fanbar-readme-banner-light.png">
+  <img src="docs/banners/fanbar-readme-banner-light.png" alt="FanBar — 免费开源的原生 macOS 风扇控制工具" width="100%">
+</picture>
 
 # FanBar
 
@@ -37,6 +41,9 @@
   </a><!--
   --><a href="https://github.com/helson-lin/FanBar/stargazers">
     <img src="https://img.shields.io/github/stars/helson-lin/FanBar?color=yellow" alt="stars">
+  </a><!--
+  --><a href="#-apple-签名证书捐赠进度">
+    <img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fhelson-lin%2FFanBar%2Fbadges%2Fsigning-fund.json" alt="Apple 签名证书进度" title="Apple Developer 签名证书（$99/年）续费捐赠进度，从 badges 分支自动同步。">
   </a>
 </p>
 
@@ -48,7 +55,8 @@
   <a href="#️-构建与运行">构建</a> •
   <a href="#️-架构">架构</a> •
   <a href="#-持续集成与发布">发布</a> •
-  <a href="#-反馈问题">反馈</a>
+  <a href="#-反馈问题">反馈</a> •
+  <a href="#-apple-签名证书捐赠进度">支持</a>
 </p>
 
 </div>
@@ -351,6 +359,26 @@ Homebrew CI 会检查 Cask 格式、下载校验和、安装和卸载。
 [![Star History Chart](https://api.star-history.com/svg?repos=helson-lin/FanBar&type=Date)](https://star-history.com/#helson-lin/FanBar&Date)
 
 </div>
+
+## 💛 Apple 签名证书捐赠进度
+
+FanBar 免费开源，没有账号、订阅或广告。官方已签名与公证的版本分发，以及特权 Helper 控制服务的身份校验，都需要依赖 Apple Developer 计划（$99/年）。
+
+<div align="center">
+  <a href="https://checkout.dodopayments.com/buy/pdt_0NqThcy5f4slzzZQspCty?quantity=1">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/helson-lin/FanBar/badges/signing-fund-zh-CN-dark.svg">
+      <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/helson-lin/FanBar/badges/signing-fund-zh-CN-light.svg">
+      <img src="https://raw.githubusercontent.com/helson-lin/FanBar/badges/signing-fund-zh-CN-light.svg" alt="Apple Developer 签名证书捐赠进度" width="680">
+    </picture>
+  </a>
+</div>
+
+<p align="center">
+  <a href="https://checkout.dodopayments.com/buy/pdt_0NqThcy5f4slzzZQspCty?quantity=1"><strong>支持 Apple 签名证书续费 →</strong></a>
+</p>
+
+<sub>完全自愿支持，无论是否捐赠，FanBar 都会保持免费开源。进度按扣除支付手续费后的实际到账净额统计，仅用于 $99/年 Apple Developer 签名证书续费，超出部分顺延至后续年度。数据与卡片从 <a href="https://github.com/helson-lin/FanBar/tree/badges"><code>badges</code></a> 分支自动同步。</sub>
 
 ## 🧩 同作者其他应用
 

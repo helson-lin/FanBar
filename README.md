@@ -1,6 +1,10 @@
 <div align="center">
 
-<img src="Assets/FanBar-readme-banner-light.png" alt="FanBar — free, open-source native macOS fan control" width="100%">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/banners/fanbar-readme-banner-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/banners/fanbar-readme-banner-light.png">
+  <img src="docs/banners/fanbar-readme-banner-light.png" alt="FanBar — free, open-source native macOS fan control" width="100%">
+</picture>
 
 # FanBar — Free, Open-Source Mac Fan Control
 
@@ -37,6 +41,9 @@
   </a><!--
   --><a href="https://github.com/helson-lin/FanBar/stargazers">
     <img src="https://img.shields.io/github/stars/helson-lin/FanBar?color=yellow" alt="stars">
+  </a><!--
+  --><a href="#-apple-signing-certificate-fund">
+    <img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fhelson-lin%2FFanBar%2Fbadges%2Fsigning-fund.json" alt="Apple signing fund" title="Apple Developer signing certificate ($99/year) renewal progress; synced from the badges branch.">
   </a>
 </p>
 
@@ -49,7 +56,8 @@
   <a href="#️-build-and-run">Build</a> •
   <a href="#️-architecture">Architecture</a> •
   <a href="#-continuous-integration-and-releases">Releases</a> •
-  <a href="#-report-an-issue">Issues</a>
+  <a href="#-report-an-issue">Issues</a> •
+  <a href="#-apple-signing-certificate-fund">Support</a>
 </p>
 
 </div>
@@ -387,6 +395,26 @@ workflow checks cask style, the download checksum, installation, and removal.
 [![Star History Chart](https://api.star-history.com/svg?repos=helson-lin/FanBar&type=Date)](https://star-history.com/#helson-lin/FanBar&Date)
 
 </div>
+
+## 💛 Apple signing certificate fund
+
+FanBar is free and open source, with no accounts, subscriptions, or ads. Official signed and notarized releases—along with privileged helper authentication for fan control—require an Apple Developer Program membership ($99/year).
+
+<div align="center">
+  <a href="https://checkout.dodopayments.com/buy/pdt_0NqThcy5f4slzzZQspCty?quantity=1">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/helson-lin/FanBar/badges/signing-fund-en-dark.svg">
+      <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/helson-lin/FanBar/badges/signing-fund-en-light.svg">
+      <img src="https://raw.githubusercontent.com/helson-lin/FanBar/badges/signing-fund-en-light.svg" alt="Apple Developer signing certificate donation progress" width="680">
+    </picture>
+  </a>
+</div>
+
+<p align="center">
+  <a href="https://checkout.dodopayments.com/buy/pdt_0NqThcy5f4slzzZQspCty?quantity=1"><strong>Chip in for the Apple signing certificate →</strong></a>
+</p>
+
+<sub>Voluntary support only—FanBar stays free and open source either way. Progress counts net received amounts (after payment processing fees) strictly toward the $99/year Apple Developer certificate; any surplus rolls over to subsequent renewal years. Data and cards sync from the <a href="https://github.com/helson-lin/FanBar/tree/badges"><code>badges</code></a> branch.</sub>
 
 ## 🧩 More from the developer
 

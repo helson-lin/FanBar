@@ -1,6 +1,10 @@
 <div align="center">
 
-<img src="Assets/FanBar-readme-banner-light.png" alt="FanBar — 無料・オープンソースのネイティブ macOS ファン制御ツール" width="100%">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/banners/fanbar-readme-banner-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/banners/fanbar-readme-banner-light.png">
+  <img src="docs/banners/fanbar-readme-banner-light.png" alt="FanBar — 無料・オープンソースのネイティブ macOS ファン制御ツール" width="100%">
+</picture>
 
 # FanBar
 
@@ -31,6 +35,9 @@
   </a><!--
   --><a href="https://github.com/helson-lin/FanBar/stargazers">
     <img src="https://img.shields.io/github/stars/helson-lin/FanBar?color=yellow" alt="stars">
+  </a><!--
+  --><a href="#-apple-署名証明書の寄付進捗">
+    <img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fhelson-lin%2FFanBar%2Fbadges%2Fsigning-fund.json" alt="Apple 署名証明書の進捗" title="Apple Developer 署名証明書（年額 $99）の更新向け寄付進捗。badges ブランチから自動同期されます。">
   </a>
 </p>
 
@@ -42,7 +49,8 @@
   <a href="#️-ビルドと実行">ビルド</a> •
   <a href="#️-アーキテクチャ">アーキテクチャ</a> •
   <a href="#-継続的インテグレーションとリリース">リリース</a> •
-  <a href="#-問題の報告">問題の報告</a>
+  <a href="#-問題の報告">問題の報告</a> •
+  <a href="#-apple-署名証明書の寄付進捗">支援</a>
 </p>
 
 </div>
@@ -354,6 +362,26 @@ cask のスタイル、ダウンロードのチェックサム、インストー
 [![Star History Chart](https://api.star-history.com/svg?repos=helson-lin/FanBar&type=Date)](https://star-history.com/#helson-lin/FanBar&Date)
 
 </div>
+
+## 💛 Apple 署名証明書の寄付進捗
+
+FanBar はアカウント不要・サブスクリプションなし・広告なしの無料オープンソースアプリです。公式の署名・公証済みビルドの配布や、ファン制御を担う特権ヘルパーの認証には Apple Developer Program（年額 $99）が必要です。
+
+<div align="center">
+  <a href="https://checkout.dodopayments.com/buy/pdt_0NqThcy5f4slzzZQspCty?quantity=1">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/helson-lin/FanBar/badges/signing-fund-ja-dark.svg">
+      <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/helson-lin/FanBar/badges/signing-fund-ja-light.svg">
+      <img src="https://raw.githubusercontent.com/helson-lin/FanBar/badges/signing-fund-ja-light.svg" alt="Apple Developer 署名証明書の寄付進捗" width="680">
+    </picture>
+  </a>
+</div>
+
+<p align="center">
+  <a href="https://checkout.dodopayments.com/buy/pdt_0NqThcy5f4slzzZQspCty?quantity=1"><strong>Apple 署名証明書の更新を支援する →</strong></a>
+</p>
+
+<sub>ご支援は完全に任意です。FanBar は今後も無料・オープンソースであり続けます。進捗は決済手数料を差し引いた実際の受取純額で集計し、年額 $99 の Apple Developer 署名証明書の更新費用のみに充当します（余剰分は翌年以降の更新に繰り越します）。データとカードは <a href="https://github.com/helson-lin/FanBar/tree/badges"><code>badges</code></a> ブランチから自動同期されます。</sub>
 
 ## 🧩 開発者のほかのアプリ
 

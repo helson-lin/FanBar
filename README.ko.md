@@ -1,6 +1,10 @@
 <div align="center">
 
-<img src="Assets/FanBar-readme-banner-light.png" alt="FanBar — 무료 오픈 소스 macOS 팬 제어 앱" width="100%">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/banners/fanbar-readme-banner-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/banners/fanbar-readme-banner-light.png">
+  <img src="docs/banners/fanbar-readme-banner-light.png" alt="FanBar — 무료 오픈 소스 macOS 팬 제어 앱" width="100%">
+</picture>
 
 # FanBar — 무료 오픈 소스 Mac 팬 제어 앱
 
@@ -37,6 +41,9 @@
   </a><!--
   --><a href="https://github.com/helson-lin/FanBar/stargazers">
     <img src="https://img.shields.io/github/stars/helson-lin/FanBar?color=yellow" alt="별표">
+  </a><!--
+  --><a href="#-apple-서명-인증서-후원-현황">
+    <img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fhelson-lin%2FFanBar%2Fbadges%2Fsigning-fund.json" alt="Apple 서명 인증서 현황" title="Apple Developer 서명 인증서(연 $99) 갱신 후원 진행률입니다. badges 브랜치에서 자동 동기화됩니다.">
   </a>
 </p>
 
@@ -49,7 +56,8 @@
   <a href="#️-빌드-및-실행">빌드</a> •
   <a href="#️-아키텍처">아키텍처</a> •
   <a href="#-지속적-통합-및-릴리스">릴리스</a> •
-  <a href="#-문제-보고">문제 보고</a>
+  <a href="#-문제-보고">문제 보고</a> •
+  <a href="#-apple-서명-인증서-후원-현황">후원</a>
 </p>
 
 </div>
@@ -342,6 +350,26 @@ Python 3과 인증된 `gh` CLI가 필요합니다. 초안, 사전 릴리스, uni
 [![별표 기록 그래프](https://api.star-history.com/svg?repos=helson-lin/FanBar&type=Date)](https://star-history.com/#helson-lin/FanBar&Date)
 
 </div>
+
+## 💛 Apple 서명 인증서 후원 현황
+
+FanBar는 계정, 구독, 광고가 없는 무료 오픈 소스 앱입니다. 공식 서명·공증 빌드 배포와 팬 제어를 위한 권한 있는 헬퍼 인증에는 Apple Developer Program(연 $99)이 필요합니다.
+
+<div align="center">
+  <a href="https://checkout.dodopayments.com/buy/pdt_0NqThcy5f4slzzZQspCty?quantity=1">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/helson-lin/FanBar/badges/signing-fund-ko-dark.svg">
+      <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/helson-lin/FanBar/badges/signing-fund-ko-light.svg">
+      <img src="https://raw.githubusercontent.com/helson-lin/FanBar/badges/signing-fund-ko-light.svg" alt="Apple Developer 서명 인증서 후원 현황" width="680">
+    </picture>
+  </a>
+</div>
+
+<p align="center">
+  <a href="https://checkout.dodopayments.com/buy/pdt_0NqThcy5f4slzzZQspCty?quantity=1"><strong>Apple 서명 인증서 갱신 후원하기 →</strong></a>
+</p>
+
+<sub>후원은 전적으로 자율이며, 후원 여부와 무관하게 FanBar는 계속 무료 오픈 소스로 제공됩니다. 진행률은 결제 수수료를 제외한 실수령 순액 기준으로 집계되며 연 $99 Apple Developer 서명 인증서 갱신에만 사용됩니다(초과 금액은 다음 갱신 연도로 이월됩니다). 데이터와 카드는 <a href="https://github.com/helson-lin/FanBar/tree/badges"><code>badges</code></a> 브랜치에서 자동 동기화됩니다.</sub>
 
 ## 🧩 개발자의 다른 앱
 

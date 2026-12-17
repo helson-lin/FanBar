@@ -1,6 +1,10 @@
 <div align="center">
 
-<img src="Assets/FanBar-readme-banner-light.png" alt="FanBar — contrôle des ventilateurs natif pour macOS, gratuit et open source" width="100%">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/banners/fanbar-readme-banner-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/banners/fanbar-readme-banner-light.png">
+  <img src="docs/banners/fanbar-readme-banner-light.png" alt="FanBar — contrôle des ventilateurs natif pour macOS, gratuit et open source" width="100%">
+</picture>
 
 # FanBar — contrôle des ventilateurs du Mac, gratuit et open source
 
@@ -37,6 +41,9 @@
   </a><!--
   --><a href="https://github.com/helson-lin/FanBar/stargazers">
     <img src="https://img.shields.io/github/stars/helson-lin/FanBar?color=yellow" alt="étoiles">
+  </a><!--
+  --><a href="#-financement-du-certificat-apple">
+    <img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fhelson-lin%2FFanBar%2Fbadges%2Fsigning-fund.json" alt="Financement du certificat Apple" title="Progression des dons pour le renouvellement du certificat Apple Developer (99 $/an) ; synchronisée depuis la branche badges.">
   </a>
 </p>
 
@@ -48,7 +55,8 @@
   <a href="#️-compilation-et-exécution">Compilation</a> •
   <a href="#️-architecture">Architecture</a> •
   <a href="#-intégration-continue-et-publication">Publication</a> •
-  <a href="#-signaler-un-problème">Problèmes</a>
+  <a href="#-signaler-un-problème">Problèmes</a> •
+  <a href="#-financement-du-certificat-apple">Soutien</a>
 </p>
 
 </div>
@@ -385,6 +393,26 @@ contrôle du téléchargement, l’installation et la désinstallation.
 [![Graphique de l’historique des étoiles](https://api.star-history.com/svg?repos=helson-lin/FanBar&type=Date)](https://star-history.com/#helson-lin/FanBar&Date)
 
 </div>
+
+## 💛 Financement du certificat Apple
+
+FanBar est gratuit et open source, sans compte, abonnement ni publicité. La distribution de versions officielles signées et notariées, ainsi que l’authentification du service auxiliaire privilégié pour contrôler les ventilateurs, nécessitent un compte Apple Developer Program (99 $/an).
+
+<div align="center">
+  <a href="https://checkout.dodopayments.com/buy/pdt_0NqThcy5f4slzzZQspCty?quantity=1">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/helson-lin/FanBar/badges/signing-fund-fr-dark.svg">
+      <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/helson-lin/FanBar/badges/signing-fund-fr-light.svg">
+      <img src="https://raw.githubusercontent.com/helson-lin/FanBar/badges/signing-fund-fr-light.svg" alt="Progression des dons pour le certificat de signature Apple Developer" width="680">
+    </picture>
+  </a>
+</div>
+
+<p align="center">
+  <a href="https://checkout.dodopayments.com/buy/pdt_0NqThcy5f4slzzZQspCty?quantity=1"><strong>Contribuer au certificat de signature Apple →</strong></a>
+</p>
+
+<sub>Soutien entièrement volontaire : FanBar reste gratuit et open source dans tous les cas. La progression est calculée sur les montants nets reçus (après frais de traitement des paiements) et affectée strictement au certificat Apple Developer (99 $/an) ; tout surplus est reporté sur les renouvellements suivants. Les données et visuels sont synchronisés depuis la branche <a href="https://github.com/helson-lin/FanBar/tree/badges"><code>badges</code></a>.</sub>
 
 ## 🧩 Autres apps du développeur
 
