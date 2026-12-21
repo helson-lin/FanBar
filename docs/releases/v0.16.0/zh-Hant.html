@@ -1,0 +1,36 @@
+<style>
+:root{--fg:#1d1d1f;--muted:#515154;--line:rgba(0,0,0,.08);--surface:rgba(0,0,0,.035);--new-bg:rgba(0,122,255,.10);--new-fg:#0066d6;--fix-bg:rgba(40,167,69,.11);--fix-fg:#1d7a34}
+@media (prefers-color-scheme:dark){:root{--fg:rgba(255,255,255,.92);--muted:rgba(255,255,255,.68);--line:rgba(255,255,255,.10);--surface:rgba(255,255,255,.06);--new-bg:rgba(64,156,255,.16);--new-fg:#66b2ff;--fix-bg:rgba(48,209,88,.15);--fix-fg:#5ce07d}}
+body{margin:0;padding:0;background:transparent}
+.fb-notes{box-sizing:border-box;padding:12px 16px 14px;font:13px/1.6 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang TC",sans-serif;color:var(--fg);-webkit-font-smoothing:antialiased}
+.fb-head{display:flex;align-items:center;justify-content:space-between;padding-bottom:9px;margin-bottom:12px;border-bottom:1px solid var(--line)}
+.fb-brand{font-size:13px;font-weight:600;letter-spacing:-.01em;color:var(--fg)}
+.fb-ver{font-size:11px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:1px 8px}
+.fb-sec{margin:0 0 12px}
+.fb-sec:last-child{margin-bottom:0}
+.fb-badge{display:inline-flex;align-items:center;font-size:11px;font-weight:600;line-height:1.2;letter-spacing:.01em;border-radius:999px;padding:3px 9px 3px 7px;margin:0 0 7px}
+.fb-badge svg{width:12px;height:12px;margin-right:5px;flex-shrink:0}
+.fb-new{background:var(--new-bg);color:var(--new-fg)}
+.fb-fix{background:var(--fix-bg);color:var(--fix-fg)}
+.fb-list{list-style:none;margin:0;padding:0}
+.fb-list li{position:relative;padding-left:14px;color:var(--muted)}
+.fb-list li+li{margin-top:6px}
+.fb-list li::before{content:"";position:absolute;left:3px;top:8px;width:4px;height:4px;border-radius:50%;background:var(--muted);opacity:.55}
+.fb-list strong{color:var(--fg);font-weight:600}
+</style>
+<div class="fb-notes">
+  <div class="fb-head"><span class="fb-brand">FanBar</span><span class="fb-ver">v0.16.0</span></div>
+  <section class="fb-sec">
+    <h3 class="fb-badge fb-new"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5l1.55 4.45L14 7.5l-4.45 1.55L8 13.5l-1.55-4.45L2 7.5l4.45-1.55L8 1.5z"/></svg>新功能</h3>
+    <ul class="fb-list">
+      <li><strong>外接 NVMe 磁碟溫度監控</strong> — 在「設定 → 選單列」中選擇支援原生 SMART 的實體外接 NVMe 磁碟，獨立顯示於選單列與對應磁碟列，不混用內建 SSD 回退值或影響溫控曲線；中斷連線、睡眠或讀取失敗時如實顯示暫無法取得。</li>
+      <li><strong>拖放疊放與設定介面重新設計</strong> — 直接在選單列即時預覽中拖放排序，或將任意兩項指標上下疊放為兩行（如 CPU 最高溫度與風扇轉速），支援單項樣式、緊鄰的未顯示模組托盤與就地屬性面板；面板、風速、一般與歷史頁亦改為就近互動與漸進展開。</li>
+    </ul>
+  </section>
+  <section class="fb-sec">
+    <h3 class="fb-badge fb-fix"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M5.5 8.2l1.7 1.7 3.4-3.6"/></svg>修正</h3>
+    <ul class="fb-list">
+      <li><strong>修正 NVMe 連續讀溫失效</strong> — 每次取樣結束時完整停止並釋放獨佔 SMART 用戶端，避免部分外接 NVMe 磁碟在首次讀取後無法繼續更新；其他程序解除佔用後可自動恢復。</li>
+    </ul>
+  </section>
+</div>

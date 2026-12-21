@@ -1,4 +1,11 @@
 # 面板数据与显示问题复盘
+## 外接 NVMe 首次读温成功，下一次刷新不可用
+
+在 Predator SSD GM7 1TB 上，同一进程按同一注册 ID 首读成功，之后创建 SMART 插件返回 `0xe00002be`。读取函数只调用插件的 `Release`，未停止已启动的独占客户端。应用留在后台时，下次查询无法再次打开控制器。
+
+在释放查询取得的 SMART 接口后，统一调用 `IODestroyPlugInInterface` 停止并释放插件。查询接口或读取数据失败也经过该清理路径。外接盘与原有 SSD 回退共用此函数，保持原来的设备选择、采样周期和读取错误。
+
+[连续读温规格](../plans/008-nvme-smart-repeat-reads-spec.md)由 `NVMeSMARTTests.testExclusiveClientCanReopenAfterSuccessfulAndFailedSamples` 配合 `Tests/AppleSMCTests/NVMeSMART.c` 验证。模拟独占客户端，检查连续不同读数、创建与查询及读取失败、清理顺序和失败后重试。
 
 ## 无头或关屏保活（DarkWake）被误判为系统休眠
 
