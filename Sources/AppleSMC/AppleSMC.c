@@ -384,7 +384,9 @@ static kern_return_t nvme_smart_temperature(io_service_t service, uint16_t *kelv
         if (result == KERN_SUCCESS) *kelvin = smart.TEMPERATURE;
         (*interface)->Release(interface);
     }
-    (*plugin)->Release(plugin);
+    // Stop the exclusive SMART client before releasing the plug-in. Release
+    // alone can leave the controller busy until this process exits.
+    IODestroyPlugInInterface(plugin);
     return result;
 }
 
