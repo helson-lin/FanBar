@@ -36,7 +36,6 @@ extension KoreanCatalog {
         "None": "없음",
         "Allow FanBar in Login Items & Extensions": "로그인 항목 및 확장 프로그램에서 FanBar 허용",
         "Aluminum": "알루미늄",
-        "Animation": "애니메이션",
         "App Icon": "앱 아이콘",
         "Approve control service": "제어 서비스 승인",
         "Approve the updated control service in System Settings": "시스템 설정에서 업데이트된 제어 서비스를 승인하세요",

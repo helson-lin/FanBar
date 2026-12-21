@@ -8,6 +8,19 @@ struct MenuBarThermalResources: Equatable, Sendable {
     private(set) var fanHistory: [Double] = []
     private var lastSampleAt: Date?
 
+    /// Explicit so Swift 6.0 still exposes a usable initializer when `lastSampleAt` is private.
+    init(
+        cpuCelsius: Double? = nil,
+        averageFanRPM: Int? = nil,
+        temperatureHistory: [Double] = [],
+        fanHistory: [Double] = []
+    ) {
+        self.cpuCelsius = cpuCelsius
+        self.averageFanRPM = averageFanRPM
+        self.temperatureHistory = temperatureHistory
+        self.fanHistory = fanHistory
+    }
+
     mutating func record(thermal: ThermalReading?, fans: [FanReading], now: Date = Date()) {
         let sampledAt = thermal?.sampledAt ?? now
         if let lastSampleAt,

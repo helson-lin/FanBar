@@ -37,26 +37,27 @@ struct TemperatureLogSettingsView: View {
                 usage: usage,
                 directory: settings.directory
             )
-            TemperatureLogPresetPicker(
-                intervalSeconds: $intervalSeconds,
-                retentionDays: $retentionDays,
-                columnCount: TemperatureLogFormat.columns(for: settings).count
-            )
-            .opacity(enabled ? 1 : 0.55)
-            .disabled(!enabled)
-            TemperatureLogAdvancedCard(
-                intervalSeconds: $intervalSeconds,
-                retentionDays: $retentionDays,
-                logTemperatures: $logTemperatures,
-                logFanSpeeds: $logFanSpeeds
-            )
-            .opacity(enabled ? 1 : 0.55)
-            .disabled(!enabled)
+            if SettingsDisclosureRules.showsLogDetails(enabled: enabled) {
+                TemperatureLogPresetPicker(
+                    intervalSeconds: $intervalSeconds,
+                    retentionDays: $retentionDays,
+                    columnCount: TemperatureLogFormat.columns(for: settings).count
+                )
+                TemperatureLogAdvancedCard(
+                    intervalSeconds: $intervalSeconds,
+                    retentionDays: $retentionDays,
+                    logTemperatures: $logTemperatures,
+                    logFanSpeeds: $logFanSpeeds
+                )
+            }
         }
         .onAppear(perform: refreshUsage)
         .onReceive(usageTimer) { _ in refreshUsage() }
         .onChange(of: retentionDays) { _ in controller.temperatureLog.requestCleanup() }
-        .onChange(of: enabled) { _ in refreshUsage() }
+        .onChange(of: enabled) { _ in
+            refreshUsage()
+            SettingsChrome.requestWindowRefit()
+        }
         .environment(\.locale, (FanBarLanguage(rawValue: languageRawValue) ?? .system).locale)
     }
 

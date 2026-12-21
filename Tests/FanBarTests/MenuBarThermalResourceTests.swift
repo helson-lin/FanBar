@@ -18,6 +18,19 @@ final class MenuBarThermalResourceTests: XCTestCase {
         try super.tearDownWithError()
     }
 
+    func testThermalFixtureInitializerKeepsExplicitSampleValues() {
+        let thermal = MenuBarThermalResources(
+            cpuCelsius: 67,
+            averageFanRPM: 1200,
+            temperatureHistory: [0.5],
+            fanHistory: [0.3]
+        )
+        XCTAssertEqual(thermal.cpuCelsius, 67)
+        XCTAssertEqual(thermal.averageFanRPM, 1200)
+        XCTAssertEqual(thermal.temperatureHistory, [0.5])
+        XCTAssertEqual(thermal.fanHistory, [0.3])
+    }
+
     func testThermalResourcesUseTemperatureUnitsAndLiveTrendsInTheSharedStyles() {
         var thermal = MenuBarThermalResources()
         let fan = FanReading(index: 0, minimumRPM: 1_000, currentRPM: 3_000, maximumRPM: 6_000, isManual: false)
@@ -193,5 +206,26 @@ final class MenuBarThermalResourceTests: XCTestCase {
             MenuBarResourceRenderer.slotWidth(for: hotTemp),
             MenuBarResourceRenderer.slotWidth(for: englishTemp)
         )
+    }
+
+    func testExternalDriveSlotBudgetUsesTwoDigitsUntilTheReadingNeedsThree() {
+        var snapshot = MenuBarResourceSnapshot(temperatureUnit: .celsius)
+        snapshot.externalDrive = ExternalDriveTemperatureDisplay(name: "GM7", reading: .celsius(41), history: [0.3])
+        let everyday = MenuBarResourceItemContent.make(.externalDriveTemperature, snapshot: snapshot, style: .label)
+        XCTAssertEqual(everyday.slotBudgetValueText, "99°C")
+        XCTAssertEqual(everyday.widestTitle, "SSD -101°C")
+
+        snapshot.externalDrive = ExternalDriveTemperatureDisplay(name: "GM7", reading: .celsius(105), history: [0.8])
+        let hot = MenuBarResourceItemContent.make(.externalDriveTemperature, snapshot: snapshot, style: .label)
+        XCTAssertEqual(hot.slotBudgetValueText, "150°C")
+
+        snapshot.externalDrive = ExternalDriveTemperatureDisplay(name: "GM7", reading: .celsius(-15), history: [])
+        let cold = MenuBarResourceItemContent.make(.externalDriveTemperature, snapshot: snapshot, style: .label)
+        XCTAssertEqual(cold.slotBudgetValueText, "-101°C")
+
+        snapshot.externalDrive = ExternalDriveTemperatureDisplay(name: "GM7", reading: .failed)
+        let missing = MenuBarResourceItemContent.make(.externalDriveTemperature, snapshot: snapshot, style: .label)
+        XCTAssertEqual(missing.slotBudgetValueText, "99°C")
+        XCTAssertEqual(missing.valueText, "—")
     }
 }

@@ -70,6 +70,8 @@ final class MenuBarResourceItemsTests: XCTestCase {
         XCTAssertEqual(manager.resource(for: slotByResource[.gpu]?.button)?.panelResource, .gpu)
         XCTAssertNil(manager.resource(for: slotByResource[.power]?.button)?.panelResource)
         XCTAssertEqual(manager.resource(for: slotByResource[.cpuTemperature]?.button), .cpuTemperature)
+        XCTAssertEqual(manager.resource(for: slotByResource[.externalDriveTemperature]?.button)?.panelResource, .disk)
+        XCTAssertNotEqual(slotByResource[.cpuTemperature]?.autosaveName, slotByResource[.externalDriveTemperature]?.autosaveName)
         XCTAssertEqual(manager.resource(for: slotByResource[.fanSpeed]?.button), .fanSpeed)
 
         for style in MenuBarResourceStyle.allCases {

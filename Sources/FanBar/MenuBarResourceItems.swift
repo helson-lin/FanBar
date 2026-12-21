@@ -7,6 +7,8 @@ import FanBarShared
 struct MenuBarResourcePreferences {
     static let unifiedStyleKey = "fanbar.menuBarResource.style"
     static let arrangementKey = MenuBarResourceArrangement.preferenceKey
+    static let layoutKey = MenuBarResourceLayout.preferenceKey
+    static let styleOverridesKey = MenuBarResourceLayout.styleOverridesKey
 
     var defaults: UserDefaults = .standard
 
@@ -24,6 +26,32 @@ struct MenuBarResourcePreferences {
 
     func style(_ resource: MenuBarResource) -> MenuBarResourceStyle {
         resolvedState().style(for: resource)
+    }
+
+    func layout() -> MenuBarResourceLayout {
+        resolvedState().layout
+    }
+
+    func visibleColumns(for snapshot: MenuBarResourceSnapshot) -> [MenuBarResourceColumn] {
+        resolvedState().visibleColumns(for: snapshot)
+    }
+
+    func saveLayout(_ layout: MenuBarResourceLayout) {
+        defaults.set(layout.rawValue, forKey: Self.layoutKey)
+        for resource in MenuBarResource.allCases {
+            defaults.set(layout.contains(resource), forKey: resource.preferenceKey)
+        }
+    }
+
+    func setStyleOverride(_ style: MenuBarResourceStyle?, for resource: MenuBarResource) {
+        var overrides = MenuBarResourceLayout.parseStyleOverrides(defaults.string(forKey: Self.styleOverridesKey))
+        overrides[resource] = style
+        let encoded = MenuBarResourceLayout.encodeStyleOverrides(overrides)
+        if encoded.isEmpty {
+            defaults.removeObject(forKey: Self.styleOverridesKey)
+        } else {
+            defaults.set(encoded, forKey: Self.styleOverridesKey)
+        }
     }
 
     private var legacyDisplayMode: MenuBarDisplayMode {
@@ -65,7 +93,9 @@ struct MenuBarResourcePreferences {
             arrangementRaw: defaults.string(forKey: Self.arrangementKey),
             unifiedStyleRaw: defaults.string(forKey: Self.unifiedStyleKey),
             enabledResources: enabled,
-            legacyStyles: legacyStyles
+            legacyStyles: legacyStyles,
+            layoutRaw: defaults.string(forKey: Self.layoutKey),
+            styleOverridesRaw: defaults.string(forKey: Self.styleOverridesKey)
         )
     }
 }
@@ -95,6 +125,9 @@ struct MenuBarResourceItemContent: Equatable, Sendable {
     /// Tiered value budget (`99%` / `99 W` below 100, stepping up to `100%` / `500 W` at 100+)
     /// so live menu bar slots stay compact without jittering inside 0–99 or 100–500.
     let slotBudgetValueText: String
+    /// Compact reading and budget used when rendered inside a 2-row stacked pair.
+    let compactValueText: String
+    let compactSlotBudgetValueText: String
     /// Sanitized `0...1` history samples for `.sparkline`; empty for other styles.
     let sparklineSamples: [Double]
 
@@ -114,11 +147,14 @@ struct MenuBarResourceItemContent: Equatable, Sendable {
         let value = snapshot.valueText(for: resource, style: style)
         let widestValue = snapshot.widestValueText(for: resource, style: style)
         let slotBudgetValue = snapshot.slotBudgetValueText(for: resource, style: style)
+        let compactValue = snapshot.valueText(for: resource, compact: true)
+        let compactBudgetValue = snapshot.slotBudgetValueText(for: resource, compact: true)
         let showsLabel = style == .label
         let samples: [Double] = style == .sparkline
             ? snapshot.history(for: resource).compactMap { $0.isFinite ? min(max($0, 0), 1) : nil }
             : []
         let label = resource.label
+        let accessibilityTitle = snapshot.accessibilityTitle(for: resource)
         return MenuBarResourceItemContent(
             resource: resource,
             style: style,
@@ -127,10 +163,12 @@ struct MenuBarResourceItemContent: Equatable, Sendable {
             valueText: value,
             stackedLabel: resource.stackedLabel,
             showsIcon: style == .icon,
-            toolTip: resource.title,
-            accessibilityTitle: snapshot.accessibilityTitle(for: resource),
+            toolTip: resource == .externalDriveTemperature ? accessibilityTitle : resource.title,
+            accessibilityTitle: accessibilityTitle,
             widestTitle: showsLabel ? "\(label) \(widestValue)" : widestValue,
             slotBudgetValueText: slotBudgetValue,
+            compactValueText: compactValue,
+            compactSlotBudgetValueText: compactBudgetValue,
             sparklineSamples: samples
         )
     }
@@ -208,8 +246,8 @@ final class MenuBarResourceItems {
     private weak var target: AnyObject?
     private let action: Selector
     private let makeSlot: () -> StatusItemSlot
-    private var items: [MenuBarResource: StatusItemSlot] = [:]
-    private var shown: [MenuBarResource: MenuBarResourceItemContent] = [:]
+    private var items: [MenuBarResourceColumn: StatusItemSlot] = [:]
+    private var shown: [MenuBarResourceColumn: MenuBarMergedColumn] = [:]
     private var enabledResources: Set<MenuBarResource>
     private var pendingForceVisible: Set<MenuBarResource> = []
 
@@ -237,8 +275,11 @@ final class MenuBarResourceItems {
     }
 
     func resource(for button: NSStatusBarButton?) -> MenuBarResource? {
-        guard let button else { return nil }
-        return items.first { $0.value.button === button }?.key
+        guard let button,
+              let column = items.first(where: { $0.value.button === button })?.key else {
+            return nil
+        }
+        return column.resources.first { $0.panelResource != nil } ?? column.resources.first
     }
 
     /// `willRemove` runs before an item leaves the menu bar, so a panel
@@ -253,34 +294,51 @@ final class MenuBarResourceItems {
             removeAll(willRemove: willRemove)
             return
         }
-        for resource in MenuBarResource.allCases {
-            guard currentlyEnabled.contains(resource), snapshot.isAvailable(resource) else {
-                remove(resource, willRemove: willRemove)
-                continue
-            }
-            let forceVisible = pendingForceVisible.remove(resource) != nil
-            let slot = items[resource] ?? makeItem(for: resource, forceVisible: forceVisible)
+        let visibleColumns = preferences.visibleColumns(for: snapshot)
+        let activeColumns = Set(visibleColumns)
+        for existing in Array(items.keys) where !activeColumns.contains(existing) {
+            remove(existing, willRemove: willRemove)
+        }
+        for column in visibleColumns {
+            let forceVisible = !pendingForceVisible.isDisjoint(with: column.resources)
+            pendingForceVisible.subtract(column.resources)
+            let slot = items[column] ?? makeItem(for: column, forceVisible: forceVisible)
             if forceVisible, !slot.isVisible {
                 slot.isVisible = true
             }
-            let content = MenuBarResourceItemContent.make(
-                resource,
-                snapshot: snapshot,
-                style: preferences.style(resource)
-            )
-            apply(content, to: slot, resource: resource)
+            let columnContent = makeColumnContent(column, snapshot: snapshot)
+            apply(columnContent, to: slot, column: column)
         }
     }
 
     func removeAll(willRemove: (NSStatusBarButton) -> Void) {
-        for resource in Array(items.keys) {
-            remove(resource, willRemove: willRemove)
+        for column in Array(items.keys) {
+            remove(column, willRemove: willRemove)
         }
     }
 
-    private func makeItem(for resource: MenuBarResource, forceVisible: Bool) -> StatusItemSlot {
+    private func makeColumnContent(
+        _ column: MenuBarResourceColumn,
+        snapshot: MenuBarResourceSnapshot
+    ) -> MenuBarMergedColumn {
+        switch column {
+        case .single(let resource):
+            return .single(MenuBarResourceItemContent.make(
+                resource,
+                snapshot: snapshot,
+                style: preferences.style(resource)
+            ))
+        case .stacked(let top, let bottom):
+            return .stacked(
+                top: MenuBarResourceItemContent.make(top, snapshot: snapshot, style: preferences.style(top)),
+                bottom: MenuBarResourceItemContent.make(bottom, snapshot: snapshot, style: preferences.style(bottom))
+            )
+        }
+    }
+
+    private func makeItem(for column: MenuBarResourceColumn, forceVisible: Bool) -> StatusItemSlot {
         let slot = makeSlot()
-        slot.setAutosaveName(Self.autosaveName(for: resource))
+        slot.setAutosaveName(column.autosaveName)
         // Only force visibility when the user toggles the switch from off to on,
         // so availability recovery never drags back an item ⌘-dragged out.
         if forceVisible {
@@ -291,43 +349,51 @@ final class MenuBarResourceItems {
         slot.button?.title = ""
         slot.button?.imagePosition = .imageOnly
         slot.button?.imageScaling = .scaleNone
-        items[resource] = slot
+        items[column] = slot
         return slot
     }
 
-    private func remove(_ resource: MenuBarResource, willRemove: (NSStatusBarButton) -> Void) {
-        guard let slot = items.removeValue(forKey: resource) else { return }
-        shown[resource] = nil
+    private func remove(_ column: MenuBarResourceColumn, willRemove: (NSStatusBarButton) -> Void) {
+        guard let slot = items.removeValue(forKey: column) else { return }
+        shown[column] = nil
         if let button = slot.button { willRemove(button) }
         slot.remove()
     }
 
-    private func apply(_ content: MenuBarResourceItemContent, to slot: StatusItemSlot, resource: MenuBarResource) {
-        let old = shown[resource]
+    private func apply(_ content: MenuBarMergedColumn, to slot: StatusItemSlot, column: MenuBarResourceColumn) {
+        let old = shown[column]
         guard old != content, let button = slot.button else { return }
-        if !button.title.isEmpty {
-            button.title = ""
+        if !button.title.isEmpty { button.title = "" }
+        if button.imageScaling != .scaleNone { button.imageScaling = .scaleNone }
+        let width = MenuBarResourceRenderer.columnSlotWidth(for: content)
+        button.image = renderImage(for: content, slotWidth: width)
+        if button.imagePosition != .imageOnly { button.imagePosition = .imageOnly }
+        let length = ceil(width + MenuBarMergedLayout.separateHorizontalInset)
+        if slot.length != length { slot.length = length }
+        let toolTip = content.toolTip
+        if old?.toolTip != toolTip { button.toolTip = toolTip }
+        let accessibilityTitle = content.accessibilityTitle
+        if old?.accessibilityTitle != accessibilityTitle {
+            button.setAccessibilityTitle(accessibilityTitle)
         }
-        if button.imageScaling != .scaleNone {
-            button.imageScaling = .scaleNone
+        shown[column] = content
+    }
+
+    private func renderImage(for content: MenuBarMergedColumn, slotWidth: CGFloat) -> NSImage {
+        switch content {
+        case .single(let item):
+            return MenuBarResourceRenderer.renderResourceImage(
+                item,
+                fixedSlotWidth: true,
+                slotWidth: slotWidth
+            )
+        case .stacked(let top, let bottom):
+            return MenuBarResourceRenderer.renderStackedPairImage(
+                top: top,
+                bottom: bottom,
+                fixedSlotWidth: true,
+                slotWidth: slotWidth
+            )
         }
-        let slotWidth = MenuBarResourceRenderer.slotWidth(for: content)
-        button.image = MenuBarResourceRenderer.renderResourceImage(
-            content,
-            fixedSlotWidth: true,
-            slotWidth: slotWidth
-        )
-        if button.imagePosition != .imageOnly {
-            button.imagePosition = .imageOnly
-        }
-        let length = MenuBarMergedLayout.separateStatusItemLength(for: content)
-        if slot.length != length {
-            slot.length = length
-        }
-        if old?.toolTip != content.toolTip { button.toolTip = content.toolTip }
-        if old?.accessibilityTitle != content.accessibilityTitle {
-            button.setAccessibilityTitle(content.accessibilityTitle)
-        }
-        shown[resource] = content
     }
 }

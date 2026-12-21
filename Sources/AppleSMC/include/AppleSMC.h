@@ -43,4 +43,7 @@ int fanbar_hid_temperatures(const char *prefix, FanBarHIDTemperature *sensors, i
 // Returns the standard NVMe SMART temperature in Celsius when available.
 int fanbar_nvme_temperature(double *temperature);
 
+// Reads the raw NVMe SMART temperature from one IOBlockStorageDevice registry entry.
+int fanbar_nvme_temperature_for_service(uint64_t registry_id, uint16_t *kelvin);
+
 #endif

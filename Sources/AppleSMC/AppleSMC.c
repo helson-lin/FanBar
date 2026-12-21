@@ -364,15 +364,43 @@ int fanbar_embedded_nvme_temperature(double *temperature) {
 #endif
 }
 
+static kern_return_t nvme_smart_temperature(io_service_t service, uint16_t *kelvin) {
+    IOCFPlugInInterface **plugin = NULL;
+    SInt32 score = 0;
+    kern_return_t result = IOCreatePlugInInterfaceForService(
+        service, kIONVMeSMARTUserClientTypeID, kIOCFPlugInInterfaceID, &plugin, &score
+    );
+    if (result != KERN_SUCCESS) return result;
+    if (plugin == NULL) return KERN_FAILURE;
+
+    IONVMeSMARTInterface **interface = NULL;
+    HRESULT query_result = (*plugin)->QueryInterface(
+        plugin, CFUUIDGetUUIDBytes(kIONVMeSMARTInterfaceID), (LPVOID *)&interface
+    );
+    result = KERN_FAILURE;
+    if (query_result == S_OK && interface != NULL) {
+        NVMeSMARTData smart = {0};
+        result = (*interface)->SMARTReadData(interface, &smart);
+        if (result == KERN_SUCCESS) *kelvin = smart.TEMPERATURE;
+        (*interface)->Release(interface);
+    }
+    (*plugin)->Release(plugin);
+    return result;
+}
+
+int fanbar_nvme_temperature_for_service(uint64_t registry_id, uint16_t *kelvin) {
+    if (registry_id == 0 || kelvin == NULL) return KERN_INVALID_ARGUMENT;
+    CFMutableDictionaryRef matching = IORegistryEntryIDMatching(registry_id);
+    if (matching == NULL) return KERN_FAILURE;
+    io_service_t service = IOServiceGetMatchingService(MACH_PORT_NULL, matching);
+    if (service == IO_OBJECT_NULL) return kIOReturnNoDevice;
+    kern_return_t result = nvme_smart_temperature(service, kelvin);
+    IOObjectRelease(service);
+    return result;
+}
+
 int fanbar_nvme_temperature(double *temperature) {
     if (temperature == NULL) return KERN_INVALID_ARGUMENT;
-
-    mach_port_t master_port = MACH_PORT_NULL;
-    if (__builtin_available(macOS 12.0, *)) {
-        master_port = kIOMainPortDefault;
-    } else {
-        master_port = MACH_PORT_NULL; // Same value as the deprecated kIOMasterPortDefault.
-    }
 
     // Match the storage service that advertises the public SMART capability
     // instead of depending on the controller class used by each Mac family.
@@ -385,50 +413,24 @@ int fanbar_nvme_temperature(double *temperature) {
     );
 
     io_iterator_t iterator = IO_OBJECT_NULL;
-    kern_return_t result = IOServiceGetMatchingServices(master_port, matching, &iterator);
+    kern_return_t result = IOServiceGetMatchingServices(MACH_PORT_NULL, matching, &iterator);
     if (result != KERN_SUCCESS) return result;
 
     result = KERN_FAILURE;
     io_service_t service = IO_OBJECT_NULL;
-    // External NVMe devices can coexist with the internal disk. Try every
-    // SMART-capable service and keep the first valid temperature.
+    // Keep the first valid temperature for the legacy, device-agnostic fallback.
     while ((service = IOIteratorNext(iterator)) != IO_OBJECT_NULL) {
-        IOCFPlugInInterface **plugin = NULL;
-        SInt32 score = 0;
-        result = IOCreatePlugInInterfaceForService(
-            service,
-            kIONVMeSMARTUserClientTypeID,
-            kIOCFPlugInInterfaceID,
-            &plugin,
-            &score
-        );
-        if (result == KERN_SUCCESS && plugin != NULL) {
-            IONVMeSMARTInterface **interface = NULL;
-            HRESULT query_result = (*plugin)->QueryInterface(
-                (void *)plugin,
-                CFUUIDGetUUIDBytes(kIONVMeSMARTInterfaceID),
-                (LPVOID *)&interface
-            );
-            if (query_result == S_OK && interface != NULL) {
-                NVMeSMARTData smart = {0};
-                result = (*interface)->SMARTReadData(interface, &smart);
-                if (result == KERN_SUCCESS) {
-                    double celsius = (double)smart.TEMPERATURE - 273.15;
-                    if (celsius >= 10.0 && celsius <= 120.0) {
-                        *temperature = celsius;
-                        result = KERN_SUCCESS;
-                    } else {
-                        result = KERN_FAILURE;
-                    }
-                }
-                (*interface)->Release(interface);
-            } else {
-                result = KERN_FAILURE;
-            }
-            (*plugin)->Release(plugin);
-        }
+        uint16_t kelvin = 0;
+        result = nvme_smart_temperature(service, &kelvin);
         IOObjectRelease(service);
-        if (result == KERN_SUCCESS) break;
+        if (result == KERN_SUCCESS) {
+            double celsius = (double)kelvin - 273.15;
+            if (celsius >= 10.0 && celsius <= 120.0) {
+                *temperature = celsius;
+                break;
+            }
+            result = KERN_FAILURE;
+        }
     }
     IOObjectRelease(iterator);
     return result;

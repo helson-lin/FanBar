@@ -169,6 +169,36 @@ enum MenuBarResourceRenderer {
         return image
     }
 
+    static func columnSlotWidth(for column: MenuBarMergedColumn) -> CGFloat {
+        switch column {
+        case .single(let item):
+            slotWidth(for: item)
+        case .stacked(let top, let bottom):
+            MenuBarStackedPairRenderer.slotWidth(top: top, bottom: bottom, fixedSlotWidth: true)
+        }
+    }
+
+    /// Renders a two-row stacked resource pair as an 18 pt high template image.
+    static func renderStackedPairImage(
+        top: MenuBarResourceItemContent,
+        bottom: MenuBarResourceItemContent,
+        fixedSlotWidth: Bool = true,
+        slotWidth customSlotWidth: CGFloat? = nil
+    ) -> NSImage {
+        let width = customSlotWidth ?? MenuBarStackedPairRenderer.slotWidth(
+            top: top,
+            bottom: bottom,
+            fixedSlotWidth: fixedSlotWidth
+        )
+        let size = NSSize(width: max(width, 1), height: canvasHeight)
+        let image = NSImage(size: size, flipped: true) { rect in
+            MenuBarStackedPairRenderer.drawPair(top: top, bottom: bottom, in: rect, ink: .black)
+            return true
+        }
+        image.isTemplate = true
+        return image
+    }
+
     static func drawMergedTail(_ state: MenuBarMergedStripState, in rect: NSRect, ink: NSColor) {
         var cursorX = rect.minX + state.leadingGap
         if state.fanSlotWidth > 0 {
@@ -176,13 +206,18 @@ enum MenuBarResourceRenderer {
             drawFanReadout(state.fanReadout, in: fanRect, ink: ink)
             cursorX += state.fanSlotWidth + mergedItemSpacing
         }
-        for (index, item) in state.items.enumerated() {
+        for (index, column) in state.columns.enumerated() {
             if index > 0 { cursorX += mergedItemSpacing }
-            let width = index < state.itemSlotWidths.count
-                ? state.itemSlotWidths[index]
-                : slotWidth(for: item.resource, style: item.style)
+            let width = index < state.columnSlotWidths.count
+                ? state.columnSlotWidths[index]
+                : columnSlotWidth(for: column)
             let slotRect = NSRect(x: cursorX, y: rect.minY, width: width, height: rect.height)
-            drawResource(item, in: slotRect, ink: ink)
+            switch column {
+            case .single(let item):
+                drawResource(item, in: slotRect, ink: ink)
+            case .stacked(let top, let bottom):
+                MenuBarStackedPairRenderer.drawPair(top: top, bottom: bottom, in: slotRect, ink: ink)
+            }
             cursorX += width
         }
     }
@@ -250,7 +285,7 @@ enum MenuBarResourceRenderer {
         }
     }
 
-    private static func drawTintedIcon(_ icon: NSImage, in rect: NSRect, ink: NSColor) {
+    static func drawTintedIcon(_ icon: NSImage, in rect: NSRect, ink: NSColor) {
         guard let cgContext = NSGraphicsContext.current?.cgContext else {
             icon.draw(in: rect, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
             return
@@ -275,7 +310,7 @@ enum MenuBarResourceRenderer {
         cgContext.restoreGState()
     }
 
-    private static func drawSparkline(_ samples: [Double], in rect: NSRect, ink: NSColor) {
+    static func drawSparkline(_ samples: [Double], in rect: NSRect, ink: NSColor) {
         let baselineY = rect.maxY - 0.5
         let baseline = NSBezierPath()
         baseline.move(to: NSPoint(x: rect.minX, y: baselineY))
@@ -374,7 +409,7 @@ enum MenuBarResourceRenderer {
         attributed.draw(at: NSPoint(x: originX, y: originY))
     }
 
-    private static func measure(_ text: String, font: NSFont) -> CGFloat {
+    static func measure(_ text: String, font: NSFont) -> CGFloat {
         (text as NSString).size(withAttributes: [.font: font]).width
     }
 }

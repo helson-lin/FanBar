@@ -9,26 +9,46 @@ struct ToolIntegrationsSection: View {
     private var languageRawValue = FanBarLanguage.defaultValue
     var tool: CommandLineToolInstaller = .shared
     var raycast: RaycastScriptsInstaller = .shared
+    var collapsible = false
+    @State private var isExpanded = false
 
     var body: some View {
         let showsTool = tool.state != .unavailable
         let showsRaycast = raycast.state != .unavailable
         if showsTool || showsRaycast {
-            SettingsSection(title: fanBarText("命令行与自动化", "Command Line & Automation")) {
-                if showsTool {
-                    CommandLineToolRow(installer: tool)
-                }
-                if showsTool, showsRaycast {
-                    SettingsChrome.rowDivider
-                }
-                if showsRaycast {
-                    RaycastRow(installer: raycast)
+            Group {
+                if collapsible {
+                    SettingsDisclosureCard(
+                        title: fanBarText("命令行与自动化", "Command Line & Automation"),
+                        summary: SettingsDisclosureRules.toolIntegrationsSummary(
+                            cliState: tool.state,
+                            showsCLI: showsTool,
+                            showsRaycast: showsRaycast
+                        ),
+                        isExpanded: $isExpanded
+                    ) {
+                        rows(showsTool: showsTool, showsRaycast: showsRaycast)
+                    }
+                } else {
+                    SettingsSection(title: fanBarText("命令行与自动化", "Command Line & Automation")) {
+                        rows(showsTool: showsTool, showsRaycast: showsRaycast)
+                    }
                 }
             }
-            // The translation helpers read UserDefaults outside SwiftUI's
-            // dependency tracking. Observe the preference here and rebuild the
-            // rows too, even when their installer objects have not changed.
             .id(languageRawValue)
+        }
+    }
+
+    @ViewBuilder
+    private func rows(showsTool: Bool, showsRaycast: Bool) -> some View {
+        if showsTool {
+            CommandLineToolRow(installer: tool)
+        }
+        if showsTool, showsRaycast {
+            SettingsChrome.rowDivider
+        }
+        if showsRaycast {
+            RaycastRow(installer: raycast)
         }
     }
 }

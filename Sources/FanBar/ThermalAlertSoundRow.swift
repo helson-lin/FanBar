@@ -5,13 +5,15 @@ import SwiftUI
 /// the speaker button replays it without reopening the menu.
 struct ThermalAlertSoundRow: View {
     @ObservedObject var controller: FanController
+    var appliesRowChrome = true
 
     var body: some View {
         AlertSoundRow(
             sound: controller.highTemperatureAlertSound,
             isEnabled: controller.highTemperatureNotificationsEnabled,
             onSelect: controller.setHighTemperatureAlertSound,
-            onPreview: controller.previewHighTemperatureAlertSound
+            onPreview: controller.previewHighTemperatureAlertSound,
+            appliesRowChrome: appliesRowChrome
         )
     }
 }
@@ -25,9 +27,10 @@ struct AlertSoundRow: View {
     let isEnabled: Bool
     let onSelect: (ThermalAlertSound) -> Void
     let onPreview: () -> Void
+    var appliesRowChrome = true
 
     var body: some View {
-        HStack(spacing: 8) {
+        let row = HStack(spacing: 8) {
             SettingsRowText(title: fanBarText("提示音", "Sound"))
                 .help(fanBarText(
                     "选择具体声音后，即使系统关闭了通知声音或开启了专注模式也会播放。",
@@ -59,8 +62,13 @@ struct AlertSoundRow: View {
             .id(languageRawValue)
             .fixedSize()
         }
-        .settingsRow()
         .disabled(!isEnabled)
         .environment(\.locale, (FanBarLanguage(rawValue: languageRawValue) ?? .system).locale)
+
+        if appliesRowChrome {
+            row.settingsRow()
+        } else {
+            row
+        }
     }
 }

@@ -1,6 +1,7 @@
 // swiftlint:disable file_length type_body_length
 // Legacy size debt: split this file before removing the disable above.
 import AppKit
+import Combine
 import FanBarShared
 import Foundation
 import UserNotifications
@@ -187,6 +188,7 @@ final class FanController: ObservableObject {
     @Published private(set) var memoryHistory: [Double] = []
     @Published private(set) var gpuHistory: [Double] = []
     private(set) var menuBarThermalResources = MenuBarThermalResources()
+    let externalDriveTemperature: ExternalDriveTemperatureMonitor
     /// Apps using the most CPU; only sampled while the panel's CPU detail is open.
     @Published private(set) var topApps: TopAppsSnapshot?
     @Published private(set) var launchAtLoginEnabled = false
@@ -318,6 +320,7 @@ final class FanController: ObservableObject {
     private let systemPowerRuntime: SystemPowerRuntime
     private var powerObserver: AnyObject?
     private var localeObserver: NotificationObserverToken?
+    private var externalDriveTemperatureObservation: AnyCancellable?
     private var sleepCoordinator = SystemPowerSleepCoordinator()
     var isPausedForSleep: Bool { sleepCoordinator.isPausedForSleep }
     private var reapplyTask: Task<Void, Never>?
@@ -422,6 +425,10 @@ final class FanController: ObservableObject {
         readTopMemoryApps: (@Sendable () -> [TopMemoryApp])? = nil
     ) {
         self.helperClient = helperClient
+        externalDriveTemperature = ExternalDriveTemperatureMonitor(
+            defaults: widgetSnapshotDestination.usesSharedContainer ? .standard : nil,
+            observeTopology: widgetSnapshotDestination.usesSharedContainer
+        )
         self.systemPowerRuntime = SystemPowerRuntime.resolved(
             explicit: systemPowerRuntime,
             liveByDefault: widgetSnapshotDestination.usesSharedContainer
@@ -545,6 +552,9 @@ final class FanController: ObservableObject {
         ) { [weak self] _ in
             Task { @MainActor in self?.refreshDisplayPreferences() }
         }
+        externalDriveTemperatureObservation = externalDriveTemperature.$display.dropFirst().sink { [weak self] _ in
+            self?.objectWillChange.send()
+        }
     }
 
     /// Repaints controller-backed views and republishes the widget snapshot
@@ -559,6 +569,7 @@ final class FanController: ObservableObject {
     }
 
     func handleSystemPowerEvent(_ event: SystemPowerEvent) {
+        externalDriveTemperature.handlePower(event)
         if case .willSleep = event {
             resetMemoryPressureMonitorForSleep()
         }
@@ -707,6 +718,8 @@ final class FanController: ObservableObject {
     }
 
     func refresh() {
+        // Start any due background monitoring after the normal thermal and fan refresh.
+        defer { externalDriveTemperature.poll() }
         // While a service still needs setup or approval, keep polling every
         // tick so approving it in System Settings shows up right away.
         let isSettled = helperState == .enabled && !launchAtLoginRequiresApproval
