@@ -8,15 +8,44 @@ enum MenuBarMergedFanReadout: Equatable, Sendable {
     case stacked(top: String, bottom: String)
 }
 
+/// One rendered column inside a merged strip or a separate status item.
+enum MenuBarMergedColumn: Equatable, Sendable {
+    case single(MenuBarResourceItemContent)
+    case stacked(top: MenuBarResourceItemContent, bottom: MenuBarResourceItemContent)
+
+    var items: [MenuBarResourceItemContent] {
+        switch self {
+        case .single(let item): [item]
+        case .stacked(let top, let bottom): [top, bottom]
+        }
+    }
+
+    var toolTip: String {
+        items.map(\.toolTip).joined(separator: "\n")
+    }
+
+    var accessibilityTitle: String {
+        items.map(\.accessibilityTitle).joined(separator: ", ")
+    }
+}
+
 /// Complete, equatable rendering state for the merged tail overlay view.
 struct MenuBarMergedStripState: Equatable, Sendable {
     let fanReadout: MenuBarMergedFanReadout
     let fanSlotWidth: CGFloat
     let leadingGap: CGFloat
-    let items: [MenuBarResourceItemContent]
-    let itemSlotWidths: [CGFloat]
+    let columns: [MenuBarMergedColumn]
+    let columnSlotWidths: [CGFloat]
     let tailWidth: CGFloat
     let accessibilityTitle: String
+
+    var items: [MenuBarResourceItemContent] {
+        columns.flatMap(\.items)
+    }
+
+    var itemSlotWidths: [CGFloat] {
+        columnSlotWidths
+    }
 }
 
 /// Computes fixed-width layout, accessibility labels, and button placeholders
@@ -42,21 +71,25 @@ enum MenuBarMergedLayout {
         snapshot: MenuBarResourceSnapshot,
         preferences: MenuBarResourcePreferences
     ) -> MenuBarMergedStripState? {
-        let visible = MenuBarResource.allCases.filter {
-            preferences.isEnabled($0) && snapshot.isAvailable($0)
-        }
-        guard !visible.isEmpty else { return nil }
+        let visibleColumns = preferences.visibleColumns(for: snapshot)
+        guard !visibleColumns.isEmpty else { return nil }
 
-        let items = visible.map { resource in
-            MenuBarResourceItemContent.make(
-                resource,
-                snapshot: snapshot,
-                style: preferences.style(resource)
-            )
+        let columns = visibleColumns.map { column -> MenuBarMergedColumn in
+            switch column {
+            case .single(let resource):
+                return .single(MenuBarResourceItemContent.make(
+                    resource,
+                    snapshot: snapshot,
+                    style: preferences.style(resource)
+                ))
+            case .stacked(let top, let bottom):
+                return .stacked(
+                    top: MenuBarResourceItemContent.make(top, snapshot: snapshot, style: preferences.style(top)),
+                    bottom: MenuBarResourceItemContent.make(bottom, snapshot: snapshot, style: preferences.style(bottom))
+                )
+            }
         }
-        let itemSlotWidths = items.map { item in
-            MenuBarResourceRenderer.slotWidth(for: item)
-        }
+        let columnSlotWidths = columns.map { MenuBarResourceRenderer.columnSlotWidth(for: $0) }
         let fanReadout = makeFanReadout(
             displayMode: displayMode,
             showsGlyph: composition.showsGlyph,
@@ -71,19 +104,19 @@ enum MenuBarMergedLayout {
         let tailWidth = computeTailWidth(
             leadingGap: leadingGap,
             fanSlotWidth: fanSlotWidth,
-            itemSlotWidths: itemSlotWidths
+            itemSlotWidths: columnSlotWidths
         )
         let accessibilityTitle = makeAccessibilityTitle(
             fanReadout: fanReadout,
             isManual: isManual,
-            items: items
+            columns: columns
         )
         return MenuBarMergedStripState(
             fanReadout: fanReadout,
             fanSlotWidth: fanSlotWidth,
             leadingGap: leadingGap,
-            items: items,
-            itemSlotWidths: itemSlotWidths,
+            columns: columns,
+            columnSlotWidths: columnSlotWidths,
             tailWidth: tailWidth,
             accessibilityTitle: accessibilityTitle
         )
@@ -159,7 +192,7 @@ enum MenuBarMergedLayout {
     private static func makeAccessibilityTitle(
         fanReadout: MenuBarMergedFanReadout,
         isManual: Bool,
-        items: [MenuBarResourceItemContent]
+        columns: [MenuBarMergedColumn]
     ) -> String {
         let mainLabel: String
         switch fanReadout {
@@ -176,6 +209,6 @@ enum MenuBarMergedLayout {
         case .stacked(let top, let bottom):
             mainLabel = fanBarFormat("FanBar，%@", "FanBar, %@", "\(top), \(bottom)")
         }
-        return ([mainLabel] + items.map(\.accessibilityTitle)).joined(separator: ", ")
+        return ([mainLabel] + columns.map(\.accessibilityTitle)).joined(separator: ", ")
     }
 }

@@ -115,6 +115,8 @@ struct FanCurveEditorView: View {
                 .lineLimit(1)
                 .truncationMode(.tail)
 
+            curveStatusControl
+
             Spacer(minLength: 8)
 
             // The source defines the horizontal axis, so it sits above the chart.
@@ -156,6 +158,32 @@ struct FanCurveEditorView: View {
         .padding(.horizontal, SettingsChrome.rowHorizontalPadding + 2)
         .padding(.top, 11)
         .padding(.bottom, 4)
+    }
+
+    @ViewBuilder
+    private var curveStatusControl: some View {
+        if controller.mode == .temperatureCurve {
+            HStack(spacing: 4) {
+                Circle()
+                    .fill(Color.green)
+                    .frame(width: 6, height: 6)
+                    .accessibilityHidden(true)
+                Text(fanBarText("运行中", "Running"))
+                    .font(.system(size: 10.5, weight: .semibold))
+                    .foregroundColor(.green)
+            }
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(Capsule().fill(Color.green.opacity(0.14)))
+            .fixedSize()
+        } else {
+            Button(fanBarText("设为运行", "Set Active")) {
+                controller.selectCoolingCurvePreset(controller.curveCoolingPreset, enableControl: true)
+            }
+            .controlSize(.small)
+            .fixedSize()
+            .disabled(controller.helperState != .enabled || controller.fans.isEmpty)
+        }
     }
 
     // MARK: - Selected control point

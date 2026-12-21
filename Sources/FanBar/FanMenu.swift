@@ -261,7 +261,8 @@ struct FanMenu: View {
                     modules: monitorModules,
                     topApps: controller.topApps,
                     expanded: $expandedResource,
-                    temperatureUnit: temperatureUnit
+                    temperatureUnit: temperatureUnit,
+                    externalDrive: controller.externalDriveTemperature.display
                 )
                 .padding(.horizontal, Self.padding)
                 .id("resources")

@@ -20,9 +20,6 @@ enum SettingsChrome {
     /// Every row reaches at least this height, so one- and two-line rows
     /// and switch/picker rows share one rhythm.
     static let rowMinHeight: CGFloat = 44
-    /// Inset of a highlighted choice inside its card; its corners stay
-    /// concentric with the card's.
-    static let choiceInset: CGFloat = 6
 
     static func sectionHeader(
         _ title: String,
@@ -97,6 +94,74 @@ extension View {
             .padding(.horizontal, SettingsChrome.rowHorizontalPadding)
             .padding(.vertical, SettingsChrome.rowVerticalPadding)
             .frame(minHeight: SettingsChrome.rowMinHeight)
+    }
+
+    /// Indented dependent row revealed beneath its parent switch or picker.
+    func settingsChildRow() -> some View {
+        frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.leading, SettingsChrome.rowHorizontalPadding + 16)
+            .padding(.trailing, SettingsChrome.rowHorizontalPadding)
+            .padding(.vertical, 8)
+            .frame(minHeight: 38)
+            .background(Color.primary.opacity(0.025))
+            .overlay(
+                Rectangle()
+                    .fill(Color.primary.opacity(0.14))
+                    .frame(width: 2)
+                    .padding(.leading, SettingsChrome.rowHorizontalPadding),
+                alignment: .leading
+            )
+    }
+}
+
+/// Reusable collapsible card header with chevron, title, trailing summary, and
+/// reduce-motion-safe expansion for low-frequency settings groups.
+struct SettingsDisclosureCard<Content: View>: View {
+    let title: String
+    let summary: String
+    @Binding var isExpanded: Bool
+    @ViewBuilder var content: () -> Content
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        SettingsChrome.settingsCard {
+            Button {
+                withAnimation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 1)) {
+                    isExpanded.toggle()
+                }
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 9, weight: .semibold))
+                        .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                        .foregroundColor(.secondary)
+                        .frame(width: 10)
+                    Text(title)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundColor(.primary)
+                    Spacer(minLength: 8)
+                    if !isExpanded, !summary.isEmpty {
+                        Text(summary)
+                            .font(.system(size: 11).monospacedDigit())
+                            .foregroundColor(.secondary)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                    }
+                }
+                .settingsRow()
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(isExpanded ? fanBarText("已展开", "Expanded") : fanBarText("已收起", "Collapsed"))
+
+            if isExpanded {
+                SettingsChrome.rowDivider
+                content()
+            }
+        }
+        .onChange(of: isExpanded) { _ in
+            SettingsChrome.requestWindowRefit()
+        }
     }
 }
 

@@ -46,11 +46,15 @@ final class TraditionalChineseConverterTests: XCTestCase {
         XCTAssertEqual(taiwan("检测在本机完成，不会自动上传设备信息。"), "檢測在本機完成，不會自動上傳裝置資訊。")
         XCTAssertEqual(taiwan("CPU 告警按平均温度判断；最高温度曲线用于观察瞬时峰值。"),
                        "CPU 警示按平均溫度判斷；最高溫度曲線用於觀察瞬時峰值。")
+        XCTAssertEqual(taiwan("外接盘温度"), "外接磁碟溫度")
+        XCTAssertEqual(taiwan("未上屏模块"), "未顯示模組")
+        XCTAssertEqual(taiwan("全部模块均已上屏"), "全部模組均已顯示")
+        XCTAssertEqual(taiwan("隐私与反馈"), "隱私權與回報")
     }
 
     func testTaiwanCopyHasNoMainlandTermsLeft() throws {
         let mainland = [
-            "内存", "內存", "磁盤", "模塊", "用戶", "文件", "進程", "網絡", "兼容", "添加", "設備",
+            "内存", "內存", "磁盤", "外接盤", "上屏", "模塊", "用戶", "文件", "進程", "網絡", "兼容", "添加", "設備",
             "信息", "軟件", "硬件", "芯片", "菜單", "設置", "默認", "支持", "在線", "緩存", "導出",
             "日誌", "上報", "獲取", "錄制", "元資料", "線回", "爲", "裏", "纔", "着", "峯", "啓",
         ]

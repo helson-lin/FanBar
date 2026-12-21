@@ -115,7 +115,7 @@ struct MenuBarStatusLabel: View {
 
 /// Optional menu bar resource items. Missing preferences deliberately default to off.
 enum MenuBarResource: String, CaseIterable {
-    case cpu, memory, gpu, power, cpuTemperature, fanSpeed
+    case cpu, memory, gpu, power, cpuTemperature, externalDriveTemperature, fanSpeed
 
     var preferenceKey: String { "fanbar.menuBarResource.\(rawValue)" }
     var stylePreferenceKey: String { "\(preferenceKey).style" }
@@ -145,6 +145,8 @@ enum MenuBarResource: String, CaseIterable {
             Self.drawPowerIcon()
         case .cpuTemperature:
             Self.drawSymbol("thermometer")
+        case .externalDriveTemperature:
+            Self.drawSymbol("internaldrive")
         case .fanSpeed:
             Self.drawSymbol(FanBarSymbols.fan)
         }
@@ -239,6 +241,7 @@ enum MenuBarResource: String, CaseIterable {
         case .gpu: "GPU"
         case .power: fanBarText("功耗", "PWR")
         case .cpuTemperature: fanBarText("温度", "TEMP")
+        case .externalDriveTemperature: "SSD"
         case .fanSpeed: fanBarText("风扇", "FAN")
         }
     }
@@ -251,6 +254,7 @@ enum MenuBarResource: String, CaseIterable {
         case .gpu: "GPU"
         case .power: "PWR"
         case .cpuTemperature: "TEMP"
+        case .externalDriveTemperature: "SSD"
         case .fanSpeed: "RPM"
         }
     }
@@ -262,6 +266,7 @@ enum MenuBarResource: String, CaseIterable {
         case .gpu: fanBarText("GPU 使用率", "GPU usage")
         case .power: SystemPowerReadout.title
         case .cpuTemperature: fanBarText("CPU 最高温度", "CPU highest temperature")
+        case .externalDriveTemperature: fanBarText("外接盘温度", "External drive temperature")
         case .fanSpeed: fanBarText("风扇转速", "Fan speed")
         }
     }
@@ -271,6 +276,7 @@ enum MenuBarResource: String, CaseIterable {
         case .cpu: .cpu
         case .memory: .memory
         case .gpu: .gpu
+        case .externalDriveTemperature: .disk
         case .power, .cpuTemperature, .fanSpeed: nil
         }
     }
@@ -297,7 +303,7 @@ enum MenuBarResource: String, CaseIterable {
         case .cpu: fraction = usage.cpuFraction
         case .memory: fraction = usage.memoryFraction
         case .gpu: fraction = usage.gpuFraction
-        case .power, .cpuTemperature, .fanSpeed: fraction = nil
+        case .power, .cpuTemperature, .externalDriveTemperature, .fanSpeed: fraction = nil
         }
         guard let value = fraction, value.isFinite else { return nil }
         return Int((min(max(value, 0), 1) * 100).rounded())

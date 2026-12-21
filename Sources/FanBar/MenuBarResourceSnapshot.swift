@@ -49,6 +49,7 @@ struct MenuBarResourceSnapshot: Equatable, Sendable {
     let powerHistory: [Double]
     let thermal: MenuBarThermalResources
     let temperatureUnit: FanBarTemperatureUnit
+    var externalDrive: ExternalDriveTemperatureDisplay?
 
     init(
         usage: SystemUsage = SystemUsage(),
@@ -135,7 +136,7 @@ struct MenuBarResourceSnapshot: Equatable, Sendable {
     /// a brief retry gap and displays `"—"` rather than `0 W` or jumping width.
     func isAvailable(_ resource: MenuBarResource) -> Bool {
         switch resource {
-        case .cpu, .memory, .gpu, .cpuTemperature, .fanSpeed: true
+        case .cpu, .memory, .gpu, .cpuTemperature, .externalDriveTemperature, .fanSpeed: true
         case .power: isPowerAvailable
         }
     }
@@ -153,6 +154,9 @@ struct MenuBarResourceSnapshot: Equatable, Sendable {
             return compact ? power.compactValueText : power.valueText
         case .cpuTemperature:
             guard let celsius = thermal.cpuCelsius else { return "—" }
+            return temperatureText(celsius: celsius, compact: compact)
+        case .externalDriveTemperature:
+            guard let celsius = externalDrive?.reading.value else { return "—" }
             return temperatureText(celsius: celsius, compact: compact)
         case .fanSpeed:
             guard let rpm = thermal.averageFanRPM else { return "—" }
@@ -172,6 +176,8 @@ struct MenuBarResourceSnapshot: Equatable, Sendable {
             compact ? SystemPowerReadout.widestCompactValueText : SystemPowerReadout.widestValueText
         case .cpuTemperature:
             temperatureText(celsius: 150, compact: compact)
+        case .externalDriveTemperature:
+            temperatureText(celsius: -101, compact: compact)
         case .fanSpeed:
             fanSpeedText(rpm: 99_999, compact: compact)
         }
@@ -199,6 +205,8 @@ struct MenuBarResourceSnapshot: Equatable, Sendable {
             let needsThreeDigits = displayed >= 100 || displayed < -9
             let budgetCelsius = needsThreeDigits ? 150.0 : temperatureUnit.celsius(fromValue: 99)
             return temperatureText(celsius: budgetCelsius, compact: compact)
+        case .externalDriveTemperature:
+            return widestValueText(for: resource, compact: compact)
         case .fanSpeed:
             return fanSpeedText(rpm: (thermal.averageFanRPM ?? 0) >= 10_000 ? 99_999 : 9_999, compact: compact)
         }
@@ -207,6 +215,10 @@ struct MenuBarResourceSnapshot: Equatable, Sendable {
     func accessibilityTitle(for resource: MenuBarResource) -> String {
         if resource == .power, let power {
             return power.accessibilityLabel
+        }
+        if resource == .externalDriveTemperature {
+            let value = ExternalDriveTemperatureDisplay.label(for: externalDrive?.reading.value, unit: temperatureUnit)
+            return [resource.title, externalDrive?.name, value].compactMap { $0 }.joined(separator: ", ")
         }
         return "\(resource.title), \(valueText(for: resource, compact: false))"
     }
@@ -218,6 +230,7 @@ struct MenuBarResourceSnapshot: Equatable, Sendable {
         case .gpu: gpuHistory
         case .power: powerHistory
         case .cpuTemperature: thermal.temperatureHistory
+        case .externalDriveTemperature: externalDrive?.history ?? []
         case .fanSpeed: thermal.fanHistory
         }
     }
@@ -239,13 +252,17 @@ struct MenuBarResourceSettingsState: Equatable {
 
     let arrangement: MenuBarResourceArrangement
     let unifiedStyle: MenuBarResourceStyle
+    let layout: MenuBarResourceLayout
+    let styleOverrides: [MenuBarResource: MenuBarResourceStyle]
     private let enabledResources: [MenuBarResource: Bool]
 
     static func resolve(
         arrangementRaw: String?,
         unifiedStyleRaw: String?,
         enabledResources: [MenuBarResource: Bool],
-        legacyStyles: [MenuBarResource: String]
+        legacyStyles: [MenuBarResource: String],
+        layoutRaw: String? = nil,
+        styleOverridesRaw: String? = nil
     ) -> MenuBarResourceSettingsState {
         let arrangement = resolveArrangement(arrangementRaw)
         let unifiedStyle = resolveUnifiedStyle(
@@ -253,9 +270,16 @@ struct MenuBarResourceSettingsState: Equatable {
             enabledResources: enabledResources,
             legacyStyles: legacyStyles
         )
+        let layout = MenuBarResourceLayout.resolve(
+            layoutRaw: layoutRaw,
+            enabledResources: enabledResources
+        )
+        let styleOverrides = MenuBarResourceLayout.parseStyleOverrides(styleOverridesRaw)
         return MenuBarResourceSettingsState(
             arrangement: arrangement,
             unifiedStyle: unifiedStyle,
+            layout: layout,
+            styleOverrides: styleOverrides,
             enabledResources: enabledResources
         )
     }
@@ -264,14 +288,13 @@ struct MenuBarResourceSettingsState: Equatable {
         enabledResources[resource] ?? false
     }
 
-    /// Plan A applies one style across all resources so the settings rows,
-    /// preview strip, and live menu bar never disagree — including on upgrade.
-    func style(for _: MenuBarResource) -> MenuBarResourceStyle {
-        unifiedStyle
+    /// Returns the per-item style override when present, otherwise the global default style.
+    func style(for resource: MenuBarResource) -> MenuBarResourceStyle {
+        styleOverrides[resource] ?? unifiedStyle
     }
 
-    func visibleResources(for snapshot: MenuBarResourceSnapshot) -> [MenuBarResource] {
-        MenuBarResource.allCases.filter { isEnabled($0) && snapshot.isAvailable($0) }
+    func visibleColumns(for snapshot: MenuBarResourceSnapshot) -> [MenuBarResourceColumn] {
+        layout.visibleColumns(for: snapshot)
     }
 
     private static func resolveArrangement(_ rawValue: String?) -> MenuBarResourceArrangement {
@@ -307,7 +330,6 @@ struct MenuBarResourceSettingsState: Equatable {
 
 /// Copy decisions for the System Resources settings card.
 enum MenuBarResourceSettingsCopy {
-    static var sectionTitle: String { fanBarText("系统资源", "System resources") }
     static var arrangementTitle: String { fanBarText("排列方式", "Arrangement") }
     static var styleTitle: String { fanBarText("显示样式", "Style") }
     static var styleSubtitle: String {
@@ -345,7 +367,7 @@ enum MenuBarResourceSettingsCopy {
 
 extension FanController {
     var menuBarResourceSnapshot: MenuBarResourceSnapshot {
-        MenuBarResourceSnapshot.make(
+        var snapshot = MenuBarResourceSnapshot.make(
             usage: usage,
             temperatureHistory: temperatureHistory,
             cpuHistory: cpuHistory,
@@ -354,5 +376,7 @@ extension FanController {
             thermal: menuBarThermalResources,
             temperatureUnit: .current
         )
+        snapshot.externalDrive = externalDriveTemperature.display
+        return snapshot
     }
 }

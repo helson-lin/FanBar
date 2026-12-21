@@ -35,6 +35,7 @@ struct PanelResourceList: View {
 
     @Binding var expanded: Resource?
     var temperatureUnit: FanBarTemperatureUnit?
+    var externalDrive: ExternalDriveTemperatureDisplay?
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.focusedMenuBarResource) private var focusedResource
 
@@ -392,6 +393,12 @@ struct PanelResourceList: View {
                 .padding(.trailing, -5)
                 .accessibilityLabel(fanBarText("收起磁盘详情", "Hide disk details"))
             }
+            if let externalDrive {
+                ExternalDriveTemperatureDetail(
+                    drive: externalDrive,
+                    unit: temperatureUnit ?? FanBarTemperatureUnit.resolved(rawValue: temperatureUnitRawValue)
+                )
+            }
             ForEach(usage.disks) { disk in
                 let free = disk.totalBytes > disk.usedBytes ? disk.totalBytes - disk.usedBytes : 0
                 let level = ResourceLevel(freeBytes: free, totalBytes: disk.totalBytes)
@@ -422,10 +429,8 @@ struct PanelResourceList: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// The SSD sensor only describes the internal drive, so only the startup disk shows it.
-    /// Quiet when normal; takes the SSD warm/hot colors only once it nears its limits.
     private func ssdTemperatureText(for disk: DiskVolumeUsage) -> Text {
-        guard disk.id == "/", disk.isInternal, let celsius = thermal?.ssdCelsius else { return Text("") }
+        guard let celsius = startupVolumeTemperature(for: disk) else { return Text("") }
         let color: Color = switch ThermalLevel(celsius: celsius, part: .ssd) {
         case .normal: palette.tertiaryText
         case .warm: palette.warmInk

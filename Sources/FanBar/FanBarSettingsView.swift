@@ -47,10 +47,6 @@ struct FanBarSettingsView: View {
     private var languageRawValue = FanBarLanguage.defaultValue
     @AppStorage(FanBarTemperatureUnit.preferenceKey)
     private var temperatureUnitRawValue = FanBarTemperatureUnit.defaultValue
-    @AppStorage(SwitchFeedbackPreferences.preferenceKey)
-    private var switchFeedbackAnimationEnabled = true
-    @AppStorage(PanelAnimationPreferences.preferenceKey)
-    private var panelAnimationEnabled = true
     @AppStorage(SettingsTab.preferenceKey)
     private var selectedTabRawValue = SettingsTab.cooling.rawValue
 
@@ -105,58 +101,22 @@ struct FanBarSettingsView: View {
         }
         CoolingPresetTiles(controller: controller)
         FanCurveEditorView(controller: controller)
+        coolingPolicySection
     }
 
     // MARK: - Menu bar
 
     @ViewBuilder
     private var menuBarTab: some View {
-        SettingsSection(title: fanBarText("菜单栏", "Menu Bar")) {
-            MenuBarPreviewStrip(controller: controller, displayMode: .iconOnly)
-            MenuBarIconStylePicker(controller: controller)
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(fanBarText("菜单栏", "Menu Bar"))
-
         MenuBarResourceSettings(controller: controller)
-
         MenuPanelShortcutSettings()
-
-        SettingsSection(title: fanBarText("动画", "Animation")) {
-            Toggle(isOn: $switchFeedbackAnimationEnabled) {
-                SettingsRowText(
-                    title: fanBarText("菜单栏图标动画", "Menu bar icon animation"),
-                    detail: fanBarText(
-                        "风扇运转时图标旋转并跟随实际转速，停转后缓缓静止。",
-                        "The icon spins with the fans and coasts to a stop when they halt."
-                    )
-                )
-            }
-            .toggleStyle(.switch)
-            .settingsRow()
-        }
     }
 
     // MARK: - Panel
 
-    @ViewBuilder
     private var panelTab: some View {
         PanelMonitorSettingsSection()
             .id(languageRawValue)
-
-        SettingsSection(title: fanBarText("动画", "Animation")) {
-            Toggle(isOn: $panelAnimationEnabled) {
-                SettingsRowText(
-                    title: fanBarText("主界面动画", "Panel animation"),
-                    detail: fanBarText(
-                        "主界面的风扇转动与模式切换过渡。关闭后仍实时显示转速。",
-                        "Spinning fans and mode transitions in the menu bar panel. RPM readings still update live."
-                    )
-                )
-            }
-            .toggleStyle(.switch)
-            .settingsRow()
-        }
     }
 
     // MARK: - General
@@ -168,13 +128,12 @@ struct FanBarSettingsView: View {
 
     @ViewBuilder
     private var generalTab: some View {
-        // Control → alerts → the app → power-user tools; see docs/design/settings-general.html.
         GeneralStatusHeader(controller: controller)
-        fanControlSection
-        NotificationSettingsSection(controller: controller)
-        MemoryPressureAlertSettingsSection(controller: controller)
+        alertsSection
         appSection
-        ToolIntegrationsSection()
+        ToolIntegrationsSection(collapsible: true)
+        PrivacyAndFeedbackDisclosure()
+            .id(languageRawValue)
         freeSoftwareNotice
             .frame(maxWidth: .infinity)
             .padding(.top, 4)
@@ -204,15 +163,32 @@ struct FanBarSettingsView: View {
         }
     }
 
-    /// How long manual modes last and whether to be warned first: both are
-    /// about handing control back, so they share one section.
-    private var fanControlSection: some View {
+    /// Run & safety policy governing fans; lives on Fan Speed next to the curves.
+    private var coolingPolicySection: some View {
         SettingsSection(
-            title: fanBarText("交还给 macOS", "Hand Back to macOS")
+            title: fanBarText("运行与安全策略", "Run & Safety Policy")
         ) {
-            automaticRestoreRow
+            StartupPresetRow(controller: controller)
             SettingsChrome.rowDivider
-            HandBackReminderRow(controller: controller)
+            automaticRestoreRow
+            if SettingsDisclosureRules.showsHandBackReminder(duration: controller.defaultAutomaticRestoreDuration) {
+                SettingsChrome.rowDivider
+                HandBackReminderRow(controller: controller)
+                    .settingsChildRow()
+            }
+        }
+        .onChange(of: controller.defaultAutomaticRestoreDuration) { _ in
+            SettingsChrome.requestWindowRefit()
+        }
+    }
+
+    /// Unified alerts card: high-temperature and memory-pressure notifications
+    /// reveal their dependent controls only while enabled.
+    private var alertsSection: some View {
+        SettingsSection(title: fanBarText("提醒", "Alerts")) {
+            NotificationSettingsSection(controller: controller, showsSectionChrome: false)
+            SettingsChrome.rowDivider
+            MemoryPressureAlertSettingsSection(controller: controller, showsSectionChrome: false)
         }
     }
 
@@ -221,8 +197,6 @@ struct FanBarSettingsView: View {
         SettingsSection(title: "FanBar") {
             launchAtLoginRow
             SettingsChrome.rowDivider
-            StartupPresetRow(controller: controller)
-            SettingsChrome.rowDivider
             languageRow
             SettingsChrome.rowDivider
             temperatureUnitRow
@@ -230,21 +204,6 @@ struct FanBarSettingsView: View {
             AppIconPickerRow()
             SettingsChrome.rowDivider
             softwareUpdateRow
-            SettingsChrome.rowDivider
-            Link(destination: FanBarLinks.feedback) {
-                HStack {
-                    SettingsRowText(title: fanBarText("邮件反馈", "Email feedback"))
-                    Spacer(minLength: 12)
-                    Text("feedback@jarin.me")
-                        .foregroundColor(.accentColor)
-                }
-                .settingsRow()
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            SettingsChrome.rowDivider
-            UsageStatisticsRow()
-                .settingsRow()
         }
     }
 
@@ -547,11 +506,40 @@ private struct HandBackReminderRow: View {
             )
         }
         .toggleStyle(.switch)
-        .settingsRow()
         .help(fanBarText(
             "没有处理时，交回后再提示一次；面板开着时只在面板里显示。",
             "If nothing changes, once more after the hand-back. With the panel open, it shows there instead."
         ))
+    }
+}
+
+/// Collapsed disclosure holding opt-in usage statistics and email feedback.
+private struct PrivacyAndFeedbackDisclosure: View {
+    @AppStorage(UsageStatistics.enabledKey)
+    private var usageStatisticsEnabled = false
+    @State private var isExpanded = false
+
+    var body: some View {
+        SettingsDisclosureCard(
+            title: fanBarText("隐私与反馈", "Privacy & Feedback"),
+            summary: SettingsDisclosureRules.privacySummary(usageStatisticsEnabled: usageStatisticsEnabled),
+            isExpanded: $isExpanded
+        ) {
+            UsageStatisticsRow()
+                .settingsRow()
+            SettingsChrome.rowDivider
+            Link(destination: FanBarLinks.feedback) {
+                HStack {
+                    SettingsRowText(title: fanBarText("邮件反馈", "Email feedback"))
+                    Spacer(minLength: 12)
+                    Text("feedback@jarin.me")
+                        .foregroundColor(.accentColor)
+                }
+                .settingsRow()
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
     }
 }
 
@@ -563,36 +551,52 @@ private struct NotificationSettingsSection: View {
     @AppStorage(FanBarTemperatureUnit.preferenceKey)
     private var temperatureUnitRawValue = FanBarTemperatureUnit.defaultValue
     @ObservedObject var controller: FanController
+    var showsSectionChrome = true
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        SettingsSection(title: fanBarText("高温提醒", "High-temperature alerts")) {
-            Toggle(
-                isOn: Binding(
-                    get: { controller.highTemperatureNotificationsEnabled },
-                    set: { controller.setHighTemperatureNotificationsEnabled($0) }
-                )
-            ) {
-                SettingsRowText(
-                    title: fanBarText("温度过高时通知我", "Notify me when it gets too hot"),
-                    detail: fanBarText("同一次高温只提醒一次", "Once per hot spell")
-                )
+        Group {
+            if showsSectionChrome {
+                SettingsSection(title: fanBarText("高温提醒", "High-temperature alerts")) {
+                    alertRows
+                }
+            } else {
+                alertRows
             }
-            .toggleStyle(.switch)
-            .help(fanBarText(
-                "降温后重置。面板会同时显示过热提示。",
-                "Resets after cooling down. The panel shows the same warning."
-            ))
-            .disabled(controller.isRequestingHighTemperatureNotificationPermission)
-            .settingsRow()
+        }
+        .onChange(of: controller.highTemperatureNotificationsEnabled) { _ in
+            SettingsChrome.requestWindowRefit()
+        }
+    }
 
+    @ViewBuilder
+    private var alertRows: some View {
+        Toggle(
+            isOn: Binding(
+                get: { controller.highTemperatureNotificationsEnabled },
+                set: { controller.setHighTemperatureNotificationsEnabled($0) }
+            )
+        ) {
+            SettingsRowText(
+                title: fanBarText("温度过高时通知我", "Notify me when it gets too hot"),
+                detail: fanBarText("同一次高温只提醒一次", "Once per hot spell")
+            )
+        }
+        .toggleStyle(.switch)
+        .help(fanBarText(
+            "降温后重置。面板会同时显示过热提示。",
+            "Resets after cooling down. The panel shows the same warning."
+        ))
+        .disabled(controller.isRequestingHighTemperatureNotificationPermission)
+        .settingsRow()
+
+        if SettingsDisclosureRules.showsThermalAlertChildren(enabled: controller.highTemperatureNotificationsEnabled) {
             SettingsChrome.rowDivider
-
             thresholdRow
-
+                .settingsChildRow()
             SettingsChrome.rowDivider
-
-            ThermalAlertSoundRow(controller: controller)
+            ThermalAlertSoundRow(controller: controller, appliesRowChrome: false)
+                .settingsChildRow()
         }
     }
 
@@ -604,8 +608,11 @@ private struct NotificationSettingsSection: View {
         let value = controller.highTemperatureThresholdCelsius
         let valueText = unit.formatWhole(celsius: value)
         return HStack {
-            SettingsRowText(title: fanBarText("提醒温度", "Alert temperature"))
-                .help(ThermalAlertFormatting.thresholdHelp(unit: unit))
+            SettingsRowText(
+                title: fanBarText("提醒温度", "Alert temperature"),
+                detail: fanBarText("与「风扇转速」曲线上的预警线同步", "Synced with the alert line on the Fan Speed curve")
+            )
+            .help(ThermalAlertFormatting.thresholdHelp(unit: unit))
             Spacer(minLength: 12)
             Stepper(
                 value: Binding(
@@ -624,7 +631,5 @@ private struct NotificationSettingsSection: View {
             .accessibilityLabel(fanBarText("提醒温度", "Alert temperature"))
             .accessibilityValue(valueText)
         }
-        .settingsRow()
-        .disabled(!controller.highTemperatureNotificationsEnabled)
     }
 }

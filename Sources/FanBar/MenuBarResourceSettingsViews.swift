@@ -20,24 +20,40 @@ enum MenuBarResourcePreviewLayout {
     }
 }
 
-/// System Resources card with a shared arrangement and style.
+/// Unified Menu Bar settings: interactive preview strip, optional one-time
+/// onboarding guide, attached contextual inspector, and offscreen module tray.
 struct MenuBarResourceSettings: View {
     @ObservedObject var controller: FanController
     @AppStorage(FanBarLanguage.preferenceKey)
     private var languageRawValue = FanBarLanguage.defaultValue
+    @AppStorage(MenuBarIconStyle.preferenceKey)
+    private var iconStyleRawValue = MenuBarIconStyle.defaultStyle.rawValue
+    @AppStorage(SwitchFeedbackPreferences.preferenceKey)
+    private var switchFeedbackAnimationEnabled = true
     @AppStorage(MenuBarResourcePreferences.arrangementKey)
     private var arrangementRawValue = ""
     @AppStorage(MenuBarResourcePreferences.unifiedStyleKey)
     private var unifiedStyleRawValue = ""
+    @AppStorage(MenuBarResourceLayout.preferenceKey)
+    private var layoutRawValue = ""
+    @AppStorage(MenuBarResourceLayout.styleOverridesKey)
+    private var styleOverridesRawValue = ""
+    @AppStorage(MenuBarResourceLayout.guideDismissedKey)
+    private var guideDismissed = false
     @AppStorage(MenuBarResource.cpu.preferenceKey) private var cpuEnabled = false
     @AppStorage(MenuBarResource.memory.preferenceKey) private var memoryEnabled = false
     @AppStorage(MenuBarResource.gpu.preferenceKey) private var gpuEnabled = false
     @AppStorage(MenuBarResource.power.preferenceKey) private var powerEnabled = false
     @AppStorage(MenuBarResource.cpuTemperature.preferenceKey) private var temperatureEnabled = false
+    @AppStorage(MenuBarResource.externalDriveTemperature.preferenceKey) private var externalDriveEnabled = false
     @AppStorage(MenuBarResource.fanSpeed.preferenceKey) private var fanSpeedEnabled = false
     @AppStorage(MenuBarResource.cpu.stylePreferenceKey) private var legacyCPUStyle = ""
     @AppStorage(MenuBarResource.memory.stylePreferenceKey) private var legacyMemoryStyle = ""
     @AppStorage(MenuBarResource.gpu.stylePreferenceKey) private var legacyGPUStyle = ""
+
+    @State private var selection: MenuBarInspectorSelection = .global
+    @State private var dragging: MenuBarResource?
+    @State private var dropTarget: MenuBarPreviewDropTarget?
 
     private var state: MenuBarResourceSettingsState {
         MenuBarResourceSettingsState.resolve(
@@ -49,13 +65,16 @@ struct MenuBarResourceSettings: View {
                 .gpu: gpuEnabled,
                 .power: powerEnabled,
                 .cpuTemperature: temperatureEnabled,
+                .externalDriveTemperature: externalDriveEnabled,
                 .fanSpeed: fanSpeedEnabled,
             ],
             legacyStyles: [
                 .cpu: legacyCPUStyle,
                 .memory: legacyMemoryStyle,
                 .gpu: legacyGPUStyle,
-            ].filter { !$0.value.isEmpty }
+            ].filter { !$0.value.isEmpty },
+            layoutRaw: UserDefaults.standard.object(forKey: MenuBarResourceLayout.preferenceKey) == nil ? nil : layoutRawValue,
+            styleOverridesRaw: styleOverridesRawValue.isEmpty ? nil : styleOverridesRawValue
         )
     }
 
@@ -63,48 +82,109 @@ struct MenuBarResourceSettings: View {
         controller.menuBarResourceSnapshot
     }
 
-    private var arrangementBinding: Binding<MenuBarResourceArrangement> {
-        Binding(
-            get: { state.arrangement },
-            set: { arrangementRawValue = $0.rawValue }
-        )
-    }
-
     var body: some View {
         let currentState = state
         let currentSnapshot = snapshot
-        SettingsSection(
-            title: MenuBarResourceSettingsCopy.sectionTitle,
-            footer: MenuBarResourceSettingsCopy.footer(
-                arrangement: currentState.arrangement,
-                powerEnabled: currentState.isEnabled(.power),
-                powerAvailable: currentSnapshot.isAvailable(.power)
-            )
-        ) {
-            arrangementRow(arrangement: currentState.arrangement)
-
-            SettingsChrome.rowDivider
-
-            MenuBarResourceStyleStrip(
-                selectedStyle: currentState.unifiedStyle,
-                onSelect: { unifiedStyleRawValue = $0.rawValue }
-            )
-
-            ForEach(MenuBarResource.allCases, id: \.rawValue) { resource in
+        let inspectorModel = MenuBarInspectorModel.make(
+            selection: selection,
+            layout: currentState.layout,
+            iconStyle: MenuBarIconStyle.stored(iconStyleRawValue),
+            styleOverrides: currentState.styleOverrides,
+            snapshot: currentSnapshot
+        )
+        VStack(alignment: .leading, spacing: SettingsChrome.sectionSpacing) {
+            SettingsSection(
+                title: fanBarText("菜单栏", "Menu Bar"),
+                trailing: fanBarText("拖动排序或叠放 · 点按就地调整", "Drag to arrange or stack · Click to edit"),
+                footer: MenuBarResourceSettingsCopy.footer(
+                    arrangement: currentState.arrangement,
+                    powerEnabled: currentState.isEnabled(.power),
+                    powerAvailable: currentSnapshot.isAvailable(.power)
+                )
+            ) {
+                MenuBarPreviewStrip(
+                    controller: controller,
+                    displayMode: .iconOnly,
+                    isInteractive: true,
+                    selection: inspectorModel.selection,
+                    dragging: $dragging,
+                    dropTarget: $dropTarget,
+                    onSelect: { next in
+                        guideDismissed = true
+                        selection = next
+                    },
+                    onDropResource: { resource, dest in
+                        let wasOffscreen = !currentState.layout.contains(resource)
+                        guideDismissed = true
+                        applyLayout(currentState.layout.placing(resource, at: dest))
+                        if wasOffscreen { selection = .resource(resource) }
+                    }
+                )
+                if !guideDismissed {
+                    SettingsChrome.rowDivider
+                    MenuBarArrangeGuideBar { guideDismissed = true }
+                }
                 SettingsChrome.rowDivider
-                MenuBarResourceSettingsRow(
-                    resource: resource,
+                MenuBarOffscreenTray(
+                    resources: currentState.layout.offscreenResources(),
                     style: currentState.unifiedStyle,
                     snapshot: currentSnapshot,
-                    onWillToggle: lockInResolvedPreferencesIfNeeded
+                    dragging: $dragging,
+                    onAdd: { resource in
+                        guideDismissed = true
+                        applyLayout(currentState.layout.adding(resource))
+                        selection = .resource(resource)
+                    },
+                    onRemove: { resource in
+                        guideDismissed = true
+                        applyLayout(currentState.layout.removing(resource))
+                        if selection == .resource(resource) { selection = .global }
+                    }
+                )
+                SettingsChrome.rowDivider
+                MenuBarItemInspector(
+                    controller: controller,
+                    model: inspectorModel,
+                    arrangement: currentState.arrangement,
+                    defaultStyle: currentState.unifiedStyle,
+                    snapshot: currentSnapshot,
+                    switchFeedbackAnimationEnabled: $switchFeedbackAnimationEnabled,
+                    onArrangementChange: { arrangementRawValue = $0.rawValue },
+                    onDefaultStyleChange: { unifiedStyleRawValue = $0.rawValue },
+                    onItemStyleChange: { resource, style in
+                        lockInResolvedPreferencesIfNeeded()
+                        MenuBarResourcePreferences().setStyleOverride(style, for: resource)
+                    },
+                    onUnstack: { resource in
+                        applyLayout(currentState.layout.unstacking(resource))
+                    },
+                    onMove: { resource, offset in
+                        if let next = currentState.layout.movingColumn(containing: resource, by: offset) {
+                            applyLayout(next)
+                        }
+                    },
+                    onRemove: { resource in
+                        applyLayout(currentState.layout.removing(resource))
+                        if selection == .resource(resource) { selection = .global }
+                    },
+                    onBackToGlobal: { selection = .global }
                 )
             }
         }
         .onAppear(perform: lockInResolvedPreferencesIfNeeded)
-        // Rebuild the section when the interface language changes so headers,
-        // segmented labels, style chips, preview pills, and footer all repaint.
+        .onChange(of: selection) { _ in SettingsChrome.requestWindowRefit() }
+        .onChange(of: guideDismissed) { _ in SettingsChrome.requestWindowRefit() }
+        .onChange(of: layoutRawValue) { _ in SettingsChrome.requestWindowRefit() }
+        .onChange(of: dragging) { next in
+            if next == nil { dropTarget = nil }
+        }
         .id(languageRawValue)
         .environment(\.locale, (FanBarLanguage(rawValue: languageRawValue) ?? .system).locale)
+    }
+
+    private func applyLayout(_ layout: MenuBarResourceLayout) {
+        lockInResolvedPreferencesIfNeeded()
+        MenuBarResourcePreferences().saveLayout(layout)
     }
 
     private func lockInResolvedPreferencesIfNeeded() {
@@ -115,41 +195,40 @@ struct MenuBarResourceSettings: View {
         if unifiedStyleRawValue.isEmpty {
             unifiedStyleRawValue = resolved.unifiedStyle.rawValue
         }
-    }
-
-    private func arrangementRow(arrangement: MenuBarResourceArrangement) -> some View {
-        HStack(spacing: 12) {
-            SettingsRowText(
-                title: MenuBarResourceSettingsCopy.arrangementTitle,
-                detail: arrangement.detail
-            )
-            Picker(MenuBarResourceSettingsCopy.arrangementTitle, selection: arrangementBinding) {
-                ForEach(MenuBarResourceArrangement.allCases) { option in
-                    Text(option.title).tag(option)
-                }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .fixedSize()
+        if UserDefaults.standard.object(forKey: MenuBarResourceLayout.preferenceKey) == nil {
+            layoutRawValue = resolved.layout.rawValue
         }
-        .settingsRow()
     }
 }
 
-/// Compact 4-column visual selector applying one style across all resource items.
+/// Compact 4-column visual selector used for global default style or per-item override.
 struct MenuBarResourceStyleStrip: View {
     let selectedStyle: MenuBarResourceStyle
     let onSelect: (MenuBarResourceStyle) -> Void
+    var sampleResource: MenuBarResource = .cpu
+    var sampleSnapshot: MenuBarResourceSnapshot = MenuBarResourcePreviewLayout.sampleCPUSnapshot
+    var title: String = MenuBarResourceSettingsCopy.styleTitle
+    var subtitle: String = MenuBarResourceSettingsCopy.styleSubtitle
+    var onReset: (() -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(MenuBarResourceSettingsCopy.styleTitle)
-                Spacer(minLength: 8)
-                Text(MenuBarResourceSettingsCopy.styleSubtitle)
-                    .font(.system(size: 11))
+                Text(title)
+                    .font(.system(size: 12))
                     .foregroundColor(.secondary)
-                    .lineLimit(1)
+                Spacer(minLength: 8)
+                if let onReset {
+                    Button(fanBarText("恢复默认样式", "Reset to default"), action: onReset)
+                        .buttonStyle(.plain)
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundColor(.accentColor)
+                } else if !subtitle.isEmpty {
+                    Text(subtitle)
+                        .font(.system(size: 11))
+                        .foregroundColor(.secondary)
+                        .lineLimit(1)
+                }
             }
             HStack(spacing: 7) {
                 ForEach(MenuBarResourceStyle.allCases) { option in
@@ -158,9 +237,9 @@ struct MenuBarResourceStyleStrip: View {
             }
         }
         .padding(.horizontal, SettingsChrome.rowHorizontalPadding)
-        .padding(.vertical, 10)
+        .padding(.vertical, 8)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(MenuBarResourceSettingsCopy.styleTitle)
+        .accessibilityLabel(title)
     }
 
     private func styleChip(_ option: MenuBarResourceStyle) -> some View {
@@ -170,9 +249,9 @@ struct MenuBarResourceStyleStrip: View {
         } label: {
             VStack(spacing: 4.5) {
                 MenuBarResourcePreviewContent(
-                    resource: .cpu,
+                    resource: sampleResource,
                     style: option,
-                    snapshot: MenuBarResourcePreviewLayout.sampleCPUSnapshot
+                    snapshot: sampleSnapshot
                 )
                 .frame(maxWidth: .infinity)
                 .frame(height: 26)
@@ -207,112 +286,50 @@ struct MenuBarResourceStyleStrip: View {
     }
 }
 
-/// One resource row: title (plus unavailable badge if needed), aligned live pill, switch.
-private struct MenuBarResourceSettingsRow: View {
-    let resource: MenuBarResource
-    let style: MenuBarResourceStyle
-    let snapshot: MenuBarResourceSnapshot
-    let onWillToggle: () -> Void
-    @AppStorage private var isOn: Bool
-
-    init(
-        resource: MenuBarResource,
-        style: MenuBarResourceStyle,
-        snapshot: MenuBarResourceSnapshot,
-        onWillToggle: @escaping () -> Void
-    ) {
-        self.resource = resource
-        self.style = style
-        self.snapshot = snapshot
-        self.onWillToggle = onWillToggle
-        _isOn = AppStorage(wrappedValue: false, resource.preferenceKey)
-    }
-
-    private var isUnavailable: Bool {
-        !snapshot.isAvailable(resource)
-    }
-
-    private var toggleBinding: Binding<Bool> {
-        Binding(
-            get: { isOn },
-            set: { newValue in
-                onWillToggle()
-                isOn = newValue
-            }
-        )
-    }
-
-    var body: some View {
-        HStack(spacing: 10) {
-            HStack(spacing: 6) {
-                Text(resource.title)
-                    .foregroundColor(isOn ? .primary : .secondary)
-                    .lineLimit(1)
-                if isUnavailable {
-                    Text(MenuBarResourceSettingsCopy.unavailableBadge)
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundColor(.secondary)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 1.5)
-                        .background(
-                            RoundedRectangle(cornerRadius: 4, style: .continuous)
-                                .fill(Color.primary.opacity(0.06))
-                        )
-                        .fixedSize()
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityHidden(true)
-
-            MenuBarResourcePreviewPill(
-                resource: resource,
-                style: style,
-                snapshot: snapshot
-            )
-            .opacity(isOn ? 1 : 0.48)
-
-            Toggle(
-                isUnavailable
-                    ? "\(resource.title), \(MenuBarResourceSettingsCopy.unavailableBadge)"
-                    : resource.title,
-                isOn: toggleBinding
-            )
-            .labelsHidden()
-            .toggleStyle(.switch)
-        }
-        .settingsRow()
-    }
-}
-
 /// Preview capsule sized to its own resource's widest reading so live updates
 /// stay steady without stretching shorter rows to match a wider outlier.
 struct MenuBarResourcePreviewPill: View {
     let resource: MenuBarResource
     let style: MenuBarResourceStyle
     let snapshot: MenuBarResourceSnapshot
+    var compactValueOnly = false
 
     var body: some View {
-        Group {
-            if !snapshot.isAvailable(resource) {
-                Text(MenuBarResourceSettingsCopy.noData)
-                    .font(.system(size: 11))
-                    .foregroundColor(.secondary)
-                    .lineLimit(1)
-            } else {
-                MenuBarResourcePreviewContent(
-                    resource: resource,
-                    style: style,
-                    snapshot: snapshot,
-                    fixedSlotWidth: true
-                )
+        if compactValueOnly {
+            let text = snapshot.isAvailable(resource)
+                ? snapshot.valueText(for: resource, compact: true)
+                : MenuBarResourceSettingsCopy.noData
+            Text(text)
+                .font(.system(size: 10.5, weight: .medium).monospacedDigit())
+                .foregroundColor(.secondary)
+                .lineLimit(1)
+                .padding(.horizontal, 5)
+                .padding(.vertical, 1.5)
+                .background(Capsule().fill(Color.primary.opacity(0.07)))
+                .accessibilityHidden(true)
+        } else {
+            Group {
+                if !snapshot.isAvailable(resource) {
+                    Text(MenuBarResourceSettingsCopy.noData)
+                        .font(.system(size: 11))
+                        .foregroundColor(.secondary)
+                        .lineLimit(1)
+                } else {
+                    MenuBarResourcePreviewContent(
+                        resource: resource,
+                        style: style,
+                        snapshot: snapshot,
+                        fixedSlotWidth: true
+                    )
+                }
             }
+            .frame(height: MenuBarResourceRenderer.canvasHeight)
+            .fixedSize(horizontal: true, vertical: false)
+            .padding(.horizontal, MenuBarResourcePreviewLayout.horizontalInset)
+            .padding(.vertical, 4)
+            .background(Capsule().fill(Color.primary.opacity(0.06)))
+            .accessibilityHidden(true)
         }
-        .frame(height: MenuBarResourceRenderer.canvasHeight)
-        .fixedSize(horizontal: true, vertical: false)
-        .padding(.horizontal, MenuBarResourcePreviewLayout.horizontalInset)
-        .padding(.vertical, 4)
-        .background(Capsule().fill(Color.primary.opacity(0.06)))
-        .accessibilityHidden(true)
     }
 }
 

@@ -6,45 +6,62 @@ struct MemoryPressureAlertSettingsSection: View {
     @AppStorage(FanBarLanguage.preferenceKey)
     private var languageRawValue = FanBarLanguage.defaultValue
     @ObservedObject var controller: FanController
+    var showsSectionChrome = true
 
     var body: some View {
-        SettingsSection(title: fanBarText("内存压力提醒", "Memory pressure alerts")) {
-            Toggle(
-                isOn: Binding(
-                    get: { controller.memoryPressureNotificationsEnabled },
-                    set: { controller.setMemoryPressureNotificationsEnabled($0) }
-                )
-            ) {
-                SettingsRowText(
-                    title: fanBarText("内存压力过高时通知我", "Notify me when memory pressure is high"),
-                    detail: fanBarText(
-                        "同一次高压只提醒一次，含 Swap 与磁盘预警",
-                        "Once per pressure episode, including swap and disk risk"
-                    )
-                )
+        Group {
+            if showsSectionChrome {
+                SettingsSection(title: fanBarText("内存压力提醒", "Memory pressure alerts")) {
+                    alertRows
+                }
+            } else {
+                alertRows
             }
-            .toggleStyle(.switch)
-            .help(fanBarText(
-                "压力恢复正常后重置。严重时面板会同时显示提示条。",
-                "Resets after pressure returns to normal. The panel also shows a critical banner."
-            ))
-            .disabled(controller.isRequestingMemoryAlertPermission)
-            .settingsRow()
+        }
+        .onChange(of: controller.memoryPressureNotificationsEnabled) { _ in
+            SettingsChrome.requestWindowRefit()
+        }
+        .environment(\.locale, (FanBarLanguage(rawValue: languageRawValue) ?? .system).locale)
+    }
 
+    @ViewBuilder
+    private var alertRows: some View {
+        Toggle(
+            isOn: Binding(
+                get: { controller.memoryPressureNotificationsEnabled },
+                set: { controller.setMemoryPressureNotificationsEnabled($0) }
+            )
+        ) {
+            SettingsRowText(
+                title: fanBarText("内存压力过高时通知我", "Notify me when memory pressure is high"),
+                detail: fanBarText(
+                    "同一次高压只提醒一次，含 Swap 与磁盘预警",
+                    "Once per pressure episode, including swap and disk risk"
+                )
+            )
+        }
+        .toggleStyle(.switch)
+        .help(fanBarText(
+            "压力恢复正常后重置。严重时面板会同时显示提示条。",
+            "Resets after pressure returns to normal. The panel also shows a critical banner."
+        ))
+        .disabled(controller.isRequestingMemoryAlertPermission)
+        .settingsRow()
+
+        if SettingsDisclosureRules.showsMemoryAlertChildren(enabled: controller.memoryPressureNotificationsEnabled) {
             SettingsChrome.rowDivider
-
             sensitivityRow
-
+                .settingsChildRow()
             SettingsChrome.rowDivider
-
             AlertSoundRow(
                 sound: controller.memoryPressureAlertSound,
                 isEnabled: controller.memoryPressureNotificationsEnabled,
                 onSelect: controller.setMemoryPressureAlertSound,
-                onPreview: controller.previewMemoryPressureAlertSound
+                onPreview: controller.previewMemoryPressureAlertSound,
+                appliesRowChrome: false
             )
+            .settingsChildRow()
         }
-        .environment(\.locale, (FanBarLanguage(rawValue: languageRawValue) ?? .system).locale)
     }
 
     private var sensitivityRow: some View {
@@ -69,7 +86,5 @@ struct MemoryPressureAlertSettingsSection: View {
             .id(languageRawValue)
             .fixedSize()
         }
-        .settingsRow()
-        .disabled(!controller.memoryPressureNotificationsEnabled)
     }
 }

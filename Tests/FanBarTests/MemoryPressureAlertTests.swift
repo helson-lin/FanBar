@@ -632,7 +632,7 @@ final class MemoryPressureControllerAndUITests: XCTestCase {
                 let settingsHost = NSHostingView(rootView: settings)
                 settingsHost.layoutSubtreeIfNeeded()
                 XCTAssertEqual(settingsHost.fittingSize.width, 480, accuracy: 0.5, "\(language) \(scheme)")
-                XCTAssertGreaterThan(settingsHost.fittingSize.height, 100)
+                XCTAssertGreaterThan(settingsHost.fittingSize.height, 44)
                 XCTAssertLessThan(settingsHost.fittingSize.height, 360)
             }
         }

@@ -303,9 +303,10 @@ final class LegacyStatusItemController: NSObject {
                snapshot: controller.menuBarResourceSnapshot,
                preferences: preferences
            ) {
+            let diskToolTip = mergedState.items.first { $0.resource == .externalDriveTemperature }?.toolTip
             applyMergedButton(
                 mergedState,
-                toolTip: toolTip,
+                toolTip: [toolTip, diskToolTip].compactMap { $0 }.joined(separator: "\n"),
                 iconWidth: iconWidth,
                 showsGlyph: composition.showsGlyph,
                 on: button
