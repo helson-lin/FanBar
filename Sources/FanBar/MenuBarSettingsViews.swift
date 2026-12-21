@@ -286,6 +286,7 @@ struct MenuBarPreviewStrip: View {
             Image(nsImage: image)
                 .renderingMode(.template)
                 .foregroundColor(.primary)
+                .accessibilityHidden(true)
             VStack(spacing: 0) {
                 stackedHitArea(top, snapshot: snapshot)
                 stackedHitArea(bottom, snapshot: snapshot)

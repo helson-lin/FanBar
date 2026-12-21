@@ -232,8 +232,8 @@ enum DragSessionCleanup {
     static func scheduleReset(
         pressedMouseButtonsAtStart: Int = NSEvent.pressedMouseButtons,
         currentMouseButtons: @escaping @MainActor () -> Int = { NSEvent.pressedMouseButtons },
-        waitForPointerSessionEnd: @escaping @MainActor () async -> Void = {
-            await DragSessionCleanup.waitForPointerSessionEnd()
+        waitForPointerSessionEnd: @escaping @MainActor (@escaping @MainActor () -> Bool) async -> Void = { isStillCurrent in
+            await DragSessionCleanup.waitForPointerSessionEnd(isStillCurrent: isStillCurrent)
         },
         settleNanoseconds: UInt64 = 450_000_000,
         isStillCurrent: @escaping @MainActor () -> Bool,
@@ -241,11 +241,11 @@ enum DragSessionCleanup {
     ) {
         Task { @MainActor in
             if pressedMouseButtonsAtStart != 0 {
-                while currentMouseButtons() != 0 {
+                while currentMouseButtons() != 0, isStillCurrent() {
                     try? await Task.sleep(nanoseconds: 150_000_000)
                 }
             } else {
-                await waitForPointerSessionEnd()
+                await waitForPointerSessionEnd(isStillCurrent)
             }
             try? await Task.sleep(nanoseconds: settleNanoseconds)
             if isStillCurrent() {
@@ -257,14 +257,15 @@ enum DragSessionCleanup {
     /// Three-finger drags report no pressed buttons, so wait for the AppKit
     /// session to end instead of skipping cleanup.
     static func waitForPointerSessionEnd(
-        currentMouseButtons: @escaping @MainActor () -> Int = { NSEvent.pressedMouseButtons }
+        currentMouseButtons: @escaping @MainActor () -> Int = { NSEvent.pressedMouseButtons },
+        isStillCurrent: @escaping @MainActor () -> Bool = { true }
     ) async {
         let monitor = PointerSessionEndMonitor()
         monitor.start()
         defer { monitor.stop() }
-        while !monitor.isEnded {
+        while !monitor.isEnded, isStillCurrent() {
             if currentMouseButtons() != 0 {
-                while currentMouseButtons() != 0 {
+                while currentMouseButtons() != 0, isStillCurrent() {
                     try? await Task.sleep(nanoseconds: 150_000_000)
                 }
                 return

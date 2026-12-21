@@ -425,7 +425,7 @@ extension SettingsProximityTests {
         DragSessionCleanup.scheduleReset(
             pressedMouseButtonsAtStart: 0,
             currentMouseButtons: { 0 },
-            waitForPointerSessionEnd: {},
+            waitForPointerSessionEnd: { _ in },
             settleNanoseconds: 20_000_000,
             isStillCurrent: { !cleared },
             clear: { cleared = true }
@@ -443,7 +443,7 @@ extension SettingsProximityTests {
         DragSessionCleanup.scheduleReset(
             pressedMouseButtonsAtStart: 1,
             currentMouseButtons: { buttons.value },
-            waitForPointerSessionEnd: {
+            waitForPointerSessionEnd: { _ in
                 XCTFail("mouse-held drags should wait for button release")
             },
             settleNanoseconds: 20_000_000,
@@ -458,6 +458,21 @@ extension SettingsProximityTests {
             try? await Task.sleep(nanoseconds: 10_000_000)
         }
         XCTAssertTrue(cleared)
+    }
+
+    func testPointerSessionWaitStopsWhenDragIsNoLongerCurrent() async {
+        let current = MouseButtonFlag(value: 1)
+        let started = Date()
+        let wait = Task { @MainActor in
+            await DragSessionCleanup.waitForPointerSessionEnd(
+                currentMouseButtons: { 0 },
+                isStillCurrent: { current.value != 0 }
+            )
+        }
+        try? await Task.sleep(nanoseconds: 80_000_000)
+        current.value = 0
+        await wait.value
+        XCTAssertLessThan(Date().timeIntervalSince(started), 0.5)
     }
 
     func testInteractivePreviewAccessibilityLabelsIncludeLiveReadings() {
