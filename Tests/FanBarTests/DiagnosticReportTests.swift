@@ -4,6 +4,10 @@ import XCTest
 
 @MainActor
 final class DiagnosticReportTests: XCTestCase {
+    // diagnostics-2026-10-19-v5 added up to 64 HID probes to the previous 256-probe budget.
+    private static let maximumProbes = 320
+    private static let maximumHIDProbes = 64
+
     func testCollectionIncludesMissingSensorsWithoutChangingControl() async throws {
         let source = FakeFanReadingSource()
         let controller = FanController(notificationCenter: nil, widgetSnapshotDestination: .disabled,
@@ -63,7 +67,9 @@ final class DiagnosticReportTests: XCTestCase {
             XCTAssertFalse(discovery.truncated, "A complete scan is not truncated, even when probes are capped")
         }
         XCTAssertFalse(probes.isEmpty)
-        XCTAssertLessThanOrEqual(probes.count, 256)
+        let hidCount = probes.filter { $0.source == "hid" }.count
+        XCTAssertLessThanOrEqual(hidCount, Self.maximumHIDProbes)
+        XCTAssertLessThanOrEqual(probes.count, Self.maximumProbes)
         XCTAssertTrue(probes.contains { $0.source == "embeddedNVMe" })
         XCTAssertTrue(probes.contains { $0.source == "smartBattery" })
         let available = probes.filter { $0.source == "smc" && $0.result == "available" }
@@ -73,8 +79,31 @@ final class DiagnosticReportTests: XCTestCase {
             device: CompatibilityDevice.current(helperVersion: "26"), helperState: "enabled",
             probes: probes, discovery: discovery)
         XCTAssertLessThan(try report.jsonData().count, 131072)
-        print("Diagnostic probe: entries=\(probes.count), scanned=\(discovery.scannedKeyCount)/\(discovery.reportedKeyCount ?? -1), "
+        print("Diagnostic probe: entries=\(probes.count), hid=\(hidCount), "
+            + "scanned=\(discovery.scannedKeyCount)/\(discovery.reportedKeyCount ?? -1), "
             + "truncated=\(discovery.truncated), probesTruncated=\(discovery.probesTruncated)")
+    }
+
+    func testDiagnosticEncodingPreservesHIDProbesAtCombinedLimit() throws {
+        struct Payload: Decodable {
+            let probes: [DiagnosticProbe]
+        }
+        let report = diagnosticReportAtProbeLimit()
+        let payload = try JSONDecoder().decode(Payload.self, from: report.jsonData())
+        XCTAssertEqual(payload.probes.count, Self.maximumProbes)
+        XCTAssertEqual(payload.probes, report.probes)
+    }
+
+    private func diagnosticReportAtProbeLimit() -> DiagnosticReport {
+        let smc = DiagnosticProbe(sensor: "gpu", key: "Tg05", result: "readFailed", code: -1, source: "smc")
+        let sensors = (0..<Self.maximumHIDProbes).map { HIDTemperature(name: "PMU tdie\($0)", celsius: 42) }
+        return DiagnosticReport(diagnosticID: UUID().uuidString.lowercased(),
+            capturedAt: ISO8601DateFormatter().string(from: Date()),
+            device: CompatibilityDevice(modelIdentifier: "TestMac1,1",
+                processor: "Synthetic test", macOSVersion: "15.0.0", appVersion: "1.0",
+                helperVersion: "26"),
+            helperState: "enabled", thermal: ThermalReading(sampledAt: Date(), cpuCelsius: 42, gpuCelsius: nil, hasBuiltInBattery: false),
+            fanCount: 1, probes: Array(repeating: smc, count: 256) + SMCClient.hidProbes(sensors))
     }
 
     func testDiagnosticClientRoundTripAgainstLocalWorker() async throws {
@@ -84,13 +113,7 @@ final class DiagnosticReportTests: XCTestCase {
         let config = try XCTUnwrap(CompatibilityServiceConfiguration(url: url, allowsLocalDevelopment: true))
         let client = CompatibilityReportService(configuration: config)
         let policy = try await client.diagnosticPolicy()
-        let report = DiagnosticReport(diagnosticID: UUID().uuidString.lowercased(),
-            capturedAt: ISO8601DateFormatter().string(from: Date()),
-            device: CompatibilityDevice(modelIdentifier: "TestMac1,1",
-                processor: "Synthetic test", macOSVersion: "15.0.0", appVersion: "1.0",
-                helperVersion: "26"),
-            helperState: "enabled", thermal: ThermalReading(sampledAt: Date(), cpuCelsius: 42, gpuCelsius: nil, hasBuiltInBattery: false),
-            fanCount: 1, probes: [DiagnosticProbe(sensor: "gpu", key: "Tg05", result: "readFailed", code: -1)])
+        let report = diagnosticReportAtProbeLimit()
         let receipt = CompatibilitySavedReceipt(reportID: report.diagnosticID, serviceURL: url,
             deletionToken: try CompatibilitySavedReceipt.makeToken(), reportData: try report.jsonData(),
             publishReport: false, policyVersion: policy.version, createdAt: Date())
