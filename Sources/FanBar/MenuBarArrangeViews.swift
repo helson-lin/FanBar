@@ -115,9 +115,7 @@ struct MenuBarItemInspector: View {
     }
 
     private func resourceInspector(_ resource: MenuBarResource) -> some View {
-        let currentStyle = model.hasStyleOverride
-            ? (controller.menuBarResourceStyleOverride(for: resource) ?? defaultStyle)
-            : defaultStyle
+        let currentStyle = model.styleOverride ?? defaultStyle
         return VStack(alignment: .leading, spacing: 0) {
             resourceHeader(resource)
             SettingsChrome.rowDivider
@@ -369,13 +367,5 @@ struct WrappingTrayChips<Item: Hashable, Chip: View>: View {
                 }
             }
         }
-    }
-}
-
-extension FanController {
-    func menuBarResourceStyleOverride(for resource: MenuBarResource) -> MenuBarResourceStyle? {
-        MenuBarResourceLayout.parseStyleOverrides(
-            UserDefaults.standard.string(forKey: MenuBarResourceLayout.styleOverridesKey)
-        )[resource]
     }
 }

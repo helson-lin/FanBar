@@ -95,7 +95,8 @@ struct PanelMonitorSettingsSection: View {
     }
 
     private var miniPopover: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        let showsStageDropHighlight = isStageTargeted && (dragging.map { !modules.contains($0) } ?? false)
+        return VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 Circle().fill(Color.green).frame(width: 6, height: 6).accessibilityHidden(true)
                 Text(fanBarText("风扇正常", "Fans normal"))
@@ -145,8 +146,11 @@ struct PanelMonitorSettingsSection: View {
         .overlay(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .strokeBorder(
-                    isStageTargeted ? Color.accentColor : Color.primary.opacity(0.12),
-                    style: StrokeStyle(lineWidth: isStageTargeted ? 1.5 : 0.5, dash: isStageTargeted ? [4, 3] : [])
+                    showsStageDropHighlight ? Color.accentColor : Color.primary.opacity(0.12),
+                    style: StrokeStyle(
+                        lineWidth: showsStageDropHighlight ? 1.5 : 0.5,
+                        dash: showsStageDropHighlight ? [4, 3] : []
+                    )
                 )
         )
         .shadow(color: Color.black.opacity(0.18), radius: 10, y: 4)

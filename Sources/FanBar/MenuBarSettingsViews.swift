@@ -100,7 +100,9 @@ struct MenuBarPreviewStrip: View {
             .overlay(
                 HStack(spacing: 10) {
                     Image(systemName: "wifi")
+                        .accessibilityHidden(true)
                     Image(systemName: "battery.100")
+                        .accessibilityHidden(true)
                     if state.arrangement == .merged {
                         mergedGroup(state: state, snapshot: snapshot, columns: visibleColumns)
                     } else {
@@ -108,6 +110,7 @@ struct MenuBarPreviewStrip: View {
                     }
                     Text(Date(), style: .time)
                         .fixedSize()
+                        .accessibilityHidden(true)
                 }
                 .fixedSize(horizontal: true, vertical: false)
                 .font(.system(size: 12, weight: .medium))
@@ -217,6 +220,12 @@ struct MenuBarPreviewStrip: View {
                 guard isInteractive else { return }
                 onSelect?(.global)
             }
+            .modifier(MenuBarPreviewInteractiveAccessibility(
+                isInteractive: isInteractive,
+                label: fanBarText("整体", "Defaults"),
+                isSelected: isSelected,
+                action: { onSelect?(.global) }
+            ))
     }
 
     private func columnView(
@@ -278,15 +287,15 @@ struct MenuBarPreviewStrip: View {
                 .renderingMode(.template)
                 .foregroundColor(.primary)
             VStack(spacing: 0) {
-                stackedHitArea(top)
-                stackedHitArea(bottom)
+                stackedHitArea(top, snapshot: snapshot)
+                stackedHitArea(bottom, snapshot: snapshot)
             }
             .frame(width: image.size.width, height: MenuBarResourceRenderer.canvasHeight)
         }
         .fixedSize()
     }
 
-    private func stackedHitArea(_ resource: MenuBarResource) -> some View {
+    private func stackedHitArea(_ resource: MenuBarResource, snapshot: MenuBarResourceSnapshot) -> some View {
         let isSelected = isInteractive && selection == .resource(resource)
         return Color.clear
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -299,9 +308,12 @@ struct MenuBarPreviewStrip: View {
                 toggleSelection(resource)
             }
             .modifier(ReadingDragModifier(isInteractive: isInteractive, resource: resource, dragging: $dragging))
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(resource.title)
-            .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+            .modifier(MenuBarPreviewInteractiveAccessibility(
+                isInteractive: isInteractive,
+                label: snapshot.accessibilityTitle(for: resource),
+                isSelected: isSelected,
+                action: { toggleSelection(resource) }
+            ))
     }
 
     private func readingButton(
@@ -333,6 +345,12 @@ struct MenuBarPreviewStrip: View {
             toggleSelection(resource)
         }
         .modifier(ReadingDragModifier(isInteractive: isInteractive, resource: resource, dragging: $dragging))
+        .modifier(MenuBarPreviewInteractiveAccessibility(
+            isInteractive: isInteractive,
+            label: snapshot.accessibilityTitle(for: resource),
+            isSelected: isSelected,
+            action: { toggleSelection(resource) }
+        ))
     }
 
     @ViewBuilder

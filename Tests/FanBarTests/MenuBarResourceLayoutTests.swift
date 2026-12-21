@@ -233,6 +233,8 @@ final class MenuBarResourceLayoutTests: XCTestCase {
         XCTAssertTrue(drive.showsExternalDrivePicker)
         XCTAssertTrue(drive.canUnstack)
         XCTAssertTrue(drive.hasStyleOverride)
+        XCTAssertEqual(drive.styleOverride, .label)
+        XCTAssertNil(fallback.styleOverride)
         XCTAssertEqual(drive.partner, .cpuTemperature)
         XCTAssertEqual(drive.layoutBadgeText, "Stacked with CPU highest temperature")
         XCTAssertTrue(drive.canMoveLeft)

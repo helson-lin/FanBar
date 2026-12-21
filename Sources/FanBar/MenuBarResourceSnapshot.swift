@@ -201,12 +201,20 @@ struct MenuBarResourceSnapshot: Equatable, Sendable {
             }
             return compact ? SystemPowerReadout.twoDigitCompactValueText : SystemPowerReadout.twoDigitValueText
         case .cpuTemperature:
-            let displayed = thermal.cpuCelsius.map { temperatureUnit.roundedDegrees(fromCelsius: $0) } ?? 0
-            let needsThreeDigits = displayed >= 100 || displayed < -9
-            let budgetCelsius = needsThreeDigits ? 150.0 : temperatureUnit.celsius(fromValue: 99)
-            return temperatureText(celsius: budgetCelsius, compact: compact)
+            return temperatureSlotBudgetValueText(
+                celsius: thermal.cpuCelsius,
+                compact: compact,
+                wideCelsius: 150
+            )
         case .externalDriveTemperature:
-            return widestValueText(for: resource, compact: compact)
+            let displayed = externalDrive?.reading.value.map {
+                temperatureUnit.roundedDegrees(fromCelsius: $0)
+            } ?? 0
+            return temperatureSlotBudgetValueText(
+                celsius: externalDrive?.reading.value,
+                compact: compact,
+                wideCelsius: displayed < -9 ? -101 : 150
+            )
         case .fanSpeed:
             return fanSpeedText(rpm: (thermal.averageFanRPM ?? 0) >= 10_000 ? 99_999 : 9_999, compact: compact)
         }
@@ -233,6 +241,19 @@ struct MenuBarResourceSnapshot: Equatable, Sendable {
         case .externalDriveTemperature: externalDrive?.history ?? []
         case .fanSpeed: thermal.fanHistory
         }
+    }
+
+    /// Two-digit everyday budget (`99°C`) until the displayed reading needs a
+    /// third digit (`100+` or below `-9`), then the resource's wide ceiling.
+    private func temperatureSlotBudgetValueText(
+        celsius: Double?,
+        compact: Bool,
+        wideCelsius: Double
+    ) -> String {
+        let displayed = celsius.map { temperatureUnit.roundedDegrees(fromCelsius: $0) } ?? 0
+        let needsThreeDigits = displayed >= 100 || displayed < -9
+        let budgetCelsius = needsThreeDigits ? wideCelsius : temperatureUnit.celsius(fromValue: 99)
+        return temperatureText(celsius: budgetCelsius, compact: compact)
     }
 
     private func temperatureText(celsius: Double, compact: Bool) -> String {

@@ -420,15 +420,53 @@ final class SettingsProximityTests: XCTestCase {
 }
 
 extension SettingsProximityTests {
-    func testDragSessionCleanupSkipsPollingWhenMouseNotHeld() {
+    func testDragSessionCleanupClearsAfterPointerDragEndsWithoutMouseButtons() async {
         var cleared = false
         DragSessionCleanup.scheduleReset(
-            onlyWhenMouseHeld: false,
-            isStillCurrent: { true },
+            pressedMouseButtonsAtStart: 0,
+            currentMouseButtons: { 0 },
+            waitForPointerSessionEnd: {},
+            settleNanoseconds: 20_000_000,
+            isStillCurrent: { !cleared },
             clear: { cleared = true }
         )
-        RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+        let deadline = Date().addingTimeInterval(1)
+        while !cleared, Date() < deadline {
+            try? await Task.sleep(nanoseconds: 10_000_000)
+        }
+        XCTAssertTrue(cleared)
+    }
+
+    func testDragSessionCleanupWaitsForMouseReleaseBeforeClearing() async {
+        let buttons = MouseButtonFlag(value: 1)
+        var cleared = false
+        DragSessionCleanup.scheduleReset(
+            pressedMouseButtonsAtStart: 1,
+            currentMouseButtons: { buttons.value },
+            waitForPointerSessionEnd: {
+                XCTFail("mouse-held drags should wait for button release")
+            },
+            settleNanoseconds: 20_000_000,
+            isStillCurrent: { !cleared },
+            clear: { cleared = true }
+        )
+        try? await Task.sleep(nanoseconds: 80_000_000)
         XCTAssertFalse(cleared)
+        buttons.value = 0
+        let deadline = Date().addingTimeInterval(1)
+        while !cleared, Date() < deadline {
+            try? await Task.sleep(nanoseconds: 10_000_000)
+        }
+        XCTAssertTrue(cleared)
+    }
+
+    func testInteractivePreviewAccessibilityLabelsIncludeLiveReadings() {
+        withEnglishLanguage {
+            let snapshot = makeRichSnapshot()
+            XCTAssertEqual(snapshot.accessibilityTitle(for: .cpu), "CPU usage, 24%")
+            XCTAssertTrue(snapshot.accessibilityTitle(for: .externalDriveTemperature).contains("GM7"))
+            XCTAssertEqual(fanBarText("整体", "Defaults"), "Defaults")
+        }
     }
 
     func testMenuBarItemInspectorHeaderAndStyleStripFitAcrossAllLanguages() {
@@ -481,5 +519,14 @@ extension SettingsProximityTests {
                 "Style strip header overflowed in \(language.rawValue)"
             )
         }
+    }
+}
+
+@MainActor
+private final class MouseButtonFlag {
+    var value: Int
+
+    init(value: Int) {
+        self.value = value
     }
 }

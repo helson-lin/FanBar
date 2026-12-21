@@ -1,6 +1,31 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
+/// VoiceOver traits for a selectable preview reading or the menu bar defaults slot.
+struct MenuBarPreviewInteractiveAccessibility: ViewModifier {
+    let isInteractive: Bool
+    let label: String
+    let isSelected: Bool
+    let action: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(label)
+            .accessibilityAddTraits(traits)
+            .accessibilityAction {
+                guard isInteractive else { return }
+                action()
+            }
+            .accessibilityHidden(!isInteractive)
+    }
+
+    private var traits: AccessibilityTraits {
+        guard isInteractive else { return [] }
+        return isSelected ? [.isButton, .isSelected] : .isButton
+    }
+}
+
 struct ReadingDragModifier: ViewModifier {
     let isInteractive: Bool
     let resource: MenuBarResource

@@ -23,9 +23,11 @@ struct MenuBarInspectorModel: Equatable, Sendable {
     let canUnstack: Bool
     let canMoveLeft: Bool
     let canMoveRight: Bool
-    let hasStyleOverride: Bool
+    let styleOverride: MenuBarResourceStyle?
     let showsExternalDrivePicker: Bool
     let sourceNote: String?
+
+    var hasStyleOverride: Bool { styleOverride != nil }
 
     static func make(
         selection: MenuBarInspectorSelection,
@@ -43,7 +45,7 @@ struct MenuBarInspectorModel: Equatable, Sendable {
                 canUnstack: false,
                 canMoveLeft: false,
                 canMoveRight: false,
-                hasStyleOverride: false,
+                styleOverride: nil,
                 showsExternalDrivePicker: false,
                 sourceNote: nil
             )
@@ -61,7 +63,7 @@ struct MenuBarInspectorModel: Equatable, Sendable {
             canUnstack: partner != nil,
             canMoveLeft: layout.movingColumn(containing: resource, by: -1) != nil,
             canMoveRight: layout.movingColumn(containing: resource, by: 1) != nil,
-            hasStyleOverride: styleOverrides[resource] != nil,
+            styleOverride: styleOverrides[resource],
             showsExternalDrivePicker: resource == .externalDriveTemperature,
             sourceNote: note
         )
@@ -228,19 +230,103 @@ enum SettingsDragPayload {
 @MainActor
 enum DragSessionCleanup {
     static func scheduleReset(
-        onlyWhenMouseHeld: Bool = NSEvent.pressedMouseButtons != 0,
+        pressedMouseButtonsAtStart: Int = NSEvent.pressedMouseButtons,
+        currentMouseButtons: @escaping @MainActor () -> Int = { NSEvent.pressedMouseButtons },
+        waitForPointerSessionEnd: @escaping @MainActor () async -> Void = {
+            await DragSessionCleanup.waitForPointerSessionEnd()
+        },
+        settleNanoseconds: UInt64 = 450_000_000,
         isStillCurrent: @escaping @MainActor () -> Bool,
         clear: @escaping @MainActor () -> Void
     ) {
-        guard onlyWhenMouseHeld else { return }
         Task { @MainActor in
-            while NSEvent.pressedMouseButtons != 0 {
-                try? await Task.sleep(nanoseconds: 150_000_000)
+            if pressedMouseButtonsAtStart != 0 {
+                while currentMouseButtons() != 0 {
+                    try? await Task.sleep(nanoseconds: 150_000_000)
+                }
+            } else {
+                await waitForPointerSessionEnd()
             }
-            try? await Task.sleep(nanoseconds: 450_000_000)
+            try? await Task.sleep(nanoseconds: settleNanoseconds)
             if isStillCurrent() {
                 clear()
             }
+        }
+    }
+
+    /// Three-finger drags report no pressed buttons, so wait for the AppKit
+    /// session to end instead of skipping cleanup.
+    static func waitForPointerSessionEnd(
+        currentMouseButtons: @escaping @MainActor () -> Int = { NSEvent.pressedMouseButtons }
+    ) async {
+        let monitor = PointerSessionEndMonitor()
+        monitor.start()
+        defer { monitor.stop() }
+        while !monitor.isEnded {
+            if currentMouseButtons() != 0 {
+                while currentMouseButtons() != 0 {
+                    try? await Task.sleep(nanoseconds: 150_000_000)
+                }
+                return
+            }
+            try? await Task.sleep(nanoseconds: 50_000_000)
+        }
+    }
+}
+
+/// Observes the end of a pointer drag that never reports pressed mouse buttons.
+@MainActor
+private final class PointerSessionEndMonitor {
+    private(set) var isEnded = false
+    private var sawDrag = false
+    private var eventMonitor: Any?
+    private var resignObserver: NSObjectProtocol?
+
+    func start() {
+        eventMonitor = NSEvent.addLocalMonitorForEvents(matching: [
+            .leftMouseDragged, .rightMouseDragged, .otherMouseDragged,
+            .leftMouseUp, .rightMouseUp, .otherMouseUp,
+            .mouseMoved, .keyDown,
+        ]) { [weak self] event in
+            Task { @MainActor in
+                self?.handle(event)
+            }
+            return event
+        }
+        resignObserver = NotificationCenter.default.addObserver(
+            forName: NSWindow.didResignKeyNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                self?.isEnded = true
+            }
+        }
+    }
+
+    func stop() {
+        if let eventMonitor {
+            NSEvent.removeMonitor(eventMonitor)
+            self.eventMonitor = nil
+        }
+        if let resignObserver {
+            NotificationCenter.default.removeObserver(resignObserver)
+            self.resignObserver = nil
+        }
+    }
+
+    private func handle(_ event: NSEvent) {
+        switch event.type {
+        case .leftMouseDragged, .rightMouseDragged, .otherMouseDragged:
+            sawDrag = true
+        case .leftMouseUp, .rightMouseUp, .otherMouseUp:
+            isEnded = true
+        case .mouseMoved:
+            if sawDrag { isEnded = true }
+        case .keyDown:
+            if event.keyCode == 53 { isEnded = true }
+        default:
+            break
         }
     }
 }
