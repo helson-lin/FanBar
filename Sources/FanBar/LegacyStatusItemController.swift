@@ -9,6 +9,8 @@ final class LegacyStatusItemController: NSObject {
     static let shared = LegacyStatusItemController()
 
     private var statusItem: NSStatusItem?
+    /// Whether the primary status item is in the menu bar right now.
+    var isShowingStatusItem: Bool { statusItem != nil }
     private lazy var resourceItems = MenuBarResourceItems(target: self, action: #selector(togglePopover(_:)))
     /// The status button the open panel hangs from.
     private weak var activeButton: NSStatusBarButton?
@@ -20,7 +22,7 @@ final class LegacyStatusItemController: NSObject {
     private var localMouseMonitor: Any?
     private var globalMouseMonitor: Any?
     private let iconAnimator = MenuBarIconAnimator()
-    private let buttonWriter = MenuBarButtonWriter()
+    private var buttonWriter = MenuBarButtonWriter()
     /// Set while a refresh is queued, so a burst of controller changes in one
     /// run loop turn redraws the status items once.
     private var refreshScheduled = false
@@ -53,26 +55,17 @@ final class LegacyStatusItemController: NSObject {
     private static let panelReleaseDelay: TimeInterval = 60
 
     func install(controller: FanController) {
-        guard statusItem == nil else { return }
+        guard self.controller == nil else { return }
 
         self.controller = controller
         _ = MenuPanelShortcutManager.shared
         controller.showPanel = { [weak self] in self?.showPopover() }
-
-        // A square item accommodates only the icon; text modes need their intrinsic width.
-        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        item.button?.toolTip = "FanBar"
-        item.button?.target = self
-        item.button?.action = #selector(togglePopover(_:))
-        item.button?.imageScaling = .scaleProportionallyDown
-        item.button?.imageHugsTitle = true
 
         let popover = MenuBarPanelPopover()
         popover.onWillShow = { [weak self] in self?.handlePopoverWillShow() }
         popover.onWillClose = { [weak self] in self?.handlePopoverWillClose() }
         popover.onDidClose = { [weak self] in self?.handlePopoverDidClose() }
 
-        statusItem = item
         self.popover = popover
         observation = controller.objectWillChange.sink { [weak self] _ in
             self?.scheduleRefresh()
@@ -97,8 +90,7 @@ final class LegacyStatusItemController: NSObject {
             }
         }
         MenuBarResourcePreferences().persistMigrationIfNeeded()
-        updateButton()
-        updateResourceItems()
+        refreshStatusItems()
     }
 
     /// A two-second refresh publishes several properties; each one would
@@ -109,8 +101,7 @@ final class LegacyStatusItemController: NSObject {
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
             self.refreshScheduled = false
-            self.updateButton()
-            self.updateResourceItems()
+            self.refreshStatusItems()
         }
     }
 
@@ -178,7 +169,8 @@ final class LegacyStatusItemController: NSObject {
     }
 
     private func updateResourceItems() {
-        guard let controller else { return }
+        // With the master switch off there is no status item to hang them on.
+        guard statusItem != nil, let controller else { return }
         resourceItems.update(snapshot: controller.menuBarResourceSnapshot) { [weak self] button in
             guard let self, self.activeButton === button, self.popover?.isOpen == true else { return }
             self.closePopover(nil)
@@ -474,6 +466,67 @@ final class LegacyStatusItemController: NSObject {
         activeButton = nil
         controller?.setPanelVisible(false)
         schedulePanelRelease()
+    }
+}
+
+/// The master menu bar switch: installs or removes every FanBar status item to
+/// match the "Show FanBar in the menu bar" preference. Kept in an extension so
+/// the main class body stays under the length limit.
+extension LegacyStatusItemController {
+    /// Applies the master switch, then redraws the items it leaves in the menu
+    /// bar. Runs once at install and after every refresh, so flipping the
+    /// switch in Menu Bar settings lands on the next pass.
+    func refreshStatusItems() {
+        applyIconVisibility()
+        updateButton()
+        updateResourceItems()
+    }
+
+    /// Adds or removes every FanBar item, resource items included, so one
+    /// switch can clear the whole menu bar.
+    private func applyIconVisibility() {
+        switch MenuBarIconVisibility.change(
+            isEnabled: MenuBarIconVisibility.isEnabled(),
+            isInstalled: isShowingStatusItem
+        ) {
+        case .install:
+            statusItem = makeStatusItem()
+        case .remove:
+            removeStatusItems()
+        case .none:
+            break
+        }
+    }
+
+    /// A square item accommodates only the icon; text modes need their intrinsic width.
+    private func makeStatusItem() -> NSStatusItem {
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        item.button?.toolTip = "FanBar"
+        item.button?.target = self
+        item.button?.action = #selector(togglePopover(_:))
+        item.button?.imageScaling = .scaleProportionallyDown
+        item.button?.imageHugsTitle = true
+        return item
+    }
+
+    /// Takes every item out of the menu bar and drops the per-button state, so
+    /// turning the master switch back on starts from a clean button.
+    private func removeStatusItems() {
+        closePopover(nil)
+        iconAnimator.stop()
+        resourceItems.removeAll { _ in }
+        guard let statusItem else { return }
+        NSStatusBar.system.removeStatusItem(statusItem)
+        self.statusItem = nil
+        stackedLabel.removeFromSuperview()
+        mergedStrip.removeFromSuperview()
+        mergedStrip.state = nil
+        mergedStrip.isHidden = true
+        stackedLabel.isHidden = true
+        stackedLabelLeading = nil
+        mergedStripLeading = nil
+        mergedStripWidth = nil
+        buttonWriter = MenuBarButtonWriter()
     }
 }
 

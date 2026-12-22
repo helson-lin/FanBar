@@ -762,6 +762,11 @@ enum JapaneseCatalog {
         "With Startup Disk hidden, the panel won't warn when space runs low.": "「起動ディスク」を非表示にすると、空き容量不足の警告がパネルに表示されません。",
         "fanbar installed": "fanbar インストール済み",
         "· macOS control": "· macOS 制御",
+        "Show FanBar in the menu bar": "メニューバーに FanBar を表示",
+        "Off hides every FanBar menu bar item. Open FanBar again to bring this setting back.":
+            "オフにすると、FanBar のメニューバー項目がすべて非表示になります。FanBar をもう一度開くと、この設定に戻れます。",
+        "Not seeing FanBar in the menu bar?": "メニューバーに FanBar が表示されない場合",
+        "Open System Settings › Menu Bar Controls…": "システム設定 › メニューバーコントロール…を開く",
     ]
 }
 

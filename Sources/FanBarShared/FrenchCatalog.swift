@@ -751,6 +751,11 @@ enum FrenchCatalog {
         "With Startup Disk hidden, the panel won't warn when space runs low.": "Si Disque de démarrage est masqué, le panneau n’avertira plus quand l’espace manque.",
         "fanbar installed": "fanbar installé",
         "· macOS control": "· Contrôle macOS",
+        "Show FanBar in the menu bar": "Afficher FanBar dans la barre des menus",
+        "Off hides every FanBar menu bar item. Open FanBar again to bring this setting back.":
+            "Désactivé, masque tous les éléments FanBar de la barre des menus. Rouvrez FanBar pour revenir à ce réglage.",
+        "Not seeing FanBar in the menu bar?": "FanBar n’apparaît pas dans la barre des menus ?",
+        "Open System Settings › Menu Bar Controls…": "Ouvrir Réglages Système › Commandes de la barre des menus…",
     ]
 }
 

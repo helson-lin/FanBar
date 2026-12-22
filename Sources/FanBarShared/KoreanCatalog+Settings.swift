@@ -261,5 +261,10 @@ extension KoreanCatalog {
             "통합 항목의 아무 곳이나 클릭하면 패널이 열립니다. 전력은 SMC에서 2초마다 읽어 오며, 읽을 수 없으면 자동으로 숨겨집니다.",
         "Whole-system power (PSTR) is unavailable on this Mac, so it hides from the menu bar instead of showing 0 W.":
             "이 Mac에서는 전체 소비 전력(PSTR)을 읽을 수 없어 0 W를 표시하지 않고 메뉴 막대에서 자동으로 숨깁니다.",
+        "Show FanBar in the menu bar": "메뉴 막대에 FanBar 표시",
+        "Off hides every FanBar menu bar item. Open FanBar again to bring this setting back.":
+            "끄면 FanBar의 모든 메뉴 막대 항목이 숨겨집니다. FanBar를 다시 열면 이 설정으로 돌아올 수 있습니다.",
+        "Not seeing FanBar in the menu bar?": "메뉴 막대에 FanBar가 보이지 않나요?",
+        "Open System Settings › Menu Bar Controls…": "시스템 설정 › 메뉴 막대 제어 항목… 열기",
     ]
 }

@@ -12,6 +12,15 @@ final class FanBarLinksTests: XCTestCase {
         XCTAssertEqual(FanBarLinks.repository.absoluteString, "https://github.com/helson-lin/FanBar")
     }
 
+    func testMenuBarSettingsLinkOpensTheMenuBarPane() {
+        // macOS 26 and later keep the per-app "Allow in the Menu Bar" switch
+        // behind "Menu Bar Controls…" in this pane.
+        XCTAssertEqual(
+            FanBarLinks.menuBarSettings?.absoluteString,
+            "x-apple.systempreferences:com.apple.ControlCenter-Settings.extension"
+        )
+    }
+
     func testDonationLinkOpensDodoCheckoutOverHTTPS() {
         let url = FanBarLinks.donation
         XCTAssertEqual(url.scheme, "https")

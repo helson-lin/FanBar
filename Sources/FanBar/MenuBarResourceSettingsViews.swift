@@ -30,6 +30,8 @@ struct MenuBarResourceSettings: View {
     private var iconStyleRawValue = MenuBarIconStyle.defaultStyle.rawValue
     @AppStorage(SwitchFeedbackPreferences.preferenceKey)
     private var switchFeedbackAnimationEnabled = true
+    @AppStorage(MenuBarIconVisibility.preferenceKey)
+    private var showsMenuBarIcon = true
     @AppStorage(MenuBarResourcePreferences.arrangementKey)
     private var arrangementRawValue = ""
     @AppStorage(MenuBarResourcePreferences.unifiedStyleKey)
@@ -92,7 +94,7 @@ struct MenuBarResourceSettings: View {
             styleOverrides: currentState.styleOverrides,
             snapshot: currentSnapshot
         )
-        VStack(alignment: .leading, spacing: SettingsChrome.sectionSpacing) {
+        VStack(alignment: .leading, spacing: 2) {
             SettingsSection(
                 title: fanBarText("菜单栏", "Menu Bar"),
                 trailing: fanBarText("拖动排序或叠放 · 点按就地调整", "Drag to arrange or stack · Click to edit"),
@@ -102,6 +104,8 @@ struct MenuBarResourceSettings: View {
                     powerAvailable: currentSnapshot.isAvailable(.power)
                 )
             ) {
+                MenuBarShowIconToggle()
+                SettingsChrome.rowDivider
                 MenuBarPreviewStrip(
                     controller: controller,
                     displayMode: .iconOnly,
@@ -170,8 +174,12 @@ struct MenuBarResourceSettings: View {
                     onBackToGlobal: { selection = .global }
                 )
             }
+            if #available(macOS 26.0, *), showsMenuBarIcon {
+                MenuBarVisibilityHint()
+            }
         }
         .onAppear(perform: lockInResolvedPreferencesIfNeeded)
+        .onChange(of: showsMenuBarIcon) { _ in SettingsChrome.requestWindowRefit() }
         .onChange(of: selection) { _ in SettingsChrome.requestWindowRefit() }
         .onChange(of: guideDismissed) { _ in SettingsChrome.requestWindowRefit() }
         .onChange(of: layoutRawValue) { _ in SettingsChrome.requestWindowRefit() }
