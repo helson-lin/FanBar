@@ -416,7 +416,7 @@ FanBar is free and open source, with no accounts, subscriptions, or ads. Officia
 
 <sub>Voluntary support only—FanBar stays free and open source either way. Progress counts net received amounts (after payment processing fees) strictly toward the $99/year Apple Developer certificate; any surplus rolls over to subsequent renewal years. Data and cards sync from the <a href="https://github.com/helson-lin/FanBar/tree/badges"><code>badges</code></a> branch.</sub>
 
-**Thanks to our supporters:** Jeffrey Schumann
+**Thanks to our supporters:** Aiden Wong, Jeffrey Schumann
 
 ## 🧩 More from the developer
 

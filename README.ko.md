@@ -371,7 +371,7 @@ FanBar는 계정, 구독, 광고가 없는 무료 오픈 소스 앱입니다. �
 
 <sub>후원은 전적으로 자율이며, 후원 여부와 무관하게 FanBar는 계속 무료 오픈 소스로 제공됩니다. 진행률은 결제 수수료를 제외한 실수령 순액 기준으로 집계되며 연 $99 Apple Developer 서명 인증서 갱신에만 사용됩니다(초과 금액은 다음 갱신 연도로 이월됩니다). 데이터와 카드는 <a href="https://github.com/helson-lin/FanBar/tree/badges"><code>badges</code></a> 브랜치에서 자동 동기화됩니다.</sub>
 
-**후원해 주신 분들:** Jeffrey Schumann
+**후원해 주신 분들:** Aiden Wong, Jeffrey Schumann
 
 ## 🧩 개발자의 다른 앱
 
