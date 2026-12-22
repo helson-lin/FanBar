@@ -414,6 +414,8 @@ FanBar est gratuit et open source, sans compte, abonnement ni publicité. La dis
 
 <sub>Soutien entièrement volontaire : FanBar reste gratuit et open source dans tous les cas. La progression est calculée sur les montants nets reçus (après frais de traitement des paiements) et affectée strictement au certificat Apple Developer (99 $/an) ; tout surplus est reporté sur les renouvellements suivants. Les données et visuels sont synchronisés depuis la branche <a href="https://github.com/helson-lin/FanBar/tree/badges"><code>badges</code></a>.</sub>
 
+**Merci aux personnes qui soutiennent le projet :** Aiden Wong, Jeffrey Schumann
+
 ## 🧩 Autres apps du développeur
 
 - **[Framecho](https://getframecho.com/?utm_source=github&utm_medium=referral&utm_campaign=fanbar_readme)** — App native macOS de capture d’écran, d’enregistrement d’écran et de montage vidéo. Données locales par défaut, fonctions essentielles gratuites.
