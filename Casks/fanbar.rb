@@ -1,6 +1,6 @@
 cask "fanbar" do
-  version "0.15.0"
-  sha256 "610024130a9e25a059c674dca47743c75ea1281000597a0eb706aa5498135b4d"
+  version "0.16.0"
+  sha256 "8563b8436c8456cdba73718dd07affbefaa7d6fe1efa195600511f74ac3cf7b5"
 
   url "https://github.com/helson-lin/FanBar/releases/download/v#{version}/FanBar-#{version}.dmg"
   name "FanBar"
