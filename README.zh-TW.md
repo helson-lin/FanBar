@@ -362,6 +362,8 @@ FanBar 免費開源，沒有帳號、訂閱或廣告。官方已簽署與公證�
 
 <sub>完全自願支持，無論是否捐款，FanBar 都會維持免費開源。進度依扣除付款手續費後的實際入帳淨額計算，僅用於 $99/年 Apple Developer 簽署憑證續費，超出部分順延至後續年度。資料與卡片從 <a href="https://github.com/helson-lin/FanBar/tree/badges"><code>badges</code></a> 分支自動同步。</sub>
 
+**感謝以下支持者**：Jeffrey Schumann
+
 ## 🧩 同作者其他應用程式
 
 - **[Framecho](https://getframecho.com/?utm_source=github&utm_medium=referral&utm_campaign=fanbar_readme)** — 原生 macOS 螢幕截圖、螢幕錄影與影片剪輯工具，本機優先，核心功能免費。

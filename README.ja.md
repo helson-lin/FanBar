@@ -383,6 +383,8 @@ FanBar はアカウント不要・サブスクリプションなし・広告な�
 
 <sub>ご支援は完全に任意です。FanBar は今後も無料・オープンソースであり続けます。進捗は決済手数料を差し引いた実際の受取純額で集計し、年額 $99 の Apple Developer 署名証明書の更新費用のみに充当します（余剰分は翌年以降の更新に繰り越します）。データとカードは <a href="https://github.com/helson-lin/FanBar/tree/badges"><code>badges</code></a> ブランチから自動同期されます。</sub>
 
+**ご支援いただいた皆さま：** Jeffrey Schumann
+
 ## 🧩 開発者のほかのアプリ
 
 - **[Framecho](https://getframecho.com/?utm_source=github&utm_medium=referral&utm_campaign=fanbar_readme)** — macOS 向けのネイティブなスクリーンショット・画面収録・動画編集アプリ。ローカル優先で、基本機能は無料です。
