@@ -121,7 +121,6 @@ struct MenuBarVisibilityHint: View {
         .foregroundColor(.secondary)
         .onHover { isHovered = $0 }
         .padding(.horizontal, SettingsChrome.rowHorizontalPadding)
-        .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("\(prefix) \(link)"))
         .accessibilityAddTraits(.isLink)
     }

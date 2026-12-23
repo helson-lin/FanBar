@@ -121,6 +121,12 @@ final class MenuBarIconVisibilityTests: XCTestCase {
         MenuBarResourcePreferences().saveLayout(MenuBarResourceLayout(columns: [.single(.cpu), .single(.memory)]))
 
         let statusItems = LegacyStatusItemController()
+        // Defers run last-in first-out, so this removes the status items
+        // before the saved prefs go back.
+        defer {
+            defaults.set(false, forKey: preferenceKey)
+            statusItems.refreshStatusItems()
+        }
         statusItems.install(controller: makeController())
         let firstButton = try XCTUnwrap(statusItems.statusButton)
         XCTAssertTrue(firstButton.subviews.contains { $0 is MenuBarMergedStripView })
@@ -141,6 +147,32 @@ final class MenuBarIconVisibilityTests: XCTestCase {
         XCTAssertFalse(rebuiltButton.subviews.contains { $0 is MenuBarStackedReadoutView })
     }
 
+    func testTurningTheSwitchOffStopsASpinningIconForGood() throws {
+        try XCTSkipIf(
+            NSWorkspace.shared.accessibilityDisplayShouldReduceMotion,
+            "Reduce Motion keeps the icon still, so there is no spin to stop"
+        )
+        let keys = [preferenceKey, MenuBarIconStyle.preferenceKey, SwitchFeedbackPreferences.preferenceKey]
+        let saved = save(keys: keys)
+        defer { restore(saved) }
+        defaults.set(true, forKey: preferenceKey)
+        defaults.set(MenuBarIconStyle.fan.rawValue, forKey: MenuBarIconStyle.preferenceKey)
+        defaults.set(true, forKey: SwitchFeedbackPreferences.preferenceKey)
+
+        let statusItems = LegacyStatusItemController()
+        statusItems.install(controller: makeController())
+        XCTAssertNotNil(statusItems.statusButton)
+        // FakeFanReadingSource reports running fans, so the icon spins.
+        XCTAssertTrue(statusItems.iconAnimator.isAnimating)
+
+        defaults.set(false, forKey: preferenceKey)
+        statusItems.refreshStatusItems()
+        XCTAssertNil(statusItems.statusButton)
+        // Stopping the animator redraws the button; that redraw must not
+        // spin the timer back up for the item about to leave the menu bar.
+        XCTAssertFalse(statusItems.iconAnimator.isAnimating)
+    }
+
     func testHintAndToggleStayOnOneLineInEveryLanguage() {
         let saved = save(keys: [FanBarLanguage.preferenceKey, preferenceKey])
         defer { restore(saved) }
@@ -150,7 +182,8 @@ final class MenuBarIconVisibilityTests: XCTestCase {
             defaults.set(language.rawValue, forKey: FanBarLanguage.preferenceKey)
             let hint = NSHostingView(rootView: MenuBarVisibilityHint().frame(width: 512, alignment: .leading))
             hint.layoutSubtreeIfNeeded()
-            XCTAssertLessThanOrEqual(hint.fittingSize.height, 16, "Hint wrapped in \(language.rawValue)")
+            // One 11pt line measures 15–16pt; a wrapped row is 28–32pt.
+            XCTAssertLessThanOrEqual(hint.fittingSize.height, 20, "Hint wrapped in \(language.rawValue)")
 
             // The concatenated label must still fit after shrinking to 75%,
             // otherwise SwiftUI truncates the link. The arrow glyph plus its

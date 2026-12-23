@@ -23,7 +23,9 @@ final class LegacyStatusItemController: NSObject {
     private var defaultsObservation: NSObjectProtocol?
     private var localMouseMonitor: Any?
     private var globalMouseMonitor: Any?
-    private let iconAnimator = MenuBarIconAnimator()
+    /// Internal rather than private so tests can observe whether a spin is
+    /// still running after the master switch removes the status item.
+    let iconAnimator = MenuBarIconAnimator()
     private var buttonWriter = MenuBarButtonWriter()
     /// Set while a refresh is queued, so a burst of controller changes in one
     /// run loop turn redraws the status items once.
@@ -536,11 +538,18 @@ extension LegacyStatusItemController {
     /// turning the master switch back on starts from a clean button.
     private func removeStatusItems() {
         closePopover(nil)
-        iconAnimator.stop()
         resourceItems.removeAll { _ in }
-        guard let statusItem else { return }
-        NSStatusBar.system.removeStatusItem(statusItem)
+        guard let statusItem else {
+            iconAnimator.stop()
+            return
+        }
+        // Clear the reference before stopping the animator: stop() calls
+        // onFinish, which redraws the button. With the item still attached
+        // and a fan running, that redraw would restart the spin timer for a
+        // button that is about to leave the menu bar.
         self.statusItem = nil
+        iconAnimator.stop()
+        NSStatusBar.system.removeStatusItem(statusItem)
         stackedLabel.removeFromSuperview()
         mergedStrip.removeFromSuperview()
         mergedStrip.state = nil
