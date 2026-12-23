@@ -30,10 +30,22 @@ final class FanBarAppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         RuntimeDiagnostics.shared.record(.app, .menuReady, .succeeded)
-        if !OnboardingPreferences.hasCompleted {
+        switch MenuBarIconVisibility.launchPresentation(
+            hasCompletedOnboarding: OnboardingPreferences.hasCompleted,
+            isEnabled: MenuBarIconVisibility.isEnabled()
+        ) {
+        case .onboarding:
             DispatchQueue.main.async {
                 OnboardingWindowPresenter.shared.show(controller: controller)
             }
+        case .settings:
+            // No menu bar item is left to reopen from, so a cold launch
+            // (login item, Sparkle relaunch) surfaces Settings directly.
+            DispatchQueue.main.async {
+                SettingsWindowPresenter.shared.show(controller: controller)
+            }
+        case .none:
+            break
         }
     }
 
