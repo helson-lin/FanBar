@@ -760,7 +760,7 @@ enum RussianCatalog {
         "· macOS control": "· управление macOS",
         "Show FanBar in the menu bar": "Показывать FanBar в строке меню",
         "Off hides every FanBar menu bar item. Open FanBar again to bring this setting back.":
-            "Если выключено, все элементы FanBar в строке меню скрываются. Откройте FanBar снова, чтобы вернуться к этой настройке.",
+            "Скрывает все элементы FanBar в строке меню. Откройте FanBar, чтобы вернуть их.",
         "Not seeing FanBar in the menu bar?": "Не видите FanBar в строке меню?",
         "Open System Settings › Menu Bar Controls…": "Открыть Системные настройки › Элементы управления строкой меню…",
     ]

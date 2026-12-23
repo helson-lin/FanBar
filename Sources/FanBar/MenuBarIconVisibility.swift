@@ -31,6 +31,37 @@ enum MenuBarIconVisibility {
         case (true, true), (false, false): .none
         }
     }
+
+    /// Where a "show the panel" request should land. The popover hangs from
+    /// the primary status item's button, so without one (master switch off)
+    /// the request falls back to Settings instead of silently doing nothing.
+    enum PanelTarget: Equatable {
+        case popover
+        case settings
+    }
+
+    static func panelTarget(isEnabled: Bool, isInstalled: Bool) -> PanelTarget {
+        isEnabled && isInstalled ? .popover : .settings
+    }
+
+    /// What the app should present at launch. With the master switch off a
+    /// cold start (login item, Sparkle relaunch) has no menu bar item to
+    /// reopen from, so Settings has to surface directly.
+    enum LaunchPresentation: Equatable {
+        case onboarding
+        case settings
+        case none
+    }
+
+    static func launchPresentation(
+        hasCompletedOnboarding: Bool,
+        isEnabled: Bool
+    ) -> LaunchPresentation {
+        if !hasCompletedOnboarding {
+            return .onboarding
+        }
+        return isEnabled ? .none : .settings
+    }
 }
 
 /// Master switch at the top of the Menu Bar settings card.
@@ -65,15 +96,20 @@ struct MenuBarVisibilityHint: View {
     @State private var isHovered = false
 
     var body: some View {
+        let prefix = fanBarText("菜单栏里看不到 FanBar？", "Not seeing FanBar in the menu bar?")
+        let link = fanBarText("打开系统设置 › 菜单栏控制…", "Open System Settings › Menu Bar Controls…")
         Button {
             if let url = FanBarLinks.menuBarSettings {
                 NSWorkspace.shared.open(url)
             }
         } label: {
             HStack(spacing: 4) {
-                Text(fanBarText("菜单栏里看不到 FanBar？", "Not seeing FanBar in the menu bar?"))
-                Text(fanBarText("打开系统设置 › 菜单栏控制…", "Open System Settings › Menu Bar Controls…"))
-                    .foregroundColor(isHovered ? .accentColor : .secondary)
+                // One concatenated `Text` lets a long translation shrink as a
+                // single run instead of truncating one half; it also stays one
+                // line so the Menu Bar tab keeps fitting the window.
+                (Text(prefix) + Text(" ") + Text(link).foregroundColor(isHovered ? .accentColor : .secondary))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
                 Image(systemName: "arrow.up.right")
                     .foregroundColor(isHovered ? .accentColor : .secondary)
                     .accessibilityHidden(true)
@@ -85,5 +121,8 @@ struct MenuBarVisibilityHint: View {
         .foregroundColor(.secondary)
         .onHover { isHovered = $0 }
         .padding(.horizontal, SettingsChrome.rowHorizontalPadding)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("\(prefix) \(link)"))
+        .accessibilityAddTraits(.isLink)
     }
 }

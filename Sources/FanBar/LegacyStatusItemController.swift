@@ -11,6 +11,8 @@ final class LegacyStatusItemController: NSObject {
     private var statusItem: NSStatusItem?
     /// Whether the primary status item is in the menu bar right now.
     var isShowingStatusItem: Bool { statusItem != nil }
+    /// The primary status item's button, or nil while the master switch is off.
+    var statusButton: NSStatusBarButton? { statusItem?.button }
     private lazy var resourceItems = MenuBarResourceItems(target: self, action: #selector(togglePopover(_:)))
     /// The status button the open panel hangs from.
     private weak var activeButton: NSStatusBarButton?
@@ -106,7 +108,7 @@ final class LegacyStatusItemController: NSObject {
     }
 
     private func handleSwitchFeedback(_ signal: FanController.SwitchFeedbackSignal?) {
-        guard let signal, statusItem?.button != nil, SwitchFeedbackPreferences.isEnabled else { return }
+        guard let signal, statusButton != nil, SwitchFeedbackPreferences.isEnabled else { return }
         // None has no glyph to spin or flash.
         guard MenuBarIconStyle.current.showsGlyph else { return }
         // A switch spins the icon while the request runs and once more when it
@@ -120,7 +122,7 @@ final class LegacyStatusItemController: NSObject {
     }
 
     @objc private func togglePopover(_ sender: Any?) {
-        let button = sender as? NSStatusBarButton ?? statusItem?.button
+        let button = sender as? NSStatusBarButton ?? statusButton
         switch MenuBarPanelClick.action(isShown: popover?.isOpen == true, fromAnchorItem: activeButton === button) {
         case .open:
             showPopover(from: button, resource: resourceItems.resource(for: button))
@@ -146,8 +148,9 @@ final class LegacyStatusItemController: NSObject {
     }
 
     /// Presents the primary panel, including when invoked by onboarding.
+    /// Falls back to Settings when the master switch removed the status item.
     func showPopover() {
-        showPopover(from: statusItem?.button, resource: nil)
+        showPanelOrSettings()
     }
 
     private func showPopover(from button: NSStatusBarButton?, resource: MenuBarResource?) {
@@ -271,7 +274,7 @@ final class LegacyStatusItemController: NSObject {
     }
 
     private func updateButton() {
-        guard let button = statusItem?.button, let controller else { return }
+        guard let button = statusButton, let controller else { return }
         let toolTip = controller.temperatureHistory.last?.cpuTemperatureSummary ?? "FanBar"
         let preferences = MenuBarResourcePreferences()
         let displayMode = preferences.fanItemDisplayMode()
@@ -498,9 +501,29 @@ extension LegacyStatusItemController {
         }
     }
 
+    /// Shows the panel, or Settings when the master switch has removed the
+    /// status item the panel hangs from. Notification clicks, the panel
+    /// shortcut, `--show-panel` and the end of onboarding all come through
+    /// here; landing on Settings beats silently doing nothing.
+    func showPanelOrSettings() {
+        switch MenuBarIconVisibility.panelTarget(
+            isEnabled: MenuBarIconVisibility.isEnabled(),
+            isInstalled: isShowingStatusItem
+        ) {
+        case .popover:
+            showPopover(from: statusButton, resource: nil)
+        case .settings:
+            guard let controller else { return }
+            SettingsWindowPresenter.shared.show(controller: controller)
+        }
+    }
+
     /// A square item accommodates only the icon; text modes need their intrinsic width.
     private func makeStatusItem() -> NSStatusItem {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        // An item that was ⌘-dragged out of the menu bar comes back hidden;
+        // turning the master switch on is an explicit request to show it again.
+        item.isVisible = true
         item.button?.toolTip = "FanBar"
         item.button?.target = self
         item.button?.action = #selector(togglePopover(_:))
