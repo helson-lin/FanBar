@@ -13,7 +13,11 @@ cask "fanbar" do
   app "FanBar.app"
   binary "#{appdir}/FanBar.app/Contents/Helpers/fanbar"
 
-  uninstall launchctl: ["local.fanbar.app", "local.fanbar.helper", "local.fanbar.helper.plist"],
+  uninstall launchctl: [
+              "local.fanbar.app",
+              "local.fanbar.helper",
+              "local.fanbar.helper.plist",
+            ],
             quit:      "local.fanbar.app",
             delete:    "~/Library/LaunchAgents/local.fanbar.app.plist"
 
