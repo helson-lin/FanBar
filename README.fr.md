@@ -485,6 +485,12 @@ Merci à toutes les personnes qui ont contribué au code, aux correctifs et aux 
       </a>
     </td>
     <td align="center">
+      <a href="https://github.com/mixsad">
+        <img src="https://avatars.githubusercontent.com/u/41942771?v=4&amp;s=128" width="64" height="64" alt="mixsad"><br>
+        <sub><b>mixsad</b></sub>
+      </a>
+    </td>
+    <td align="center">
       <a href="https://github.com/DingWeizhe">
         <img src="https://avatars.githubusercontent.com/u/6461899?v=4&amp;s=128" width="64" height="64" alt="DingWeizhe"><br>
         <sub><b>DingWeizhe</b></sub>
@@ -500,12 +506,6 @@ Merci à toutes les personnes qui ont contribué au code, aux correctifs et aux 
       <a href="https://github.com/ivLis-Studio">
         <img src="https://avatars.githubusercontent.com/u/25863234?v=4&amp;s=128" width="64" height="64" alt="ivLis-Studio"><br>
         <sub><b>ivLis-Studio</b></sub>
-      </a>
-    </td>
-    <td align="center">
-      <a href="https://github.com/mixsad">
-        <img src="https://avatars.githubusercontent.com/u/41942771?v=4&amp;s=128" width="64" height="64" alt="mixsad"><br>
-        <sub><b>mixsad</b></sub>
       </a>
     </td>
     <td align="center">
