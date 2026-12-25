@@ -442,6 +442,12 @@ FanBar의 코드, 수정, 번역에 기여해 주신 모든 분들께 감사드�
       </a>
     </td>
     <td align="center">
+      <a href="https://github.com/mixsad">
+        <img src="https://avatars.githubusercontent.com/u/41942771?v=4&amp;s=128" width="64" height="64" alt="mixsad"><br>
+        <sub><b>mixsad</b></sub>
+      </a>
+    </td>
+    <td align="center">
       <a href="https://github.com/DingWeizhe">
         <img src="https://avatars.githubusercontent.com/u/6461899?v=4&amp;s=128" width="64" height="64" alt="DingWeizhe"><br>
         <sub><b>DingWeizhe</b></sub>
@@ -457,12 +463,6 @@ FanBar의 코드, 수정, 번역에 기여해 주신 모든 분들께 감사드�
       <a href="https://github.com/ivLis-Studio">
         <img src="https://avatars.githubusercontent.com/u/25863234?v=4&amp;s=128" width="64" height="64" alt="ivLis-Studio"><br>
         <sub><b>ivLis-Studio</b></sub>
-      </a>
-    </td>
-    <td align="center">
-      <a href="https://github.com/mixsad">
-        <img src="https://avatars.githubusercontent.com/u/41942771?v=4&amp;s=128" width="64" height="64" alt="mixsad"><br>
-        <sub><b>mixsad</b></sub>
       </a>
     </td>
     <td align="center">
