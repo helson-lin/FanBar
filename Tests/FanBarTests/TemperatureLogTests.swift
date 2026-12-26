@@ -240,6 +240,32 @@ final class TemperatureLogTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: logFolder.appendingPathComponent("FanBar Log.csv").path))
     }
 
+    func testDeletedLogFileIsRecreatedByTheNextRow() throws {
+        let writer = TemperatureLogWriter()
+        let start = Date(timeIntervalSince1970: 1_700_000_000)
+        writer.append(sample(at: start), settings: settings())
+        try FileManager.default.removeItem(at: directory)
+        writer.append(sample(at: start.addingTimeInterval(10), fanMode: "curve"), settings: settings())
+
+        let text = try lines(of: XCTUnwrap(try csvFiles().first))
+        XCTAssertEqual(text.count, 2, "a header and the row written after the deletion")
+        XCTAssertTrue(text[1].contains(",curve,"), text[1])
+        XCTAssertEqual(writer.status, .recording(fileName: "FanBar Log.csv"))
+    }
+
+    func testReplacedLogFileReceivesTheNextRow() throws {
+        // Saving the open log in another app swaps in a new file under the same name.
+        let writer = TemperatureLogWriter()
+        let start = Date(timeIntervalSince1970: 1_700_000_000)
+        writer.append(sample(at: start), settings: settings())
+        let file = try XCTUnwrap(try csvFiles().first)
+        try Data(contentsOf: file).write(to: file, options: .atomic)
+        writer.append(sample(at: start.addingTimeInterval(10)), settings: settings())
+
+        XCTAssertEqual(try csvFiles().count, 1)
+        XCTAssertEqual(try lines(of: file).count, 3, "one header and both rows")
+    }
+
     func testAlertColumnIsEscapedInRow() {
         let row = TemperatureLogFormat.row(for: sample(at: Date(), alert: "CPU GPU"), settings: settings())
         XCTAssertTrue(row.contains(",CPU GPU,"), row)

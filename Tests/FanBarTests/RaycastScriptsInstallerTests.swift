@@ -109,6 +109,30 @@ final class RaycastScriptsInstallerTests: XCTestCase {
         XCTAssertTrue(try destinationText("fanbar-preset.sh").contains("echo my presets"))
     }
 
+    func testFailedUpdateLeavesTheOldScriptWorkingAndRetriesAtTheNextLaunch() throws {
+        makeInstaller().setUp()
+        try writeScript("fanbar-auto.sh", "echo updated\n" + String(repeating: "# padding\n", count: 1_000))
+
+        // A file size limit cuts the write short, as a full disk does.
+        var saved = rlimit()
+        XCTAssertEqual(getrlimit(RLIMIT_FSIZE, &saved), 0)
+        let previousHandler = signal(SIGXFSZ, SIG_IGN)
+        var limited = saved
+        limited.rlim_cur = 4_096
+        XCTAssertEqual(setrlimit(RLIMIT_FSIZE, &limited), 0)
+        makeInstaller().syncIfSetUp()
+        XCTAssertEqual(setrlimit(RLIMIT_FSIZE, &saved), 0)
+        signal(SIGXFSZ, previousHandler)
+
+        let copy = destination.appendingPathComponent("fanbar-auto.sh")
+        XCTAssertEqual(try destinationText("fanbar-auto.sh"), "#!/bin/bash\necho fanbar-auto.sh\n")
+        XCTAssertTrue(FileManager.default.isExecutableFile(atPath: copy.path))
+
+        makeInstaller().syncIfSetUp()
+        XCTAssertTrue(try destinationText("fanbar-auto.sh").contains("echo updated"), "not mistaken for a user's edit")
+        XCTAssertTrue(FileManager.default.isExecutableFile(atPath: copy.path))
+    }
+
     func testRetiringAScriptKeepsTheUsersEditedCopy() throws {
         makeInstaller().setUp()
         let edited = destination.appendingPathComponent("fanbar-preset.sh")

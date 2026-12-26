@@ -303,4 +303,29 @@ final class TemperatureLogMaintenanceTests: XCTestCase {
         recorder.waitForPendingWrites()
         XCTAssertEqual(calls.values.count, 3, "a retention change runs the cleanup again")
     }
+
+    @MainActor
+    func testFolderTotalsNeverWaitForTheDiskOnTheMainActor() async throws {
+        try Data(count: 1_000).write(to: directory.appendingPathComponent("FanBar Log.csv"))
+        let defaults = UserDefaults.standard
+        defaults.set(true, forKey: TemperatureLogPreferences.enabledKey)
+        defaults.set(directory.appendingPathComponent("busy").path, forKey: TemperatureLogPreferences.directoryKey)
+        // The daily cleanup stands in for a disk that does not answer.
+        let disk = DispatchSemaphore(value: 0)
+        let recorder = TemperatureLogRecorder(trashExpiredFiles: { _, _, _, _ in disk.wait() })
+        recorder.record(thermal: thermal(at: now), fans: [], mode: .automatic)
+
+        var totals: [TemperatureLogUsage?] = []
+        let first = expectation(description: "first totals")
+        recorder.readUsage(in: directory) { totals.append($0); first.fulfill() }
+        recorder.readUsage(in: directory) { totals.append($0) }
+        XCTAssertTrue(totals.isEmpty, "the caller goes on while the disk is stuck")
+
+        disk.signal()
+        await fulfillment(of: [first], timeout: 5)
+        let second = expectation(description: "a later read runs again")
+        recorder.readUsage(in: directory) { totals.append($0); second.fulfill() }
+        await fulfillment(of: [second], timeout: 5)
+        XCTAssertEqual(totals.map { $0?.bytes }, [1_000, 1_000], "a read already under way is not queued twice")
+    }
 }

@@ -139,9 +139,9 @@ final class RaycastScriptsInstaller: ObservableObject {
                 // Unknown to the manifest yet identical, or exactly what we wrote: ours.
                 let isOurs = currentDigest == bundledDigest || currentDigest == written[name]
                 guard isOurs else { continue }
-                try manager.removeItem(at: target)
             }
-            try contents.write(to: target)
+            // Atomic: a half-written script would pass for the user's edit and never be repaired.
+            try contents.write(to: target, options: .atomic)
             try manager.setAttributes([.posixPermissions: 0o755], ofItemAtPath: target.path)
             // A downloaded app's files can carry quarantine; Raycast runs these directly.
             removexattr(target.path, "com.apple.quarantine", 0)

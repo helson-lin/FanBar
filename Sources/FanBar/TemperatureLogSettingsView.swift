@@ -62,7 +62,11 @@ struct TemperatureLogSettingsView: View {
     }
 
     private func refreshUsage() {
-        usage = TemperatureLogUsage.summarize(TemperatureLogRetention.files(in: settings.directory), now: Date())
+        let directory = settings.directory
+        controller.temperatureLog.readUsage(in: directory) { totals in
+            // The folder may have changed while a slow disk was answering.
+            if directory == settings.directory { usage = totals }
+        }
     }
 }
 
