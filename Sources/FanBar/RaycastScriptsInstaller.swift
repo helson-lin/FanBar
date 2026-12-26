@@ -126,8 +126,16 @@ final class RaycastScriptsInstaller: ObservableObject {
         let manifestURL = destinationURL.appendingPathComponent(Self.manifestName)
         let written = (try? Data(contentsOf: manifestURL))
             .flatMap { try? JSONDecoder().decode([String: String].self, from: $0) } ?? [:]
-        var manifest: [String: String] = [:]
+        var manifest = written
+        // A failure half-way must not forget the scripts already updated: the next app
+        // version would take them for the user's edits.
+        let update = Result { try updateScripts(&manifest, written: written) }
+        try JSONEncoder().encode(manifest).write(to: manifestURL, options: .atomic)
+        try update.get()
+    }
 
+    private func updateScripts(_ manifest: inout [String: String], written: [String: String]) throws {
+        let manager = FileManager.default
         let bundled = bundledScripts
         for script in bundled {
             let name = script.lastPathComponent
@@ -138,28 +146,31 @@ final class RaycastScriptsInstaller: ObservableObject {
                 let currentDigest = Self.digest(current)
                 // Unknown to the manifest yet identical, or exactly what we wrote: ours.
                 let isOurs = currentDigest == bundledDigest || currentDigest == written[name]
-                guard isOurs else { continue }
+                guard isOurs else {
+                    manifest[name] = nil
+                    continue
+                }
+            } else if (try? manager.attributesOfItem(atPath: target.path)) != nil {
+                // Something is there but cannot be read, such as a link to an unmounted disk.
+                continue
             }
             // Atomic: a half-written script would pass for the user's edit and never be repaired.
             try contents.write(to: target, options: .atomic)
+            manifest[name] = bundledDigest
             try manager.setAttributes([.posixPermissions: 0o755], ofItemAtPath: target.path)
             // A downloaded app's files can carry quarantine; Raycast runs these directly.
             removexattr(target.path, "com.apple.quarantine", 0)
-            manifest[name] = bundledDigest
         }
 
         // Scripts dropped from a newer build must not linger as dead commands.
         let bundledNames = Set(bundled.map(\.lastPathComponent))
         for (name, digest) in written where !bundledNames.contains(name) {
             let target = destinationURL.appendingPathComponent(name)
-            guard let current = try? Data(contentsOf: target) else { continue }
-            if Self.digest(current) == digest {
+            if let current = try? Data(contentsOf: target), Self.digest(current) == digest {
                 try manager.removeItem(at: target)
             }
+            manifest[name] = nil
         }
-
-        let data = try JSONEncoder().encode(manifest)
-        try data.write(to: manifestURL, options: .atomic)
     }
 
     nonisolated static func digest(_ data: Data) -> String {

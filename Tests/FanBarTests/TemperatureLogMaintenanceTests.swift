@@ -316,16 +316,21 @@ final class TemperatureLogMaintenanceTests: XCTestCase {
         recorder.record(thermal: thermal(at: now), fans: [], mode: .automatic)
 
         var totals: [TemperatureLogUsage?] = []
-        let first = expectation(description: "first totals")
-        recorder.readUsage(in: directory) { totals.append($0); first.fulfill() }
+        let newFolder = directory.appendingPathComponent("new")
+        try FileManager.default.createDirectory(at: newFolder, withIntermediateDirectories: true)
+        try Data(count: 2_000).write(to: newFolder.appendingPathComponent("FanBar Log.csv"))
+        let latest = expectation(description: "totals of the latest request")
         recorder.readUsage(in: directory) { totals.append($0) }
+        recorder.readUsage(in: directory) { totals.append($0) }
+        recorder.readUsage(in: newFolder) { totals.append($0); latest.fulfill() }
         XCTAssertTrue(totals.isEmpty, "the caller goes on while the disk is stuck")
 
         disk.signal()
-        await fulfillment(of: [first], timeout: 5)
-        let second = expectation(description: "a later read runs again")
-        recorder.readUsage(in: directory) { totals.append($0); second.fulfill() }
-        await fulfillment(of: [second], timeout: 5)
-        XCTAssertEqual(totals.map { $0?.bytes }, [1_000, 1_000], "a read already under way is not queued twice")
+        await fulfillment(of: [latest], timeout: 5)
+        XCTAssertEqual(totals.map { $0?.bytes }, [1_000, 2_000], "only the latest request waits for a read under way")
+        let later = expectation(description: "a later read runs again")
+        recorder.readUsage(in: directory) { totals.append($0); later.fulfill() }
+        await fulfillment(of: [later], timeout: 5)
+        XCTAssertEqual(totals.count, 3)
     }
 }

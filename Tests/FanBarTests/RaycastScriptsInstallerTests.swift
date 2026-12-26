@@ -109,20 +109,27 @@ final class RaycastScriptsInstallerTests: XCTestCase {
         XCTAssertTrue(try destinationText("fanbar-preset.sh").contains("echo my presets"))
     }
 
-    func testFailedUpdateLeavesTheOldScriptWorkingAndRetriesAtTheNextLaunch() throws {
-        makeInstaller().setUp()
-        try writeScript("fanbar-auto.sh", "echo updated\n" + String(repeating: "# padding\n", count: 1_000))
-
-        // A file size limit cuts the write short, as a full disk does.
+    /// A file size limit cuts long writes short, as a full disk does.
+    private func syncWithLongWritesFailing() {
         var saved = rlimit()
         XCTAssertEqual(getrlimit(RLIMIT_FSIZE, &saved), 0)
         let previousHandler = signal(SIGXFSZ, SIG_IGN)
+        defer {
+            XCTAssertEqual(setrlimit(RLIMIT_FSIZE, &saved), 0)
+            signal(SIGXFSZ, previousHandler)
+        }
         var limited = saved
         limited.rlim_cur = 4_096
         XCTAssertEqual(setrlimit(RLIMIT_FSIZE, &limited), 0)
         makeInstaller().syncIfSetUp()
-        XCTAssertEqual(setrlimit(RLIMIT_FSIZE, &saved), 0)
-        signal(SIGXFSZ, previousHandler)
+    }
+
+    private static let longBody = "echo updated\n" + String(repeating: "# padding\n", count: 1_000)
+
+    func testFailedUpdateLeavesTheOldScriptWorkingAndRetriesAtTheNextLaunch() throws {
+        makeInstaller().setUp()
+        try writeScript("fanbar-auto.sh", Self.longBody)
+        syncWithLongWritesFailing()
 
         let copy = destination.appendingPathComponent("fanbar-auto.sh")
         XCTAssertEqual(try destinationText("fanbar-auto.sh"), "#!/bin/bash\necho fanbar-auto.sh\n")
@@ -131,6 +138,40 @@ final class RaycastScriptsInstallerTests: XCTestCase {
         makeInstaller().syncIfSetUp()
         XCTAssertTrue(try destinationText("fanbar-auto.sh").contains("echo updated"), "not mistaken for a user's edit")
         XCTAssertTrue(FileManager.default.isExecutableFile(atPath: copy.path))
+    }
+
+    func testScriptUpdatedBeforeAFailureStillFollowsTheNextVersion() throws {
+        makeInstaller().setUp()
+        try writeScript("fanbar-auto.sh", "echo second")
+        try writeScript("fanbar-preset.sh", Self.longBody)
+        syncWithLongWritesFailing()
+        XCTAssertTrue(try destinationText("fanbar-auto.sh").contains("echo second"))
+
+        try writeScript("fanbar-auto.sh", "echo third")
+        makeInstaller().syncIfSetUp()
+        XCTAssertTrue(try destinationText("fanbar-auto.sh").contains("echo third"), "not mistaken for a user's edit")
+        XCTAssertTrue(try destinationText("fanbar-preset.sh").contains("echo updated"))
+    }
+
+    func testAScriptThatCannotBeReadIsLeftAlone() throws {
+        makeInstaller().setUp()
+        let locked = destination.appendingPathComponent("fanbar-auto.sh")
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: locked.path)
+        let link = destination.appendingPathComponent("fanbar-preset.sh")
+        let unmounted = root.appendingPathComponent("Unmounted/fanbar-preset.sh").path
+        try FileManager.default.removeItem(at: link)
+        try FileManager.default.createSymbolicLink(atPath: link.path, withDestinationPath: unmounted)
+        try writeScript("fanbar-auto.sh", "echo new auto")
+
+        makeInstaller().syncIfSetUp()
+
+        XCTAssertEqual(try FileManager.default.destinationOfSymbolicLink(atPath: link.path), unmounted)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: locked.path)
+        XCTAssertTrue(try destinationText("fanbar-auto.sh").contains("echo fanbar-auto.sh"))
+
+        // Readable again and never edited, so it is still FanBar's to update.
+        makeInstaller().syncIfSetUp()
+        XCTAssertTrue(try destinationText("fanbar-auto.sh").contains("echo new auto"))
     }
 
     func testRetiringAScriptKeepsTheUsersEditedCopy() throws {

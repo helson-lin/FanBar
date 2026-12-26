@@ -280,8 +280,10 @@ final class TemperatureLogWriter: @unchecked Sendable {
                 throw CocoaError(.fileWriteUnknown)
             }
         }
-        let opened = try FileHandle(forWritingTo: url)
-        try opened.seekToEnd()
+        let opened = try FileHandle(forUpdating: url)
+        // Another app may have saved the file without a final line break.
+        try opened.seek(toOffset: max(opened.seekToEnd(), 1) - 1)
+        if try opened.read(upToCount: 1) != Data("\n".utf8) { try opened.write(contentsOf: Data("\n".utf8)) }
         handle = opened
         return url
     }
@@ -319,6 +321,7 @@ final class TemperatureLogRecorder {
     private var failureGate = TemperatureLogFailureGate()
     private var lastCleanupDay: Date?
     private var isReadingUsage = false
+    private var nextUsageRead: (() -> Void)?
     private let trashExpiredFiles: @Sendable (URL, Date, Int, String?) -> Void
 
     /// `trashExpiredFiles` is injectable so tests never touch the real Trash.
@@ -349,16 +352,22 @@ final class TemperatureLogRecorder {
         queue.sync {}
     }
 
-    /// Totals the log folder off the main actor. Does nothing while an earlier read is
-    /// still waiting for the disk, so periodic calls cannot pile up.
+    /// Totals the log folder off the main actor. While an earlier read is still waiting for
+    /// the disk only the latest request is kept, so periodic calls cannot pile up.
     func readUsage(in directory: URL, completion: @escaping @MainActor (TemperatureLogUsage?) -> Void) {
-        guard !isReadingUsage else { return }
+        guard !isReadingUsage else {
+            nextUsageRead = { [weak self] in self?.readUsage(in: directory, completion: completion) }
+            return
+        }
         isReadingUsage = true
         queue.async {
             let usage = TemperatureLogUsage.summarize(TemperatureLogRetention.files(in: directory), now: Date())
             Task { @MainActor in
                 self.isReadingUsage = false
                 completion(usage)
+                let next = self.nextUsageRead
+                self.nextUsageRead = nil
+                next?()
             }
         }
     }

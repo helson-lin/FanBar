@@ -266,6 +266,18 @@ final class TemperatureLogTests: XCTestCase {
         XCTAssertEqual(try lines(of: file).count, 3, "one header and both rows")
     }
 
+    func testRowStartsOnItsOwnLineAfterAFileSavedWithoutAFinalLineBreak() throws {
+        let writer = TemperatureLogWriter()
+        let start = Date(timeIntervalSince1970: 1_700_000_000)
+        writer.append(sample(at: start), settings: settings())
+        let file = try XCTUnwrap(try csvFiles().first)
+        try Data(contentsOf: file).dropLast().write(to: file, options: .atomic)
+        writer.append(sample(at: start.addingTimeInterval(10)), settings: settings())
+        writer.append(sample(at: start.addingTimeInterval(20)), settings: settings())
+
+        XCTAssertEqual(try lines(of: file).count, 4, "a header and three rows")
+    }
+
     func testAlertColumnIsEscapedInRow() {
         let row = TemperatureLogFormat.row(for: sample(at: Date(), alert: "CPU GPU"), settings: settings())
         XCTAssertTrue(row.contains(",CPU GPU,"), row)
