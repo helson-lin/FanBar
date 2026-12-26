@@ -519,7 +519,7 @@ struct NewCustomPresetForm: View {
             }
 
             row(fanBarText("复制自", "Start from")) {
-                Picker("", selection: $source) {
+                Picker(fanBarText("复制自", "Start from"), selection: $source) {
                     ForEach(controller.allPresets) { preset in
                         Text(preset.title).tag(preset.id)
                     }

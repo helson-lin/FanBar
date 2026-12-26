@@ -1254,15 +1254,9 @@ private struct CountdownTimerView<Content: View>: View {
     let content: (Date) -> Content
     @State private var now = Date()
 
-    private let timer = Timer.publish(
-        every: 1,
-        on: .main,
-        in: .common
-    ).autoconnect()
-
     var body: some View {
         content(now)
-            .onReceive(timer) { now = $0 }
+            .onTimer(every: 1) { now = $0 }
     }
 }
 

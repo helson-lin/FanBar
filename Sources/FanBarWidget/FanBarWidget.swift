@@ -22,7 +22,8 @@ struct FanBarWidgetProvider: TimelineProvider {
     ) {
         completion(FanBarWidgetEntry(
             date: Date(),
-            snapshot: FanBarWidgetSnapshot.load() ?? .placeholder
+            // Sample numbers belong in the widget gallery only.
+            snapshot: context.isPreview ? FanBarWidgetSnapshot.load() ?? .placeholder : .loadForDisplay()
         ))
     }
 
@@ -31,8 +32,7 @@ struct FanBarWidgetProvider: TimelineProvider {
         completion: @escaping (Timeline<FanBarWidgetEntry>) -> Void
     ) {
         let now = Date()
-        let snapshot = FanBarWidgetSnapshot.load() ?? .placeholder
-        let entry = FanBarWidgetEntry(date: now, snapshot: snapshot)
+        let entry = FanBarWidgetEntry(date: now, snapshot: .loadForDisplay())
         let nextRefresh = now.addingTimeInterval(5 * 60)
         completion(Timeline(entries: [entry], policy: .after(nextRefresh)))
     }
@@ -63,13 +63,15 @@ struct FanBarWidgetView: View {
                 unavailableContent
             }
             Spacer(minLength: 0)
-            HStack(spacing: 3) {
-                Text(strings.text("widget.updated"))
-                Text(entry.snapshot.updatedAt, style: .relative)
+            if entry.snapshot.isPublished {
+                HStack(spacing: 3) {
+                    Text(strings.text("widget.updated"))
+                    Text(entry.snapshot.updatedAt, style: .relative)
+                }
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
             }
-            .font(.caption2)
-            .foregroundStyle(.secondary)
-            .lineLimit(1)
         }
         .padding(.top, family == .systemMedium ? 6 : 0)
         .environment(\.locale, strings.locale)
@@ -84,9 +86,11 @@ struct FanBarWidgetView: View {
             Text(strings.text("widget.title"))
                 .font(.headline)
             Spacer()
-            Text(modeLabel)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            if entry.snapshot.isPublished {
+                Text(modeLabel)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
         }
     }
 
@@ -393,11 +397,14 @@ private struct WidgetStrings {
 }
 
 private extension FanBarWidgetSnapshot {
-    static let placeholder = FanBarWidgetSnapshot(
-        fans: [Fan(index: 0, currentRPM: 1_800, minimumRPM: 1_200, maximumRPM: 5_000, isManual: false)],
-        cpuCelsius: 48,
-        mode: .automatic,
-        isAvailable: true,
-        language: .chinese
-    )
+    static var placeholder: FanBarWidgetSnapshot {
+        FanBarWidgetSnapshot(
+            fans: [Fan(index: 0, currentRPM: 1_800, minimumRPM: 1_200, maximumRPM: 5_000, isManual: false)],
+            cpuCelsius: 48,
+            mode: .automatic,
+            isAvailable: true,
+            language: .current,
+            temperatureUnit: .current
+        )
+    }
 }

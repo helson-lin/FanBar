@@ -203,6 +203,22 @@ public struct FanBarWidgetSnapshot: Codable, Equatable, Sendable {
         }
     }
 
+    /// What a placed widget shows. With nothing readable it says so instead of showing sample numbers.
+    public static func loadForDisplay(containerDirectory: URL? = nil) -> Self {
+        load(containerDirectory: containerDirectory) ?? FanBarWidgetSnapshot(
+            updatedAt: .distantPast,
+            fans: [],
+            cpuCelsius: nil,
+            mode: .automatic,
+            isAvailable: false,
+            language: .current,
+            temperatureUnit: .current
+        )
+    }
+
+    /// False when nothing was ever read from the app, so its mode and update time are unknown too.
+    public var isPublished: Bool { updatedAt > .distantPast }
+
     /// Fine-grained load result, distinguishing "no file yet" from a
     /// corrupt/undecodable file, for callers (and tests) that care.
     public enum LoadResult: Equatable, Sendable {
