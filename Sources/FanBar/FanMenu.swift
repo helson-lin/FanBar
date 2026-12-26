@@ -1,7 +1,6 @@
 // swiftlint:disable file_length type_body_length
 // Legacy size debt: split this file before removing the disable above.
 import AppKit
-import Combine
 import FanBarShared
 import SwiftUI
 

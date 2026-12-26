@@ -21,6 +21,7 @@ final class ViewRedrawTests: XCTestCase {
         let host = NSHostingView(rootView: TimedRow(redraw: 0) { fired += 1 })
         let window = show(host, size: CGSize(width: 80, height: 40))
         defer { window.orderOut(nil) }
+        fired = 0 // Only what fires between redraws counts.
 
         for redraw in 1...40 where fired < 2 {
             host.rootView = TimedRow(redraw: redraw) { fired += 1 }
