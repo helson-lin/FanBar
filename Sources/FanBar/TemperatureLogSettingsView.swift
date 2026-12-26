@@ -55,12 +55,12 @@ struct TemperatureLogSettingsView: View {
         }
         .onAppear(perform: refreshUsage)
         .onReceive(usageTimer) { _ in refreshUsage() }
-        .onChange(of: directoryPath) { _ in refreshUsage() }
         .onChange(of: retentionDays) { _ in controller.temperatureLog.requestCleanup() }
         .onChange(of: enabled) { _ in
             refreshUsage()
             SettingsChrome.requestWindowRefit()
         }
+        .onChange(of: directoryPath) { _ in refreshUsage() }
         .environment(\.locale, (FanBarLanguage(rawValue: languageRawValue) ?? .system).locale)
     }
 
