@@ -24,6 +24,12 @@ final class TraditionalChineseConverterTests: XCTestCase {
         )
     }
 
+    func testMemoryLabelsUseActivityMonitorTerms() {
+        XCTAssertEqual(taiwan("物理内存"), "實體記憶體")
+        XCTAssertEqual(taiwan("联动"), "系統核心")
+        XCTAssertEqual(converter.convert("联动", usage: .standard), "系統核心")
+    }
+
     func testUsesTaiwanTermsForHardwareAndPrivacyCopy() {
         XCTAssertEqual(taiwan("FanBar 内存压力偏高"), "FanBar 記憶體壓力偏高")
         XCTAssertEqual(taiwan("展开磁盘详情"), "展開磁碟詳情")

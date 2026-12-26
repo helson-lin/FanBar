@@ -240,6 +240,7 @@ final class TraditionalChineseConverter: @unchecked Sendable {
         ("軟件", "軟體"),
         ("芯片", "晶片"),
         ("顯存", "顯示記憶體"),
+        ("物理內存", "實體記憶體"),
         ("內存", "記憶體"),
         ("傳感器", "感測器"),
         ("屏幕", "螢幕"),
@@ -312,6 +313,8 @@ final class TraditionalChineseConverter: @unchecked Sendable {
     ]
 
     func convert(_ simplified: String, usage: TraditionalChineseUsage) -> String {
+        // Both Traditional variants use Activity Monitor's name for the Wired legend.
+        if simplified == "联动" { return "系統核心" }
         let key = "\(usage)\u{0}\(simplified)"
         lock.lock()
         defer { lock.unlock() }

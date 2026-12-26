@@ -245,6 +245,13 @@ final class MemoryPressureAlertCopyTests: XCTestCase {
         super.tearDown()
     }
 
+    func testPressureBannerAndNotificationUseTheSameInstalledMemoryReadingAsTheMenuBar() throws {
+        let usage = SystemUsage.memoryReportSample(pressure: .critical)
+        let assessment = try XCTUnwrap(MemoryPressureAssessment.assess(usage: usage))
+        XCTAssertTrue(MemoryPressureAlertCopy.panelDetail(for: assessment).contains("16.6 GB used"))
+        XCTAssertTrue(MemoryPressureAlertCopy.notificationBody(for: assessment, topApps: []).contains("16.6 GB used"))
+    }
+
     func testNotificationContentIncludesSwapTopAppsAndRevealCategory() {
         let memory = MemoryBreakdown(
             appBytes: 12 * gibibyte, cachedBytes: 1 * gibibyte, compressedBytes: 2 * gibibyte,

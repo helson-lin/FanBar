@@ -1,6 +1,38 @@
 import XCTest
 @testable import FanBar
 
+extension MemoryBreakdown {
+    /// Simple fixtures for tests that only need a known utilization or pressure level.
+    init(
+        appBytes: UInt64, cachedBytes: UInt64, compressedBytes: UInt64, totalBytes: UInt64,
+        swapUsedBytes: UInt64?, pressureLevel: MemoryPressureLevel? = nil
+    ) {
+        self.init(
+            appBytes: appBytes, wiredBytes: 0, compressedBytes: compressedBytes,
+            cachedBytes: cachedBytes, fileBackedBytes: cachedBytes,
+            freeBytes: totalBytes - appBytes - compressedBytes - cachedBytes, totalBytes: totalBytes,
+            swapUsedBytes: swapUsedBytes, pressureLevel: pressureLevel
+        )
+    }
+}
+
+extension SystemUsage {
+    /// Reconstructed from the rounded 24 GB report. The named categories alone total 14.89 GB.
+    static func memoryReportSample(pressure: MemoryPressureLevel = .normal) -> SystemUsage {
+        var stats = vm_statistics64()
+        stats.internal_page_count = 661_914
+        stats.purgeable_count = 30_802
+        stats.wire_count = 260_178
+        stats.compressor_page_count = 84_541
+        stats.external_page_count = 433_848
+        stats.free_count = 51_774
+        return SystemUsage(memory: SystemUsageReader.memoryBreakdown(
+            statistics: stats, pageSize: 16_384, totalBytes: 24 * 1_073_741_824,
+            swapUsedBytes: 0, pressureLevel: pressure
+        ))
+    }
+}
+
 final class SystemUsageReaderTests: XCTestCase {
     private let gibibyte: UInt64 = 1_073_741_824
 
@@ -33,28 +65,75 @@ final class SystemUsageReaderTests: XCTestCase {
         XCTAssertNil(SystemUsageReader.cpuFraction(previous: ticks, current: ticks))
     }
 
-    func testMemoryBreakdownFollowsActivityMonitorCategories() {
+    func testMenuBarIncludesPurgeableAndUnclassifiedMemoryInUsedRAM() throws {
+        let usage = SystemUsage.memoryReportSample()
+        let memory = try XCTUnwrap(usage.memory)
+        XCTAssertEqual(memory.usedBytes, 1_087_242 * 16_384)
+        XCTAssertEqual(MenuBarResource.memory.valueText(for: usage), "69%")
+        XCTAssertEqual(PanelByteFormat.compact(memory.usedBytes), "16.6 GB")
+        XCTAssertNil(MemoryPressureAssessment.assess(usage: usage))
+    }
+
+    func testMemoryBreakdownSeparatesWiredAndCountsPurgeableOnlyOnce() {
         var stats = vm_statistics64()
         stats.internal_page_count = 60
         stats.purgeable_count = 10
         stats.wire_count = 20
         stats.external_page_count = 15
         stats.compressor_page_count = 5
+        stats.free_count = 90
+        stats.speculative_count = 2 // Already included in free_count.
 
         let memory = SystemUsageReader.memoryBreakdown(
-            statistics: stats,
-            pageSize: 100,
-            totalBytes: 20_000,
-            swapUsedBytes: 0
+            statistics: stats, pageSize: 4096, totalBytes: 200 * 4096, swapUsedBytes: 123
         )
 
-        // App = (internal 60 − purgeable 10) + wired 20; cache = external 15 + purgeable 10.
-        XCTAssertEqual(memory.appBytes, 7_000)
-        XCTAssertEqual(memory.cachedBytes, 2_500)
-        XCTAssertEqual(memory.compressedBytes, 500)
-        XCTAssertEqual(memory.usedBytes, 7_500)
-        XCTAssertEqual(memory.freeBytes, 10_000)
-        XCTAssertEqual(SystemUsage(memory: memory).memoryFraction ?? -1, 0.375, accuracy: 1e-9)
+        XCTAssertEqual(memory.appBytes, 50 * 4096)
+        XCTAssertEqual(memory.wiredBytes, 20 * 4096)
+        XCTAssertEqual(memory.compressedBytes, 5 * 4096)
+        XCTAssertEqual(memory.cachedBytes, 25 * 4096)
+        XCTAssertEqual(memory.fileBackedBytes, 15 * 4096)
+        XCTAssertEqual(memory.freeBytes, 90 * 4096)
+        XCTAssertEqual(memory.usedBytes, 95 * 4096)
+        XCTAssertEqual(memory.swapUsedBytes, 123)
+        XCTAssertEqual(SystemUsage(memory: memory).memoryFraction, 0.475)
+    }
+
+    func testZeroUsedAndInconsistentPageTotalsRemainBounded() {
+        var stats = vm_statistics64()
+        stats.external_page_count = 20
+        stats.free_count = 80
+        func sample() -> MemoryBreakdown {
+            SystemUsageReader.memoryBreakdown(statistics: stats, pageSize: 4096, totalBytes: 100 * 4096, swapUsedBytes: nil)
+        }
+        XCTAssertEqual(sample().usedBytes, 0)
+        XCTAssertEqual(MenuBarResource.memory.valueText(for: SystemUsage(memory: sample())), "0%")
+
+        stats.internal_page_count = 1
+        stats.purgeable_count = 2
+        stats.wire_count = 7
+        stats.compressor_page_count = 4
+        XCTAssertEqual(sample().appBytes, 0)
+        XCTAssertEqual(sample().usedBytes, 11 * 4096)
+        stats.free_count = 81
+        stats.internal_page_count = 22
+        XCTAssertEqual(sample().usedBytes, 31 * 4096)
+        stats.free_count = .max
+        stats.wire_count = .max
+        XCTAssertEqual(sample().usedBytes, 100 * 4096)
+    }
+
+    func testCapacityThresholdsUseInstalledRAMWithoutTriggeringPressureAlerts() {
+        for (available, level) in [(21, ResourceLevel.normal), (20, .elevated), (11, .elevated), (10, .critical)] {
+            var stats = vm_statistics64()
+            stats.free_count = UInt32(available)
+            stats.internal_page_count = 70
+            let memory = SystemUsageReader.memoryBreakdown(
+                statistics: stats, pageSize: 4096, totalBytes: 100 * 4096, swapUsedBytes: 0, pressureLevel: .normal
+            )
+            XCTAssertEqual(ResourceLevel(memory: memory, startupDiskFreeBytes: nil), level)
+            XCTAssertNil(MemoryPressureAssessment.assess(usage: SystemUsage(memory: memory)))
+        }
     }
 
     func testDiskFractionIsCapacityWeighted() {
