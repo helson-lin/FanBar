@@ -126,26 +126,20 @@ struct PanelResourceList: View {
     }
 
     private var memoryCell: some View {
-        cell(
+        let data = usage.memory.map { PanelMemory(memory: $0, usedColor: resourceColor(.memory), palette: palette) }
+        let detail = data?.detail
+        return cell(
             .memory,
             title: fanBarText("内存", "Memory"),
-            meta: usage.memory.map(memoryMeta),
-            value: percent(usage.memoryFraction)
+            meta: data?.headline,
+            value: percent(usage.memoryFraction),
+            detail: detail
         ) {
-            let used = resourceColor(.memory)
-            VStack(alignment: .leading, spacing: 6) {
-                MemoryBar(memory: usage.memory, usedColor: used, palette: palette)
-                    .frame(height: 6)
-                    .frame(height: Self.vizHeight, alignment: .bottom)
-                HStack(spacing: 9) {
-                    memoryKey(used, fanBarText("应用", "App"))
-                    memoryKey(used.opacity(MemoryBar.compressedOpacity), fanBarText("压缩", "Comp."))
-                    memoryKey(palette.memoryCache, fanBarText("缓存", "Cache"))
-                }
-                .frame(height: Self.captionHeight, alignment: .leading)
-            }
-            .padding(.top, 4)
+            MemoryBar(data: data, palette: palette)
+                .frame(height: Self.vizHeight + 6 + Self.captionHeight, alignment: .top)
+                .padding(.top, 4)
         }
+        .help(detail ?? "")
     }
 
     private var gpuCell: some View {
@@ -191,6 +185,7 @@ struct PanelResourceList: View {
         meta: String? = nil,
         value: String,
         chevron: String? = nil,
+        detail: String? = nil,
         @ViewBuilder viz: () -> some View
     ) -> some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -209,7 +204,7 @@ struct PanelResourceList: View {
         )
         .accessibilityElement(children: .combine)
         .accessibilityLabel(title)
-        .accessibilityValue([value, meta, level(resource).spokenName].compactMap { $0 }.joined(separator: ", "))
+        .accessibilityValue([value, meta, level(resource).spokenName, detail].compactMap { $0 }.joined(separator: ", "))
     }
 
     private func labelRow(
@@ -358,19 +353,6 @@ struct PanelResourceList: View {
 
     // MARK: Formatting
 
-    private func memoryKey(_ color: Color, _ title: String) -> some View {
-        HStack(spacing: 4) {
-            RoundedRectangle(cornerRadius: 1.5, style: .continuous)
-                .fill(color)
-                .frame(width: 6, height: 6)
-            Text(title)
-                .font(.system(size: 11))
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-        }
-        .foregroundColor(palette.secondaryText)
-    }
-
     private var diskDetail: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
@@ -450,15 +432,6 @@ struct PanelResourceList: View {
         let gigabytes = Double(bytes) / PanelByteFormat.gibibyte
         return String(format: gigabytes >= 10 ? "%.0f GB" : "%.1f GB", gigabytes)
     }
-
-    /// "8.4 / 16 GB": used to a tenth, installed memory as the whole number Apple sells.
-    private func memoryMeta(_ memory: MemoryBreakdown) -> String {
-        String(
-            format: "%.1f / %.0f GB",
-            Double(memory.usedBytes) / PanelByteFormat.gibibyte,
-            Double(memory.totalBytes) / PanelByteFormat.gibibyte
-        )
-    }
 }
 
 /// How much attention a resource needs. Processors spike briefly and recover, so they warn
@@ -487,10 +460,7 @@ enum ResourceLevel: Equatable {
     /// Combines physical memory utilization with kernel pressure and swap/disk risk,
     /// keeping whichever signals greater urgency.
     init(memory: MemoryBreakdown?, startupDiskFreeBytes: UInt64?) {
-        let fraction: Double? = memory.flatMap {
-            $0.totalBytes > 0 ? min(1, Double($0.usedBytes) / Double($0.totalBytes)) : nil
-        }
-        let capacityLevel = ResourceLevel(fraction: fraction, thresholds: .capacity)
+        let capacityLevel = ResourceLevel(fraction: memory?.fraction, thresholds: .capacity)
         let assessmentLevel: ResourceLevel = switch MemoryPressureAssessment.assess(
             memory: memory,
             startupDiskFreeBytes: startupDiskFreeBytes
@@ -563,42 +533,6 @@ enum ResourceLevel: Equatable {
 }
 
 // MARK: - Visualizations
-
-/// App and compressed memory, which set the level, in its color; reclaimable cache stays neutral.
-private struct MemoryBar: View {
-    static let compressedOpacity = 0.55
-
-    let memory: MemoryBreakdown?
-    let usedColor: Color
-    let palette: PanelPalette
-
-    var body: some View {
-        GeometryReader { proxy in
-            HStack(spacing: 1) {
-                if let memory, memory.totalBytes > 0 {
-                    let total = Double(memory.totalBytes)
-                    segment(Double(memory.appBytes) / total, usedColor, width: proxy.size.width)
-                    segment(
-                        Double(memory.compressedBytes) / total,
-                        usedColor.opacity(Self.compressedOpacity),
-                        width: proxy.size.width
-                    )
-                    segment(Double(memory.cachedBytes) / total, palette.memoryCache, width: proxy.size.width)
-                }
-                Spacer(minLength: 0)
-            }
-            .background(palette.well)
-            .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
-        }
-        .accessibilityHidden(true)
-    }
-
-    private func segment(_ fraction: Double, _ color: Color, width: CGFloat) -> some View {
-        Rectangle()
-            .fill(color)
-            .frame(width: max(0, CGFloat(fraction) * width - 1))
-    }
-}
 
 /// One filled bar for load or capacity.
 private struct CapacityBar: View {

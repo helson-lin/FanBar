@@ -36,6 +36,36 @@ final class MemoryPressureRenderingTests: XCTestCase {
         try await super.tearDown()
     }
 
+    func testMemoryLegendSeparatesWiredAndDoesNotDrawPurgeablePagesTwice() throws {
+        UserDefaults.standard.set(FanBarLanguage.english.rawValue, forKey: FanBarLanguage.preferenceKey)
+        let memory = try XCTUnwrap(SystemUsage.memoryReportSample().memory)
+        let palette = PanelPalette(colorScheme: .light)
+        let data = PanelMemory(memory: memory, usedColor: palette.accent, palette: palette)
+        XCTAssertEqual(data.headline, "16.6 / 24 GB")
+        XCTAssertEqual(data.segments.map(\.title), ["App", "Wired", "Comp.", "Other", "Cache"])
+        XCTAssertEqual(data.segments.map(\.bytes), [631_112, 260_178, 84_541, 111_411, 433_848].map { $0 * 16_384 })
+        XCTAssertEqual(data.detail, "App 9.6 GB, Wired 4.0 GB, Comp. 1.3 GB, Other 1.7 GB, Cache 6.6 GB")
+        XCTAssertEqual(data.segments.dropLast().map(\.bytes).reduce(0, +), memory.usedBytes)
+        XCTAssertEqual(data.segments.map(\.bytes).reduce(0, +) + memory.freeBytes, memory.totalBytes)
+        XCTAssertEqual(data.segments.last?.color, palette.memoryCache)
+    }
+
+    func testInconsistentCategoriesStayWithinUsedWidthAndKeepTheirMeasuredValues() {
+        var stats = vm_statistics64()
+        stats.internal_page_count = 60
+        stats.wire_count = 40
+        stats.external_page_count = 20
+        stats.free_count = 10
+        let memory = SystemUsageReader.memoryBreakdown(
+            statistics: stats, pageSize: 4096, totalBytes: 100 * 4096, swapUsedBytes: nil
+        )
+        let palette = PanelPalette(colorScheme: .dark)
+        let data = PanelMemory(memory: memory, usedColor: palette.accent, palette: palette)
+        XCTAssertEqual(data.segments.map(\.bytes), [60, 40, 0, 0, 20].map { $0 * 4096 })
+        XCTAssertEqual(data.segments.dropLast().map(\.fraction).reduce(0, +), 0.7, accuracy: 1e-9)
+        XCTAssertEqual(data.segments.map(\.fraction).reduce(0, +), 0.9, accuracy: 1e-9)
+    }
+
     func testRendersMemoryPressurePreviewsForReview() throws {
         guard let directory = ProcessInfo.processInfo.environment["FANBAR_MEMORY_PREVIEW_DIR"] else {
             throw XCTSkip("Set FANBAR_MEMORY_PREVIEW_DIR to write PNGs")
@@ -84,6 +114,31 @@ final class MemoryPressureRenderingTests: XCTestCase {
                 scheme: scheme,
                 to: outputURL.appendingPathComponent("settings-memory-alert-\(suffix).png")
             )
+        }
+    }
+
+    func testRendersMemoryBreakdownForReview() throws {
+        guard let directory = ProcessInfo.processInfo.environment["FANBAR_MEMORY_PREVIEW_DIR"] else {
+            throw XCTSkip("Set FANBAR_MEMORY_PREVIEW_DIR to write PNGs")
+        }
+        let outputURL = URL(fileURLWithPath: directory)
+        for language in FanBarLanguage.allCases where language != .system {
+            UserDefaults.standard.set(language.rawValue, forKey: FanBarLanguage.preferenceKey)
+            for scheme in [ColorScheme.light, .dark] {
+                let suffix = scheme == .dark ? "dark" : "light"
+                let view = PanelResourceList(
+                    usage: .memoryReportSample(), thermal: nil, cpuHistory: [], gpuHistory: [],
+                    animates: false, modules: [.cpu, .memory], expanded: .constant(nil)
+                )
+                .padding(.horizontal, FanMenu.padding)
+                .frame(width: FanMenu.panelWidth)
+                .background(PanelPalette(colorScheme: scheme).surface)
+                .environment(\.colorScheme, scheme)
+                try writePreview(
+                    view, width: FanMenu.panelWidth, scheme: scheme,
+                    to: outputURL.appendingPathComponent("memory-\(language.rawValue)-\(suffix).png")
+                )
+            }
         }
     }
 
