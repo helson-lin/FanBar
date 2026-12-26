@@ -27,7 +27,7 @@ struct PanelMemory {
         // Only the file-backed portion of cache goes beyond the Used boundary.
         let named = memory.classifiedBytes
         let other = used > named ? used - named : 0
-        let cache = min(memory.fileBackedBytes, totalBytes - used)
+        let visibleCache = min(memory.fileBackedBytes, totalBytes - used)
 
         // If counters disagree, fit the named segments inside Used without changing their readings.
         let usedFraction = memory.fraction ?? 0
@@ -41,8 +41,8 @@ struct PanelMemory {
             allocation(fanBarText("压缩", "Comp."), memory.compressedBytes, opacity: 0.55),
             allocation(fanBarText("其他", "Other"), other, opacity: 0.33),
             Segment(
-                title: fanBarText("缓存", "Cache"), bytes: cache,
-                fraction: Double(cache) / Double(max(1, totalBytes)), color: palette.memoryCache
+                title: fanBarText("缓存", "Cache"), bytes: memory.fileBackedBytes,
+                fraction: Double(visibleCache) / Double(max(1, totalBytes)), color: palette.memoryCache
             ),
         ]
     }

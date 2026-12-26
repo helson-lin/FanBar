@@ -66,6 +66,23 @@ final class MemoryPressureRenderingTests: XCTestCase {
         XCTAssertEqual(data.segments.map(\.fraction).reduce(0, +), 0.9, accuracy: 1e-9)
     }
 
+    func testFallbackClipsCacheWidthWithoutChangingItsSpokenSize() throws {
+        UserDefaults.standard.set(FanBarLanguage.english.rawValue, forKey: FanBarLanguage.preferenceKey)
+        var stats = vm_statistics64()
+        stats.internal_page_count = 40 * 1024
+        stats.free_count = 20 * 1024
+        stats.external_page_count = 80 * 1024
+        let memory = SystemUsageReader.memoryBreakdown(
+            statistics: stats, pageSize: 4096, totalBytes: 100 * 1024 * 4096, swapUsedBytes: nil
+        )
+        let palette = PanelPalette(colorScheme: .light)
+        let data = PanelMemory(memory: memory, usedColor: palette.accent, palette: palette)
+        let cache = try XCTUnwrap(data.segments.last)
+        XCTAssertEqual(cache.fraction, 0.6, accuracy: 1e-9)
+        XCTAssertEqual(cache.bytes, memory.fileBackedBytes)
+        XCTAssertTrue(data.detail.contains("Cache 320 MB"))
+    }
+
     func testRendersMemoryPressurePreviewsForReview() throws {
         guard let directory = ProcessInfo.processInfo.environment["FANBAR_MEMORY_PREVIEW_DIR"] else {
             throw XCTSkip("Set FANBAR_MEMORY_PREVIEW_DIR to write PNGs")
