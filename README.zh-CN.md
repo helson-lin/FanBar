@@ -167,7 +167,7 @@ FanBar 是一款免费开源的原生 macOS 菜单栏应用，用于查看 CPU/G
 |:--|:--|
 | Apple Silicon | `FanBar-<version>-arm64.dmg` |
 | Intel | `FanBar-<version>-x86_64.dmg` |
-| Universal（Sparkle 在线更新使用） | `FanBar-<version>.dmg` |
+| Universal（Intel Mac 的 Sparkle 在线更新使用） | `FanBar-<version>.dmg` |
 
 ### 通过 Homebrew 安装
 

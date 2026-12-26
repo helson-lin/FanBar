@@ -65,6 +65,14 @@ git push origin v0.3.0
 公证失败时应先查看 `notarytool` 在 Actions 日志中返回的具体问题，不要发布
 未公证的 CI 测试产物。
 
+## Sparkle 更新包的架构
+
+appcast 为同一版本列出两个更新包：arm64 DMG 在前，并要求 arm64 硬件
+（`sparkle:hardwareRequirements`）；universal DMG 在后。版本相同时 Sparkle 选择第一个
+可用条目，因此 Apple Silicon 更新到 arm64 版，Intel 跳过该条目并更新到 universal 版。
+两个条目由 `scripts/add-arm64-update.py` 合并，请勿手动调整顺序或删除硬件要求。
+x86_64 DMG 只用于手动下载。
+
 ## Sparkle 多语言更新说明
 
 除 GitHub Release 的中英说明外，为每个版本准备以下 HTML 片段，放在
