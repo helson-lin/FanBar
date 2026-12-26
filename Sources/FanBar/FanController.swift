@@ -324,9 +324,11 @@ final class FanController: ObservableObject {
     private var sleepCoordinator = SystemPowerSleepCoordinator()
     var isPausedForSleep: Bool { sleepCoordinator.isPausedForSleep }
     private var reapplyTask: Task<Void, Never>?
-    /// The helper went away and no write has succeeded since.
-    private var isServiceConnectionLost = false
     private var failedReapplies = 0
+    /// When FanBar last asked a lost helper to hand the fans back; nil once a helper has
+    /// confirmed it. Until then nobody knows who drives the fans.
+    @Published private var unconfirmedHandBackAt: Date?
+    var isFanOwnerKnown: Bool { unconfirmedHandBackAt == nil }
     private static let maximumFailedReapplies = 3
     private var helperMigrationAttempted = false
     private var isMigratingHelper = false
@@ -545,7 +547,7 @@ final class FanController: ObservableObject {
         helperClient.onConnectionReset = { [weak self] in
             Task { @MainActor in
                 guard let self else { return }
-                self.isServiceConnectionLost = true
+                self.failedReapplies = 0
                 self.refreshServiceStatus()
                 self.scheduleReapplyCurrentMode(after: min(1, self.systemPowerRuntime.reapplyDelay))
             }
@@ -621,7 +623,7 @@ final class FanController: ObservableObject {
     }
 
     /// The helper is gone and may not come back: stop claiming control of the fans.
-    private func endSessionAfterServiceLoss() {
+    private func endSessionAfterServiceLoss(trigger: RestoreTrigger = .serviceStopped) {
         let resumable = currentResumableMode
         let sessionDuration = automaticRestoreDuration
         failedReapplies = 0
@@ -630,33 +632,51 @@ final class FanController: ObservableObject {
         clearAutomaticRestore()
         clearModeActionFeedback()
         messageText = Self.unreachableServiceTitle
-        announceHandBack(of: resumable, trigger: .serviceStopped, duration: sessionDuration)
-        // A crashed helper left the fans at their last target; a new one can still hand them back.
-        if helperState == .enabled { handBackInBackground() }
+        announceHandBack(of: resumable, trigger: trigger, duration: sessionDuration)
+        unconfirmedHandBackAt = .distantPast
+        requestUnconfirmedHandBack()
     }
 
-    /// A re-applied fixed speed found no helper. launchd may still be starting it, so try
-    /// again a few times. Returns false for any other failure.
-    private func retryAfterServiceLoss(_ error: Error) -> Bool {
-        guard let error = error as? HelperClientError, error.isConnectionFailure, !error.isTimeout else { return false }
-        failedReapplies += 1
-        guard failedReapplies < Self.maximumFailedReapplies else {
-            endSessionAfterServiceLoss()
-            return true
-        }
+    /// A crashed helper left the fans at their last target; a new one can still hand them back.
+    /// Keeps asking at the pace of the service-status check until one confirms it.
+    private func requestUnconfirmedHandBack() {
+        let now = systemPowerRuntime.now()
+        guard let last = unconfirmedHandBackAt,
+              now.timeIntervalSince(last) >= Self.settledServiceStatusInterval,
+              helperState == .enabled, mode == .automatic, !isPausedForSleep else { return }
+        unconfirmedHandBackAt = now
+        handBackInBackground()
+    }
+
+    /// A repeated fixed speed failed. While no helper can be reached, launchd may still be
+    /// starting it, so try again a few times. A new helper that refuses the speed has left the
+    /// fans with macOS. Returns false for a failure that leaves the session as it was.
+    private func handleFailedRepeat(_ error: Error, serviceWasLost: Bool) -> Bool {
+        let isUnreachable = helperSettingsActionNeeded(for: error)
+        let isTimeout = (error as? HelperClientError)?.isTimeout == true
+        guard !isTimeout, isUnreachable || serviceWasLost else { return false }
         clearModeActionFeedback()
         messageText = Self.unreachableServiceTitle
-        scheduleReapplyCurrentMode(after: systemPowerRuntime.reapplyDelay)
+        // Waking repeats the mode, so an attempt cut short by sleep decides nothing.
+        guard !isPausedForSleep else { return true }
+        failedReapplies += 1
+        if isUnreachable, failedReapplies < Self.maximumFailedReapplies {
+            scheduleReapplyCurrentMode(after: systemPowerRuntime.reapplyDelay)
+        } else {
+            endSessionAfterServiceLoss()
+        }
         return true
     }
 
-    private func noteServiceAnswered() {
-        isServiceConnectionLost = false
-        failedReapplies = 0
+    /// The service went away before it could hand back. Keeping the session would repeat the
+    /// old mode over this request, so end it and repeat only the hand-back.
+    private func endSessionAfterFailedRestore(_ error: Error, trigger: RestoreTrigger, serviceWasLost: Bool) {
+        guard mode != .automatic, serviceWasLost || helperSettingsActionNeeded(for: error) else { return }
+        endSessionAfterServiceLoss(trigger: trigger == .user ? .user : .serviceStopped)
     }
 
     private func completeControlSwitch(resetsAutomaticRestore: Bool) {
-        noteServiceAnswered()
+        unconfirmedHandBackAt = nil
         let resumeInterval = sleepCoordinator.noteExplicitControlSwitchSucceeded(
             resetsAutomaticRestore: resetsAutomaticRestore
         )
@@ -769,6 +789,8 @@ final class FanController: ObservableObject {
             || Date().timeIntervalSince(lastServiceStatusRefresh) >= Self.settledServiceStatusInterval {
             refreshServiceStatus()
         }
+        // A switch in flight decides on its own who drives the fans.
+        if !isBusy { requestUnconfirmedHandBack() }
         refreshUsage()
         if localClient == nil {
             do {
@@ -804,7 +826,9 @@ final class FanController: ObservableObject {
             isAvailable = true
             if mode == .automatic {
                 // Permission state has its own actionable row; keep the header focused on fan mode.
-                messageText = LocalizedControlText { fanBarText("由 macOS 自动管理", "Managed automatically by macOS") }
+                messageText = isFanOwnerKnown
+                    ? LocalizedControlText { fanBarText("由 macOS 自动管理", "Managed automatically by macOS") }
+                    : Self.unreachableServiceTitle
             }
             applyStartupPresetIfNeeded()
         } catch {
@@ -1086,8 +1110,9 @@ final class FanController: ObservableObject {
         messageText = progress
         beginModeAction(progress)
         Task {
+            await finishPendingCurveUpdate()
+            let serviceWasLost = helperClient.isConnectionLost
             do {
-                await finishPendingCurveUpdate()
                 let rememberedRPM = try await FixedRPMPreference.apply(rpm, to: fixedRPMDefaults) { target in
                     try await helperClient.setAllFans(rpm: target)
                 }
@@ -1104,11 +1129,14 @@ final class FanController: ObservableObject {
                 }
                 clearModeActionFeedback()
                 if resetsAutomaticRestore { switchFeedback = .ended(successfully: true) }
-            } catch where !resetsAutomaticRestore && retryAfterServiceLoss(error) {
-                // Handled: another attempt is scheduled, or the session has ended.
+            } catch where !resetsAutomaticRestore && handleFailedRepeat(error, serviceWasLost: serviceWasLost) {
+                // Handled: the speed will be repeated, or the session has ended.
             } catch {
-                manualControlFailure = CompatibilityControlFailure(error: error)
-                manualControlEvidence = .requestFailed
+                // A failed repeat (sleep, helper restart) is not compatibility evidence.
+                if resetsAutomaticRestore {
+                    manualControlFailure = CompatibilityControlFailure(error: error)
+                    manualControlEvidence = .requestFailed
+                }
                 let failure = LocalizedControlText {
                     fanBarFormat("控制失败：%@", "Control failed: %@", error.localizedDescription)
                 }
@@ -1845,7 +1873,6 @@ final class FanController: ObservableObject {
             }
             do {
                 try await self.helperClient.setCoolingFraction(fraction)
-                self.noteServiceAnswered()
                 guard self.mode == .temperatureCurve else { return }
                 self.curveLockoutBreaker.reset()
                 self.curveOutputFraction = fraction
@@ -2012,9 +2039,10 @@ final class FanController: ObservableObject {
 
     private func handBackInBackground() {
         let previous = handBackTask
-        handBackTask = Task { [helperClient] in
+        handBackTask = Task { [weak self, helperClient] in
             await previous?.value
-            try? await helperClient.restoreAutomatic()
+            guard (try? await helperClient.restoreAutomatic()) != nil else { return }
+            self?.unconfirmedHandBackAt = nil
         }
     }
 
@@ -2099,10 +2127,12 @@ final class FanController: ObservableObject {
         messageText = progress
         beginModeAction(progress)
         Task {
+            await finishPendingCurveUpdate()
+            let serviceWasLost = helperClient.isConnectionLost
             do {
-                await finishPendingCurveUpdate()
                 try await helperClient.restoreAutomatic()
                 mode = .automatic
+                unconfirmedHandBackAt = nil
                 clearTemperatureCurveState()
                 clearAutomaticRestore()
                 completeAutomaticRestoreSwitch(trigger: trigger)
@@ -2122,6 +2152,7 @@ final class FanController: ObservableObject {
                 announceHandBack(of: resumable, trigger: trigger, duration: sessionDuration)
                 switchFeedback = .ended(successfully: true)
             } catch {
+                endSessionAfterFailedRestore(error, trigger: trigger, serviceWasLost: serviceWasLost)
                 let failure = LocalizedControlText {
                     fanBarFormat("恢复失败：%@", "Restore failed: %@", error.localizedDescription)
                 }
@@ -2140,7 +2171,7 @@ final class FanController: ObservableObject {
                     detail: error.localizedDescription
                 )
                 switchFeedback = .ended(successfully: false)
-                if triggeredByTimer {
+                if triggeredByTimer, mode != .automatic {
                     scheduleAutomaticRestoreRetry(after: 5)
                 }
             }
@@ -2256,8 +2287,11 @@ final class FanController: ObservableObject {
     }
 
     /// The failure banner's second line: who is driving the fans after the request failed.
-    private func safetyLine() -> LocalizedControlText {
+    /// Nil while that is unknown.
+    private func safetyLine() -> LocalizedControlText? {
         switch mode {
+        case .automatic where !isFanOwnerKnown:
+            return nil
         case .automatic:
             return LocalizedControlText { fanBarText("风扇仍由 macOS 控制", "macOS is still controlling the fans") }
         case .fixed(let rpm):
@@ -2451,7 +2485,7 @@ final class FanController: ObservableObject {
             helperState = .unavailable
         }
         // The status alone says nothing about a helper that still answers.
-        if isServiceConnectionLost, helperState != .enabled, mode != .automatic, !isBusy, !isPausedForSleep {
+        if helperClient.isConnectionLost, helperState != .enabled, mode != .automatic, !isBusy, !isPausedForSleep {
             endSessionAfterServiceLoss()
         }
     }

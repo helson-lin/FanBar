@@ -30,8 +30,10 @@
 修复：
 - `HelperClient` 在曾经应答过的连接丢失时通知一次；从未应答的连接和自身主动关闭的连接不通知，避免服务不可用时无限重试。
 - 控制器收到通知后立即检查服务状态，并重新应用当前模式。固定转速连续三次连不上服务时结束会话，切回自动并显示提示；服务已被关闭时直接结束会话。仅状态变化而连接仍可用时保持会话。睡眠期间不写入，完整唤醒后再处理。
+- 服务丢失或无响应时，用户选择自动或定时结束的请求即使失败也会结束会话，不再重写旧转速；此前恢复请求失败后，待执行的重新应用会覆盖用户的选择（超时路径早已存在同样问题）。
+- 在 Helper 确认交回之前，界面不再声称由 macOS 管理；每 30 秒重试一次交回请求。
 
-回归测试：`HelperConnectionLossTests` 通过匿名 `NSXPCListener` 使用真实 XPC 连接，覆盖固定转速、稳定曲线、服务不可达、服务被关闭、仅状态变化、睡眠、未应答连接和超时；`ControlNoticeTests.testServiceStoppedNoticeNamesTheEndedModeAndOffersARetry` 覆盖提示文案。规格见 [011](../plans/011-helper-connection-loss-spec.md)。
+回归测试：`HelperConnectionLossTests` 通过匿名 `NSXPCListener` 使用真实 XPC 连接，覆盖固定转速、稳定曲线、服务不可达、服务被关闭、仅状态变化、睡眠、未应答连接、超时、丢失期间选择自动、定时结束，以及新 Helper 拒绝写入；`FanControllerSleepTests` 覆盖恢复请求超时和唤醒后重写失败不计入兼容性证据；`ControlNoticeTests.testServiceStoppedNoticeNamesTheEndedModeAndOffersARetry` 覆盖提示文案。规格见 [011](../plans/011-helper-connection-loss-spec.md)。
 
 影响范围：仅主程序的控制路径与提示。未改动 Helper、`FanBarHelperProtocol`、SMC 转速上下限、CLI、存储键或文件格式。
 

@@ -10,14 +10,39 @@ private final class FakeHelper: NSObject, NSXPCListenerDelegate, FanBarHelperPro
     private var connectionCount = 0
     private var rpmWrites: [Int] = []
     private var fractionWrites: [Float] = []
-    private let answers: Bool
+    private var restores = 0
+    private var _answersReads = true
+    private var _answersWrites = true
+    private var _refusals = 0
+    private var _writeError: String?
+
+    var answersReads: Bool {
+        get { lock.withLock { _answersReads } }
+        set { lock.withLock { _answersReads = newValue } }
+    }
+
+    var answersWrites: Bool {
+        get { lock.withLock { _answersWrites } }
+        set { lock.withLock { _answersWrites = newValue } }
+    }
+
+    /// How many of the next connections find no helper.
+    var refusals: Int {
+        get { lock.withLock { _refusals } }
+        set { lock.withLock { _refusals = newValue } }
+    }
+
+    var writeError: String? {
+        get { lock.withLock { _writeError } }
+        set { lock.withLock { _writeError = newValue } }
+    }
 
     var connections: Int { lock.withLock { connectionCount } }
+    var handBacks: Int { lock.withLock { restores } }
     var fixedWrites: [Int] { lock.withLock { rpmWrites } }
     var curveWrites: [Float] { lock.withLock { fractionWrites } }
 
-    init(answers: Bool = true) {
-        self.answers = answers
+    override init() {
         super.init()
         listener.delegate = self
         listener.resume()
@@ -45,6 +70,11 @@ private final class FakeHelper: NSObject, NSXPCListenerDelegate, FanBarHelperPro
     }
 
     func listener(_ listener: NSXPCListener, shouldAcceptNewConnection connection: NSXPCConnection) -> Bool {
+        let isRefused = lock.withLock {
+            defer { _refusals = max(0, _refusals - 1) }
+            return _refusals > 0
+        }
+        guard !isRefused else { return false }
         connection.exportedInterface = NSXPCInterface(with: FanBarHelperProtocol.self)
         connection.exportedObject = self
         lock.withLock { clients.append(connection) }
@@ -53,7 +83,7 @@ private final class FakeHelper: NSObject, NSXPCListenerDelegate, FanBarHelperPro
     }
 
     func getFanCount(reply: @escaping @Sendable (Bool, Int, String?) -> Void) {
-        if answers { reply(true, 1, nil) }
+        if answersReads { reply(true, 1, nil) }
     }
 
     func getFan(_ index: Int, reply: @escaping @Sendable (Bool, Float, Float, Float, Bool, String?) -> Void) {
@@ -62,7 +92,7 @@ private final class FakeHelper: NSObject, NSXPCListenerDelegate, FanBarHelperPro
 
     func setAllFans(rpm: Float, reply: @escaping @Sendable (Bool, String?) -> Void) {
         lock.withLock { rpmWrites.append(Int(rpm)) }
-        reply(true, nil)
+        if answersWrites { reply(writeError == nil, writeError) }
     }
 
     func setCoolingFraction(_ fraction: Float, reply: @escaping @Sendable (Bool, String?) -> Void) {
@@ -79,7 +109,8 @@ private final class FakeHelper: NSObject, NSXPCListenerDelegate, FanBarHelperPro
     }
 
     func restoreAutomatic(reply: @escaping @Sendable (Bool, String?) -> Void) {
-        reply(true, nil)
+        if writeError == nil { lock.withLock { restores += 1 } }
+        reply(writeError == nil, writeError)
     }
 
     func getBuildVersion(reply: @escaping @Sendable (String) -> Void) {
@@ -103,6 +134,7 @@ final class HelperConnectionLossTests: XCTestCase {
     private var savedRestoreDuration: Any?
     private var helperStatus = FanBarServiceStatus.enabled
     private var sendPowerEvent: (@MainActor @Sendable (SystemPowerEvent) -> Void)?
+    private var clockOffset: TimeInterval = 0
 
     override func setUp() async throws {
         savedDefaults = StartupPresetTestFixture.saveAndClearStandardDefaults()
@@ -119,8 +151,13 @@ final class HelperConnectionLossTests: XCTestCase {
         HelperClient(requestTimeout: requestTimeout, makeConnection: { helper.makeConnection() })
     }
 
-    private func makeController(_ helper: FakeHelper) -> FanController {
+    private func makeController(
+        _ helper: FakeHelper,
+        reapplyDelay: TimeInterval = 0.05,
+        restoreAfter: TimeInterval? = nil
+    ) -> FanController {
         FanController(
+            automaticRestoreTestInterval: restoreAfter,
             fixedRPMDefaults: nil,
             notificationCenter: nil,
             widgetSnapshotDestination: .disabled,
@@ -132,7 +169,9 @@ final class HelperConnectionLossTests: XCTestCase {
             ),
             helperClient: makeClient(helper),
             systemPowerRuntime: SystemPowerRuntime(
-                startObserver: { self.sendPowerEvent = $0; return nil }, now: Date.init, reapplyDelay: 0.05
+                startObserver: { self.sendPowerEvent = $0; return nil },
+                now: { Date().addingTimeInterval(self.clockOffset) },
+                reapplyDelay: reapplyDelay
             )
         )
     }
@@ -203,6 +242,9 @@ final class HelperConnectionLossTests: XCTestCase {
         XCTAssertEqual(controller.manualControlEvidence, .requestSucceeded)
         // The first connection, three attempts and one hand-back request; then silence.
         XCTAssertEqual(helper.connections, 5)
+        controller.refresh()
+        XCTAssertEqual(controller.message, FanController.unreachableServiceTitle.text, "nobody confirmed the hand-back")
+        XCTAssertFalse(controller.isFanOwnerKnown)
     }
 
     func testSwitchedOffServiceEndsTheSession() async {
@@ -220,6 +262,128 @@ final class HelperConnectionLossTests: XCTestCase {
         }
         XCTAssertEqual(helper.fixedWrites, [3_000])
         XCTAssertEqual(helper.connections, 1)
+
+        helperStatus = .enabled
+        controller.refresh()
+        await wait("a helper that is back hands the fans over") { helper.handBacks == 1 }
+    }
+
+    /// The user's last word is Automatic: a helper that comes back must not get the old speed again.
+    func testAutomaticChosenWhileTheHelperIsGoneIsNotOverridden() async {
+        let helper = FakeHelper()
+        let controller = makeController(helper)
+        await holdFixedSpeed(controller, helper)
+
+        helper.refusals = .max
+        helper.exit()
+        controller.setAutomatic()
+        await wait("the failed request ends the session") { controller.mode == .automatic && !controller.isBusy }
+        XCTAssertEqual(controller.modeActionFeedback?.kind, .failure)
+        XCTAssertNil(controller.modeActionFeedback?.safety, "nobody knows who drives the fans")
+        XCTAssertNil(controller.controlNotice, "the user asked for this")
+        await settle()
+
+        helper.refusals = 0
+        controller.refresh()
+        await settle()
+        XCTAssertEqual(helper.handBacks, 0, "asked again only at the pace of the status check")
+        XCTAssertEqual(controller.message, FanController.unreachableServiceTitle.text)
+
+        clockOffset = 31
+        controller.refresh()
+        await wait("the hand-back is repeated") { helper.handBacks == 1 }
+        await settle()
+        controller.refresh()
+        XCTAssertNotEqual(controller.message, FanController.unreachableServiceTitle.text)
+        XCTAssertTrue(controller.isFanOwnerKnown)
+        XCTAssertEqual(helper.fixedWrites, [3_000])
+        XCTAssertEqual(helper.handBacks, 1)
+    }
+
+    func testTimerEndingWhileTheHelperIsGoneIsNotOverridden() async {
+        let helper = FakeHelper()
+        // The repeat waits a second, so the timer always gets there first.
+        let controller = makeController(helper, reapplyDelay: 1, restoreAfter: 0.3)
+        await holdFixedSpeed(controller, helper)
+
+        helper.refusals = 1
+        helper.exit()
+        await wait("the session ends") { controller.mode == .automatic && !controller.isBusy }
+        await wait("the hand-back is repeated") { helper.handBacks == 1 }
+
+        guard case .handedBack(.fixed(3_000), .serviceStopped, _, _) = controller.controlNotice else {
+            return XCTFail("expected a notice, got \(String(describing: controller.controlNotice))")
+        }
+        XCTAssertEqual(helper.fixedWrites, [3_000])
+    }
+
+    func testANewHelperThatRefusesToHandBackIsNotGivenTheOldSpeed() async {
+        let helper = FakeHelper()
+        let controller = makeController(helper, reapplyDelay: 0.5)
+        await holdFixedSpeed(controller, helper)
+
+        helper.writeError = "SMC write failed"
+        helper.exit()
+        try? await Task.sleep(nanoseconds: 100_000_000)
+        controller.setAutomatic()
+        await wait("the request failed") { !controller.isBusy }
+        XCTAssertEqual(controller.mode, .automatic)
+
+        helper.writeError = nil
+        try? await Task.sleep(nanoseconds: 800_000_000)
+        XCTAssertEqual(helper.fixedWrites, [3_000])
+    }
+
+    func testRepeatedHandBackNeverOvertakesANewSwitch() async {
+        let helper = FakeHelper()
+        let controller = makeController(helper)
+        await holdFixedSpeed(controller, helper)
+        helper.exitForGood()
+        await wait("the session ends") { controller.mode == .automatic && !controller.isBusy }
+        await settle()
+        let connections = helper.connections
+
+        clockOffset = 31
+        controller.setFixedRPM(4_000)
+        XCTAssertTrue(controller.isBusy)
+        controller.refresh()
+        await wait("the switch failed") { !controller.isBusy }
+        await settle()
+        XCTAssertEqual(helper.connections, connections + 1, "only the switch asked for a helper")
+    }
+
+    func testANewHelperThatRefusesTheSpeedEndsTheSession() async {
+        let helper = FakeHelper()
+        let controller = makeController(helper)
+        await holdFixedSpeed(controller, helper)
+
+        helper.writeError = "SMC write failed"
+        helper.exit()
+        await wait("the session ends") { controller.mode == .automatic && !controller.isBusy }
+
+        guard case .handedBack(.fixed(3_000), .serviceStopped, _, _) = controller.controlNotice else {
+            return XCTFail("expected a notice, got \(String(describing: controller.controlNotice))")
+        }
+        XCTAssertEqual(helper.fixedWrites, [3_000, 3_000])
+        XCTAssertEqual(controller.manualControlEvidence, .requestSucceeded)
+    }
+
+    func testARepeatedSpeedPutsTheLossBehindIt() async {
+        let helper = FakeHelper()
+        let controller = makeController(helper)
+        await holdFixedSpeed(controller, helper)
+
+        for writes in 2...3 {
+            helper.refusals = 2
+            helper.exit()
+            await wait("the third attempt works") { helper.fixedWrites.count == writes && !controller.isBusy }
+            XCTAssertEqual(controller.mode, .fixed(3_000), "earlier attempts must not count again")
+        }
+
+        helperStatus = .requiresApproval
+        controller.refreshServiceStatus()
+        XCTAssertEqual(controller.mode, .fixed(3_000), "the new helper still controls the fans")
+        XCTAssertNil(controller.controlNotice)
     }
 
     func testStatusChangeAloneKeepsTheSession() async {
@@ -271,6 +435,30 @@ final class HelperConnectionLossTests: XCTestCase {
         XCTAssertEqual(helper.fixedWrites, [3_000])
     }
 
+    func testLastAttemptCutShortBySleepDoesNotEndTheSession() async throws {
+        let helper = FakeHelper()
+        let controller = makeController(helper)
+        await holdFixedSpeed(controller, helper)
+        let sendPowerEvent = try XCTUnwrap(sendPowerEvent)
+
+        helper.answersWrites = false
+        helper.exit()
+        for writes in 2...4 {
+            await wait("attempt \(writes - 1) is with the helper") { helper.fixedWrites.count == writes }
+            if writes == 4 { sendPowerEvent(.willSleep) }
+            helper.exit()
+        }
+        await wait("the attempt failed") { !controller.isBusy }
+        await settle()
+        XCTAssertEqual(controller.mode, .fixed(3_000))
+        XCTAssertNil(controller.controlNotice)
+
+        helper.answersWrites = true
+        sendPowerEvent(.didWake(.full))
+        await wait("the speed is written after wake") { helper.fixedWrites.count == 5 && !controller.isBusy }
+        XCTAssertEqual(controller.mode, .fixed(3_000))
+    }
+
     // MARK: Client
 
     func testOnlyAConnectionThatAnsweredIsReportedLost() async throws {
@@ -293,11 +481,14 @@ final class HelperConnectionLossTests: XCTestCase {
         XCTAssertEqual(resets.value, 1, "an attempt that never got an answer must not start another one")
     }
 
-    func testTimeoutIsReportedOnce() async {
-        let helper = FakeHelper(answers: false)
+    func testTimeoutIsReportedOnce() async throws {
+        let helper = FakeHelper()
         let client = makeClient(helper, requestTimeout: 0.1)
         let resets = ResetCounter()
         client.onConnectionReset = { resets.add() }
+        // Closing a connection that had answered must not count as the helper exiting too.
+        try await client.setAllFans(rpm: 3_000)
+        helper.answersReads = false
 
         do {
             _ = try await client.fans()
@@ -307,5 +498,6 @@ final class HelperConnectionLossTests: XCTestCase {
         }
         await settle()
         XCTAssertEqual(resets.value, 1)
+        XCTAssertTrue(client.isConnectionLost)
     }
 }

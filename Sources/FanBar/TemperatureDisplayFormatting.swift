@@ -213,6 +213,7 @@ enum ThermalAlertFormatting {
     static func overheatDetail(
         for focus: ThermalFocus,
         mode: FanController.Mode,
+        isOwnerKnown: Bool = true,
         unit: FanBarTemperatureUnit = .current
     ) -> String {
         let reading = fanBarFormat(
@@ -222,7 +223,7 @@ enum ThermalAlertFormatting {
             unit.roundedDegrees(fromCelsius: focus.celsius),
             unit.roundedDegrees(fromCelsius: focus.part.hotThreshold)
         )
-        guard mode == .automatic else { return reading }
+        guard mode == .automatic, isOwnerKnown else { return reading }
         return reading + fanBarText(
             "当前为自动模式，macOS 可能正在降频。",
             " macOS is in control and may be throttling."

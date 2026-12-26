@@ -104,6 +104,7 @@ final class HelperClient: @unchecked Sendable {
     private var connectionGenerations = HelperConnectionGenerations()
     /// The current connection has answered a request, so losing it means the helper exited.
     private var connectionHasAnswered = false
+    private var isLost = false
     private let requestTimeout: TimeInterval
     private let makeConnection: @Sendable () -> NSXPCConnection
     /// Until the caller reports the real count, assume the most fans the helper accepts.
@@ -112,6 +113,13 @@ final class HelperClient: @unchecked Sendable {
     /// answered goes away. Either way the helper no longer holds the owner's mode,
     /// so the owner must re-apply any manual mode it still believes is active.
     var onConnectionReset: (@Sendable () -> Void)?
+
+    /// A reset was reported and the helper has not answered anything since.
+    var isConnectionLost: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return isLost
+    }
 
     init(
         requestTimeout: TimeInterval = 3,
@@ -379,6 +387,7 @@ final class HelperClient: @unchecked Sendable {
     private func noteAnswer() {
         lock.lock()
         connectionHasAnswered = true
+        isLost = false
         lock.unlock()
     }
 
@@ -393,6 +402,7 @@ final class HelperClient: @unchecked Sendable {
         }
         connection = nil
         let helperExited = connectionHasAnswered
+        if helperExited { isLost = true }
         lock.unlock()
         if helperExited { onConnectionReset?() }
     }
@@ -426,6 +436,7 @@ final class HelperClient: @unchecked Sendable {
         lock.lock()
         let current = connection
         connection = nil
+        if current != nil { isLost = true }
         lock.unlock()
         current?.invalidate()
         if current != nil { onConnectionReset?() }

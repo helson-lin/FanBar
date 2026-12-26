@@ -6,6 +6,7 @@ import Foundation
 @MainActor
 protocol FanControlClient: CompatibilityControlClient, AnyObject {
     nonisolated var onConnectionReset: (@Sendable () -> Void)? { get set }
+    nonisolated var isConnectionLost: Bool { get }
     nonisolated func setExpectedFanCount(_ count: Int)
 }
 
