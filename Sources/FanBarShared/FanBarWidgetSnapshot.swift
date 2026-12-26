@@ -203,9 +203,25 @@ public struct FanBarWidgetSnapshot: Codable, Equatable, Sendable {
         }
     }
 
-    /// What a placed widget shows. With nothing readable it says so instead of showing sample numbers.
-    public static func loadForDisplay(containerDirectory: URL? = nil) -> Self {
-        load(containerDirectory: containerDirectory) ?? FanBarWidgetSnapshot(
+    /// Sample values, for the widget gallery and the system's redacted placeholder only.
+    public static var sample: Self {
+        FanBarWidgetSnapshot(
+            fans: [Fan(index: 0, currentRPM: 1_800, minimumRPM: 1_200, maximumRPM: 5_000, isManual: false)],
+            cpuCelsius: 48,
+            mode: .automatic,
+            isAvailable: true,
+            language: .current,
+            temperatureUnit: .current
+        )
+    }
+
+    /// What the widget shows. With nothing readable, a placed widget says so; only the gallery gets sample values.
+    public static func loadForDisplay(inGallery: Bool = false, containerDirectory: URL? = nil) -> Self {
+        load(containerDirectory: containerDirectory) ?? (inGallery ? .sample : .unpublished)
+    }
+
+    private static var unpublished: Self {
+        FanBarWidgetSnapshot(
             updatedAt: .distantPast,
             fans: [],
             cpuCelsius: nil,

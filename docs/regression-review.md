@@ -9,12 +9,14 @@
 
 修复：
 
-- 已放置的小组件读不到快照时显示“风扇数据不可用”，不显示模式与更新时间；示例数据只用于小组件库预览，并使用当前语言与温度单位。
+- 已放置的小组件读不到快照时显示“风扇数据不可用”，不显示模式与更新时间；示例数据只用于小组件库预览，并使用系统语言与温度单位。
 - 计时器发布者保存在 `@State` 中（`View.onTimer(every:perform:)`）。
 - `FanSpin` 记录当前角度，转速周期变化超过 10% 时从该角度以新速度继续转动。
 - 曲线画布只在切换预设时重建，编辑控制点后不再重建。
 
-回归测试：`FanBarWidgetSnapshotTests`（文件缺失与损坏）、`ViewRedrawTests`（重绘期间计时器仍触发、画布跟随编辑后的控制点）、`FanSpinTests`。
+规格见 [010](../plans/010-view-state-and-widget-spec.md)。
+
+回归测试：`FanBarWidgetSnapshotTests`（文件缺失与损坏、示例仅用于预览）、`ViewRedrawTests`（重绘期间计时器仍触发、画布跟随编辑后的控制点）、`FanSpinTests`。
 
 影响范围：小组件、面板与设置的显示。未改动快照文件格式、风扇控制或 XPC 协议；没有新增文案。
 
@@ -22,9 +24,9 @@
 
 根因：`FanController` 的刷新计时器只加入默认 run loop 模式。模态对话框打开、菜单或滑块跟踪期间计时器不触发，温度不再采样，曲线也不再更新。删除自定义预设使用 `NSAlert.runModal()`，对话框开着多久，曲线就停多久；此时 XPC 连接仍在，Helper 不会把风扇交还 macOS。
 
-修复：刷新计时器改为加入 common 模式；删除确认改为设置窗口的 sheet，不再嵌套 run loop。规格见 [009](../plans/009-refresh-during-modals-spec.md)。
+修复：刷新计时器改为加入 common 模式，并在回调中直接刷新，不再排入主队列任务，否则从主队列打开的对话框会让刷新积压并在关闭后一次执行；删除确认改为设置窗口的 sheet，不再嵌套 run loop。规格见 [009](../plans/009-refresh-during-modals-spec.md)。
 
-回归测试位于 `Tests/FanBarTests/RefreshDuringModalsTests.swift`，覆盖模态与菜单跟踪期间持续采样，以及确认与取消删除。
+回归测试位于 `Tests/FanBarTests/RefreshDuringModalsTests.swift`，覆盖模态、菜单跟踪以及从主队列打开对话框期间持续采样，以及确认与取消删除。
 
 影响范围：刷新时机与删除对话框的呈现方式。未改动 Helper、SMC、XPC 协议、曲线计算、睡眠交还、CLI、存储格式或文案。
 

@@ -47,6 +47,23 @@ final class FanBarWidgetSnapshotTests: XCTestCase {
         assertShowsNoReadings(container)
     }
 
+    func testSampleValuesAppearOnlyInTheGallery() throws {
+        let container = try makeTemporaryContainer()
+        defer { try? FileManager.default.removeItem(at: container) }
+
+        let gallery = FanBarWidgetSnapshot.loadForDisplay(inGallery: true, containerDirectory: container)
+        XCTAssertTrue(gallery.isAvailable)
+        XCTAssertFalse(gallery.fans.isEmpty)
+        XCTAssertEqual(gallery.language, .current)
+        assertShowsNoReadings(container)
+
+        let published = FanBarWidgetSnapshot(
+            fans: [], cpuCelsius: 51, mode: .fixed, isAvailable: true, language: .english
+        )
+        try published.save(containerDirectory: container)
+        XCTAssertEqual(FanBarWidgetSnapshot.loadForDisplay(inGallery: true, containerDirectory: container), published)
+    }
+
     /// A placed widget must never pass sample numbers off as readings.
     private func assertShowsNoReadings(_ container: URL, line: UInt = #line) {
         let shown = FanBarWidgetSnapshot.loadForDisplay(containerDirectory: container)

@@ -5,7 +5,7 @@
 - Source: a SwiftUI review of the whole project.
 - Problem: `FanController` refreshes from a timer scheduled in the default run-loop mode only. While a modal dialog is open or a menu or slider is being tracked, the timer does not fire, so no temperature is read and the curve does not react. The preset deletion dialog used `NSAlert.runModal()`, so leaving it open stopped the curve for as long as it stayed open. The helper connection stays alive meanwhile, so the helper does not hand the fans back to macOS.
 - Measured with the real `FanController` at a 0.2 s interval, 3 s each: 14 refreshes normally, 1 during a modal session.
-- Goal: sampling, curve control, alerts and logging continue every 2 seconds whatever dialog or menu is open.
+- Goal: sampling, alerts and logging continue every 2 seconds whatever dialog or menu FanBar opens, and so does curve control.
 
 ## Impact analysis
 
@@ -20,7 +20,8 @@
 
 - The refresh timer runs in the common run-loop modes, which include modal panels and event tracking.
 - Deleting a preset shows a sheet and returns at once. Delete removes the preset; Cancel keeps it. Cancel stays the default button and Delete has no key equivalent.
-- The timer change alone is not enough for the dialog: `runModal()` can be entered from a block on the main queue, and that queue then runs nothing else until the dialog closes. The sheet does not nest a run loop.
+- The timer calls the refresh directly instead of queueing a main-actor task. A modal loop entered from a block on the main queue holds such tasks back, and they would all run at once when it ends.
+- That alone is not enough for the deletion dialog: in the same case, curve writes and helper replies still wait for the main queue. The sheet does not nest a run loop, so nothing waits.
 - If there is no settings window to attach to, the dialog falls back to `runModal()` rather than doing nothing.
 - A drag of the fixed-speed slider is not overwritten by a refresh (`isDraggingFixedSlider`, unchanged).
 
@@ -34,3 +35,4 @@
 | AC-4 | Cancel is chosen | The preset is kept | `RefreshDuringModalsTests.testCancellingTheDeletionSheetKeepsThePreset` |
 | AC-5 | Signed build, curve active, deletion sheet open, CPU under load | Fan RPM follows the curve | Signed, on a Mac with fans |
 | AC-6 | Signed build, a menu or picker left open for 10 s | The menu stays open and usable; readings keep updating | Signed, on a Mac |
+| AC-7 | A modal loop runs inside a block on the main queue | Sampling continues | `RefreshDuringModalsTests.testSamplingContinuesInADialogOpenedFromTheMainQueue` |

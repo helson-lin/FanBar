@@ -65,6 +65,19 @@ final class RefreshDuringModalsTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(samplesTaken(in: .eventTracking), 3)
     }
 
+    /// A dialog opened from a main-queue block holds the main queue until it closes.
+    @MainActor
+    func testSamplingContinuesInADialogOpenedFromTheMainQueue() {
+        var samples = 0
+        let closed = expectation(description: "dialog closed")
+        DispatchQueue.main.async {
+            samples = self.samplesTaken(in: .modalPanel)
+            closed.fulfill()
+        }
+        wait(for: [closed], timeout: 10)
+        XCTAssertGreaterThanOrEqual(samples, 3)
+    }
+
     @MainActor
     func testDeletionSheetRemovesThePresetOnlyAfterConfirmation() throws {
         let sheet = try openDeletionSheet()

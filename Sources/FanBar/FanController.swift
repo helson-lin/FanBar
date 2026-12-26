@@ -536,7 +536,8 @@ final class FanController: ObservableObject {
         if let refreshInterval {
             let timer = Timer(timeInterval: refreshInterval, repeats: true) { [weak self] timer in
                 guard let self else { return timer.invalidate() }
-                Task { @MainActor in self.refresh() }
+                // Not a Task: a dialog opened from the main queue would hold those back and then run them all at once.
+                MainActor.assumeIsolated { self.refresh() }
             }
             // Common modes: the curve must keep reacting while a dialog or menu is open.
             RunLoop.main.add(timer, forMode: .common)

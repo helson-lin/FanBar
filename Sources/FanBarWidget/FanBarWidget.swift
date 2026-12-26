@@ -13,7 +13,7 @@ struct FanBarWidgetEntry: TimelineEntry {
 @available(macOS 14.0, *)
 struct FanBarWidgetProvider: TimelineProvider {
     func placeholder(in context: Context) -> FanBarWidgetEntry {
-        FanBarWidgetEntry(date: Date(), snapshot: .placeholder)
+        FanBarWidgetEntry(date: Date(), snapshot: .sample)
     }
 
     func getSnapshot(
@@ -22,8 +22,7 @@ struct FanBarWidgetProvider: TimelineProvider {
     ) {
         completion(FanBarWidgetEntry(
             date: Date(),
-            // Sample numbers belong in the widget gallery only.
-            snapshot: context.isPreview ? FanBarWidgetSnapshot.load() ?? .placeholder : .loadForDisplay()
+            snapshot: .loadForDisplay(inGallery: context.isPreview)
         ))
     }
 
@@ -393,18 +392,5 @@ private struct WidgetStrings {
 
     func format(_ key: String, _ arguments: CVarArg...) -> String {
         String(format: text(key), locale: locale, arguments: arguments)
-    }
-}
-
-private extension FanBarWidgetSnapshot {
-    static var placeholder: FanBarWidgetSnapshot {
-        FanBarWidgetSnapshot(
-            fans: [Fan(index: 0, currentRPM: 1_800, minimumRPM: 1_200, maximumRPM: 5_000, isManual: false)],
-            cpuCelsius: 48,
-            mode: .automatic,
-            isAvailable: true,
-            language: .current,
-            temperatureUnit: .current
-        )
     }
 }
