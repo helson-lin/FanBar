@@ -632,6 +632,8 @@ enum FrenchCatalog {
         "Fans are still held at %@ RPM": "Les ventilateurs restent à %@ tr/min",
         "Fans still follow %@": "Les ventilateurs suivent toujours %@",
         "The last switch hasn't finished yet": "Le changement précédent n’est pas encore terminé",
+        "The control service stopped; %@ ended": "Service arrêté ; %@ est terminé",
+        "FanBar no longer controls the fans. Open the panel to try again.": "FanBar ne contrôle plus les ventilateurs. Ouvrez le panneau pour réessayer.",
         "The control service is off": "Le service de contrôle est désactivé",
         "Error details": "Détails de l’erreur",
         "Dismiss": "Fermer",

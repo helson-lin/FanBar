@@ -102,16 +102,25 @@ final class HelperClient: @unchecked Sendable {
     private let lock = NSLock()
     private var connection: NSXPCConnection?
     private var connectionGenerations = HelperConnectionGenerations()
+    /// The current connection has answered a request, so losing it means the helper exited.
+    private var connectionHasAnswered = false
     private let requestTimeout: TimeInterval
+    private let makeConnection: @Sendable () -> NSXPCConnection
     /// Until the caller reports the real count, assume the most fans the helper accepts.
     private var expectedFanCount = FanControlTiming.maximumFanCount
-    /// Called after a timed-out connection is torn down. The helper restores
-    /// automatic control once its last client disconnects, so the owner must
-    /// re-apply any manual mode it still believes is active.
+    /// Called after a timed-out connection is torn down, or when a helper that had
+    /// answered goes away. Either way the helper no longer holds the owner's mode,
+    /// so the owner must re-apply any manual mode it still believes is active.
     var onConnectionReset: (@Sendable () -> Void)?
 
-    init(requestTimeout: TimeInterval = 3) {
+    init(
+        requestTimeout: TimeInterval = 3,
+        makeConnection: @escaping @Sendable () -> NSXPCConnection = {
+            NSXPCConnection(machServiceName: FanBarService.helperBundleID, options: .privileged)
+        }
+    ) {
         self.requestTimeout = max(requestTimeout, 0.01)
+        self.makeConnection = makeConnection
     }
 
     func setExpectedFanCount(_ count: Int) {
@@ -216,7 +225,8 @@ final class HelperClient: @unchecked Sendable {
                 }
                 return
             }
-            proxy.getFanCount { success, count, error in
+            proxy.getFanCount { [weak self] success, count, error in
+                self?.noteAnswer()
                 gate.once {
                     if success {
                         continuation.resume(returning: count)
@@ -246,7 +256,8 @@ final class HelperClient: @unchecked Sendable {
                 }
                 return
             }
-            proxy.getFan(index) { success, actual, minimum, maximum, manual, error in
+            proxy.getFan(index) { [weak self] success, actual, minimum, maximum, manual, error in
+                self?.noteAnswer()
                 gate.once {
                     if success {
                         continuation.resume(
@@ -289,7 +300,8 @@ final class HelperClient: @unchecked Sendable {
                 }
                 return
             }
-            body(proxy) { success, error in
+            body(proxy) { [weak self] success, error in
+                self?.noteAnswer()
                 gate.once {
                     if success {
                         continuation.resume(returning: ())
@@ -345,33 +357,44 @@ final class HelperClient: @unchecked Sendable {
             lock.unlock()
             return connection
         }
-        let newConnection = NSXPCConnection(
-            machServiceName: FanBarService.helperBundleID,
-            options: .privileged
-        )
+        let newConnection = makeConnection()
         let generation = connectionGenerations.issue()
         newConnection.remoteObjectInterface = NSXPCInterface(with: FanBarHelperProtocol.self)
         RuntimeDiagnostics.shared.record(.xpc, .connect, .started, value: Double(generation))
         newConnection.invalidationHandler = { [weak self] in
             RuntimeDiagnostics.shared.record(.xpc, .invalidated, .observed, value: Double(generation))
-            self?.clearConnection(generation: generation)
+            self?.connectionLost(generation: generation)
         }
         newConnection.interruptionHandler = { [weak self] in
             RuntimeDiagnostics.shared.record(.xpc, .interrupted, .observed, value: Double(generation))
-            self?.clearConnection(generation: generation)
+            self?.connectionLost(generation: generation)
         }
         newConnection.resume()
         connection = newConnection
+        connectionHasAnswered = false
         lock.unlock()
         return newConnection
     }
 
-    private func clearConnection(generation: UInt64) {
+    private func noteAnswer() {
         lock.lock()
-        if connectionGenerations.isCurrent(generation) {
-            connection = nil
-        }
+        connectionHasAnswered = true
         lock.unlock()
+    }
+
+    /// Reports only a connection that had answered: re-applying a mode opens a new one,
+    /// and reporting that attempt's failure too would repeat forever.
+    private func connectionLost(generation: UInt64) {
+        lock.lock()
+        // `connection` is already nil when this client closed it itself.
+        guard connection != nil, connectionGenerations.isCurrent(generation) else {
+            lock.unlock()
+            return
+        }
+        connection = nil
+        let helperExited = connectionHasAnswered
+        lock.unlock()
+        if helperExited { onConnectionReset?() }
     }
 
     /// Diagnostics only. Uses its own short-lived connection: an old helper may silently drop
