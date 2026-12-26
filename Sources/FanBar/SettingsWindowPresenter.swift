@@ -38,6 +38,8 @@ final class SettingsWindowPresenter: NSObject {
     static let shared = SettingsWindowPresenter()
 
     private var windowController: NSWindowController?
+    /// The open settings window, for sheets that belong to it.
+    var window: NSWindow? { windowController?.window }
     private var settingsHostingController: NSHostingController<FanBarSettingsView>?
     private var lastSelectedTabRawValue = SettingsTab.cooling.rawValue
     private var defaultsObservation: NSObjectProtocol?

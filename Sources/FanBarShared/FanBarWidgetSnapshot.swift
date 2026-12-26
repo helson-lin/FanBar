@@ -203,6 +203,38 @@ public struct FanBarWidgetSnapshot: Codable, Equatable, Sendable {
         }
     }
 
+    /// Sample values, for the widget gallery and the system's redacted placeholder only.
+    public static var sample: Self {
+        FanBarWidgetSnapshot(
+            fans: [Fan(index: 0, currentRPM: 1_800, minimumRPM: 1_200, maximumRPM: 5_000, isManual: false)],
+            cpuCelsius: 48,
+            mode: .automatic,
+            isAvailable: true,
+            language: .current,
+            temperatureUnit: .current
+        )
+    }
+
+    /// What the widget shows. With nothing readable, a placed widget says so; only the gallery gets sample values.
+    public static func loadForDisplay(inGallery: Bool = false, containerDirectory: URL? = nil) -> Self {
+        load(containerDirectory: containerDirectory) ?? (inGallery ? .sample : .unpublished)
+    }
+
+    private static var unpublished: Self {
+        FanBarWidgetSnapshot(
+            updatedAt: .distantPast,
+            fans: [],
+            cpuCelsius: nil,
+            mode: .automatic,
+            isAvailable: false,
+            language: .current,
+            temperatureUnit: .current
+        )
+    }
+
+    /// False when nothing was ever read from the app, so its mode and update time are unknown too.
+    public var isPublished: Bool { updatedAt > .distantPast }
+
     /// Fine-grained load result, distinguishing "no file yet" from a
     /// corrupt/undecodable file, for callers (and tests) that care.
     public enum LoadResult: Equatable, Sendable {

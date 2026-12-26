@@ -1,7 +1,6 @@
 // swiftlint:disable file_length type_body_length
 // Legacy size debt: split this file before removing the disable above.
 import AppKit
-import Combine
 import FanBarShared
 import SwiftUI
 
@@ -1254,15 +1253,9 @@ private struct CountdownTimerView<Content: View>: View {
     let content: (Date) -> Content
     @State private var now = Date()
 
-    private let timer = Timer.publish(
-        every: 1,
-        on: .main,
-        in: .common
-    ).autoconnect()
-
     var body: some View {
         content(now)
-            .onReceive(timer) { now = $0 }
+            .onTimer(every: 1) { now = $0 }
     }
 }
 
