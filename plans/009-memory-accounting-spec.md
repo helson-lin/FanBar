@@ -21,3 +21,12 @@ FanBar 0.16.0 on Mac17,13 with 24 GB of RAM and macOS 27.3 (26C62) showed 14.89 
 | AC-4 | Exercise the 80% and 90% panel thresholds, high usage with normal pressure and a kernel pressure event. | The panel uses the corrected fraction. Capacity alone never triggers a pressure notification. Swap and kernel level survive sampling. |
 | AC-5 | Render the panel in light and dark, including a non-English language. Run catalog and layout tests. | Keep the grid height, readable legend, status colors, neutral file cache and accessible descriptions. No new motion. |
 | AC-6 | Run the repository Swift gates and independent review on the final commit. Compare the signed app to Activity Monitor on the reported Mac and check Intel, older macOS, VoiceOver, Reduce Motion and Reduce Transparency. | Record measurements with sampling times, relevant hardware, OS, build and any outstanding checks. |
+
+## Panel comparison
+
+Both columns use the same reconstructed 24 GB VM snapshot. The English and Chinese examples show the change in the headline and the separate Wired segment at the normal two-column panel width.
+
+| Appearance | Before | After |
+| --- | --- | --- |
+| English, light | ![62%, App includes Wired](../docs/screenshots/memory-accounting-before-light-en.png) | ![69%, App and Wired separated](../docs/screenshots/memory-accounting-after-light-en.png) |
+| 简体中文，深色 | ![62%，应用包含联动内存](../docs/screenshots/memory-accounting-before-dark-zh-CN.png) | ![69%，应用与联动内存分开显示](../docs/screenshots/memory-accounting-after-dark-zh-CN.png) |
