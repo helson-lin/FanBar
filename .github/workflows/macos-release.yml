@@ -234,30 +234,36 @@ jobs:
           done
 
       - name: Test Sparkle appcast generation
-        run: python3 -m unittest discover -s Tests -p test_localize_appcast.py
+        run: python3 -m unittest Tests/test_localize_appcast.py Tests/test_add_arm64_update.py
 
       - name: Generate signed Sparkle appcast
         shell: zsh -eo pipefail {0}
         run: |
-          updates_dir="${RUNNER_TEMP}/fanbar-updates"
-          mkdir -p "${updates_dir}"
-          # Sparkle updates only ship the universal DMG; the arch-specific
-          # DMGs are for manual downloads and are excluded from the appcast.
+          # Apple Silicon Macs update to the arm64 DMG and Intel Macs to the universal
+          # one. generate_appcast rejects two archives of one version, so each build
+          # gets its own feed. The x86_64 DMG is only for manual downloads.
           version=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" App/Info.plist)
-          universal_dmg="dist/FanBar-${version}.dmg"
-          test -f "${universal_dmg}"
-          cp "${universal_dmg}" "${updates_dir}/"
-          print -n "${SPARKLE_PRIVATE_KEY}" | \
-            .build/artifacts/sparkle/Sparkle/bin/generate_appcast \
-              --ed-key-file - \
-              --download-url-prefix \
-                "https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/" \
-              --link "https://github.com/${GITHUB_REPOSITORY}" \
-              --maximum-deltas 0 \
-              "${updates_dir}"
-          python3 scripts/localize-appcast.py "${updates_dir}/appcast.xml" \
-            "docs/releases/${GITHUB_REF_NAME}" App/Info.plist
-          cp "${updates_dir}/appcast.xml" dist/appcast.xml
+          universal="FanBar-${version}"
+          arm64="FanBar-${GITHUB_REF_NAME}-arm64"
+          for build in "${universal}" "${arm64}"; do
+            updates_dir="${RUNNER_TEMP}/fanbar-updates/${build}"
+            mkdir -p "${updates_dir}"
+            cp "dist/${build}.dmg" "${updates_dir}/"
+            print -n "${SPARKLE_PRIVATE_KEY}" | \
+              .build/artifacts/sparkle/Sparkle/bin/generate_appcast \
+                --ed-key-file - \
+                --download-url-prefix \
+                  "https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/" \
+                --link "https://github.com/${GITHUB_REPOSITORY}" \
+                --maximum-deltas 0 \
+                "${updates_dir}"
+            python3 scripts/localize-appcast.py "${updates_dir}/appcast.xml" \
+              "docs/releases/${GITHUB_REF_NAME}" App/Info.plist
+          done
+          python3 scripts/add-arm64-update.py \
+            "${RUNNER_TEMP}/fanbar-updates/${universal}/appcast.xml" \
+            "${RUNNER_TEMP}/fanbar-updates/${arm64}/appcast.xml"
+          cp "${RUNNER_TEMP}/fanbar-updates/${universal}/appcast.xml" dist/appcast.xml
           grep -q 'sparkle:edSignature=' dist/appcast.xml
 
       - name: Upload signed artifact

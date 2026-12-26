@@ -62,15 +62,22 @@ class LocalizeAppcastTests(unittest.TestCase):
         command = shlex.split(step.get("shell", "zsh {0}").replace("{0}", "generate.zsh"))
 
         # Exercise the release commands with a pre-generated fixture and no signing key.
-        for directory in ("App", "dist", "scripts", "fanbar-updates"):
+        for directory in ("App", "dist", "scripts"):
             (self.root / directory).mkdir()
         (self.root / "App/Info.plist").write_bytes(plistlib.dumps({"CFBundleShortVersionString": "1"}))
-        (self.root / "dist/FanBar-1.dmg").touch()
-        shutil.copy(self.appcast, self.root / "fanbar-updates/appcast.xml")
-        shutil.copy(repo / "scripts/localize-appcast.py", self.root / "scripts")
+        for name, requirement in (
+            ("FanBar-1", ""),
+            ("FanBar-v1-arm64", "<sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>"),
+        ):
+            (self.root / f"dist/{name}.dmg").touch()
+            (self.root / f"{name}.xml").write_text(self.original.replace("a.dmg", f"{name}.dmg").replace(
+                "<item>", f"<item><sparkle:version>1</sparkle:version>{requirement}"))
+        for name in ("localize-appcast.py", "add-arm64-update.py"):
+            shutil.copy(repo / "scripts" / name, self.root / "scripts")
         generator = self.root / ".build/artifacts/sparkle/Sparkle/bin/generate_appcast"
         generator.parent.mkdir(parents=True)
-        generator.write_text("#!/bin/sh\ncat >/dev/null\n")
+        generator.write_text('#!/bin/sh\ncat >/dev/null\nfor directory; do :; done\n'
+                             'cp "$(basename "$directory"/*.dmg .dmg).xml" "$directory/appcast.xml"\n')
         generator.chmod(0o755)
         notes = self.root / "docs/releases/v1"
         notes.mkdir(parents=True)
@@ -80,7 +87,11 @@ class LocalizeAppcastTests(unittest.TestCase):
                    GITHUB_REPOSITORY="example/repo", SPARKLE_PRIVATE_KEY="")
         output = self.root / "dist/appcast.xml"
         subprocess.run(command, cwd=self.root, env=env, capture_output=True, check=True)
-        self.assertIn('xml:lang="ko"', output.read_text())
+        items = minidom.parse(str(output)).getElementsByTagName("item")
+        self.assertEqual([item.getElementsByTagName("enclosure")[0].getAttribute("url") for item in items],
+                         ["https://example.com/FanBar-v1-arm64.dmg", "https://example.com/FanBar-1.dmg"])
+        for item in items:
+            self.assertIn('xml:lang="ko"', item.toxml())
 
         output.unlink()
         (notes / "ko.html").unlink()

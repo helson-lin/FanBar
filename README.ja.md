@@ -149,7 +149,7 @@ FanBar は macOS 11 Big Sur 以降に対応し、Apple Silicon Mac と、AppleSM
 |:--|:--|
 | Apple Silicon | `FanBar-<version>-arm64.dmg` |
 | Intel | `FanBar-<version>-x86_64.dmg` |
-| Universal（Sparkle のアップデートで使用） | `FanBar-<version>.dmg` |
+| Universal（Intel での Sparkle のアップデートで使用） | `FanBar-<version>.dmg` |
 
 ### Homebrew でインストール
 
