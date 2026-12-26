@@ -153,6 +153,23 @@ final class ControlNoticeTests: XCTestCase {
         XCTAssertEqual(category.actions.map(\.identifier), [HandBackNotification.turnOnAgainAction])
     }
 
+    func testServiceStoppedNoticeNamesTheEndedModeAndOffersARetry() throws {
+        let controller = makeController()
+        let notice = ControlNotice.handedBack(mode: .fixed(2_400), reason: .serviceStopped, duration: .never, at: Date())
+
+        XCTAssertEqual(
+            ControlNoticeText.panelMessage(notice, controller: controller, countdown: ""),
+            "The control service stopped; Manual ended"
+        )
+        let content = ControlNoticeText.notificationContent(for: notice, controller: controller)
+        XCTAssertEqual(content.title, "The control service stopped; Manual ended")
+        XCTAssertEqual(content.body, "FanBar no longer controls the fans. Open the panel to try again.")
+
+        let category = try XCTUnwrap(HandBackNotification.categories(sessionDuration: .never)
+            .first { $0.identifier == content.categoryIdentifier })
+        XCTAssertEqual(category.actions.map(\.identifier), [HandBackNotification.turnOnAgainAction])
+    }
+
     // MARK: SMC write lockout (issue 114)
 
     private func helperError(_ failure: HelperControlFailure) -> HelperClientError {

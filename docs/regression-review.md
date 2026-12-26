@@ -23,6 +23,18 @@
 
 影响范围：Helper 与主程序的系统休眠/唤醒状态检测。未改动 `FanBarHelperProtocol` XPC 签名、SMC 转速上下限校验、硬件解锁逻辑、CLI 契约、存储格式或本地化文案。
 
+## Helper 退出后界面仍显示手动模式
+
+根因：固定转速或温度稳定的曲线没有正在进行的 XPC 请求。Helper 此时退出，`HelperClient` 的中断和失效回调只清除连接，不通知 `FanController`；控制器只在自身请求超时后才会重新应用模式。结果界面继续显示手动模式，却不再写入。Helper 正常退出时已把风扇交回 macOS；崩溃时则无人交回，风扇可能停在最后的目标转速（按代码推断，未在实机观察）。
+
+修复：
+- `HelperClient` 在曾经应答过的连接丢失时通知一次；从未应答的连接和自身主动关闭的连接不通知，避免服务不可用时无限重试。
+- 控制器收到通知后立即检查服务状态，并重新应用当前模式。固定转速连续三次连不上服务时结束会话，切回自动并显示提示；服务已被关闭时直接结束会话。仅状态变化而连接仍可用时保持会话。睡眠期间不写入，完整唤醒后再处理。
+
+回归测试：`HelperConnectionLossTests` 通过匿名 `NSXPCListener` 使用真实 XPC 连接，覆盖固定转速、稳定曲线、服务不可达、服务被关闭、仅状态变化、睡眠、未应答连接和超时；`ControlNoticeTests.testServiceStoppedNoticeNamesTheEndedModeAndOffersARetry` 覆盖提示文案。规格见 [011](../plans/011-helper-connection-loss-spec.md)。
+
+影响范围：仅主程序的控制路径与提示。未改动 Helper、`FanBarHelperProtocol`、SMC 转速上下限、CLI、存储键或文件格式。
+
 ## 菜单栏旋转风扇图标呈逆时针转动
 
 根因：两条菜单栏图标动画路径的坐标系旋转符号均与屏幕顺时针方向相反：

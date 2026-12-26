@@ -145,6 +145,8 @@ extension KoreanCatalog {
         "Fans are still held at %@ RPM": "팬 속도가 %@ RPM으로 계속 유지됩니다",
         "Fans still follow %@": "팬이 계속 %@ 모드를 따릅니다",
         "The last switch hasn't finished yet": "이전 전환이 아직 완료되지 않았습니다",
+        "The control service stopped; %@ ended": "제어 서비스가 중지되었습니다. %@ 종료됨",
+        "FanBar no longer controls the fans. Open the panel to try again.": "FanBar가 더 이상 팬을 제어하지 않습니다. 패널을 열어 다시 시도하세요.",
         "The control service is off": "제어 서비스가 꺼져 있습니다",
         "Error details": "오류 세부 정보",
         "Dismiss": "닫기",

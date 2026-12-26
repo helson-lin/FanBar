@@ -324,6 +324,10 @@ final class FanController: ObservableObject {
     private var sleepCoordinator = SystemPowerSleepCoordinator()
     var isPausedForSleep: Bool { sleepCoordinator.isPausedForSleep }
     private var reapplyTask: Task<Void, Never>?
+    /// The helper went away and no write has succeeded since.
+    private var isServiceConnectionLost = false
+    private var failedReapplies = 0
+    private static let maximumFailedReapplies = 3
     private var helperMigrationAttempted = false
     private var isMigratingHelper = false
     private let startupPresetRuntime: StartupPresetRuntime
@@ -541,6 +545,8 @@ final class FanController: ObservableObject {
         helperClient.onConnectionReset = { [weak self] in
             Task { @MainActor in
                 guard let self else { return }
+                self.isServiceConnectionLost = true
+                self.refreshServiceStatus()
                 self.scheduleReapplyCurrentMode(after: min(1, self.systemPowerRuntime.reapplyDelay))
             }
         }
@@ -614,7 +620,43 @@ final class FanController: ObservableObject {
         scheduleAutomaticRestore(interval: remaining)
     }
 
+    /// The helper is gone and may not come back: stop claiming control of the fans.
+    private func endSessionAfterServiceLoss() {
+        let resumable = currentResumableMode
+        let sessionDuration = automaticRestoreDuration
+        failedReapplies = 0
+        mode = .automatic
+        clearTemperatureCurveState()
+        clearAutomaticRestore()
+        clearModeActionFeedback()
+        messageText = Self.unreachableServiceTitle
+        announceHandBack(of: resumable, trigger: .serviceStopped, duration: sessionDuration)
+        // A crashed helper left the fans at their last target; a new one can still hand them back.
+        if helperState == .enabled { handBackInBackground() }
+    }
+
+    /// A re-applied fixed speed found no helper. launchd may still be starting it, so try
+    /// again a few times. Returns false for any other failure.
+    private func retryAfterServiceLoss(_ error: Error) -> Bool {
+        guard let error = error as? HelperClientError, error.isConnectionFailure, !error.isTimeout else { return false }
+        failedReapplies += 1
+        guard failedReapplies < Self.maximumFailedReapplies else {
+            endSessionAfterServiceLoss()
+            return true
+        }
+        clearModeActionFeedback()
+        messageText = Self.unreachableServiceTitle
+        scheduleReapplyCurrentMode(after: systemPowerRuntime.reapplyDelay)
+        return true
+    }
+
+    private func noteServiceAnswered() {
+        isServiceConnectionLost = false
+        failedReapplies = 0
+    }
+
     private func completeControlSwitch(resetsAutomaticRestore: Bool) {
+        noteServiceAnswered()
         let resumeInterval = sleepCoordinator.noteExplicitControlSwitchSucceeded(
             resetsAutomaticRestore: resetsAutomaticRestore
         )
@@ -1062,6 +1104,8 @@ final class FanController: ObservableObject {
                 }
                 clearModeActionFeedback()
                 if resetsAutomaticRestore { switchFeedback = .ended(successfully: true) }
+            } catch where !resetsAutomaticRestore && retryAfterServiceLoss(error) {
+                // Handled: another attempt is scheduled, or the session has ended.
             } catch {
                 manualControlFailure = CompatibilityControlFailure(error: error)
                 manualControlEvidence = .requestFailed
@@ -1801,6 +1845,7 @@ final class FanController: ObservableObject {
             }
             do {
                 try await self.helperClient.setCoolingFraction(fraction)
+                self.noteServiceAnswered()
                 guard self.mode == .temperatureCurve else { return }
                 self.curveLockoutBreaker.reset()
                 self.curveOutputFraction = fraction
@@ -2004,6 +2049,7 @@ final class FanController: ObservableObject {
         case timer
         case missingTemperature(FanCurveSensor)
         case smcRejectingWrites
+        case serviceStopped
 
         var handBackReason: HandBackReason? {
             switch self {
@@ -2011,6 +2057,7 @@ final class FanController: ObservableObject {
             case .timer: .timer
             case .missingTemperature(let sensor): .missingTemperature(sensor)
             case .smcRejectingWrites: .smcRejectingWrites
+            case .serviceStopped: .serviceStopped
             }
         }
     }
@@ -2402,6 +2449,10 @@ final class FanController: ObservableObject {
             helperState = .notRegistered
         case .unavailable:
             helperState = .unavailable
+        }
+        // The status alone says nothing about a helper that still answers.
+        if isServiceConnectionLost, helperState != .enabled, mode != .automatic, !isBusy, !isPausedForSleep {
+            endSessionAfterServiceLoss()
         }
     }
 

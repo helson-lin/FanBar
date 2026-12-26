@@ -643,6 +643,8 @@ enum JapaneseCatalog {
         "Fans are still held at %@ RPM": "ファンは %@ RPM のままです",
         "Fans still follow %@": "ファンは引き続き%@で動作しています",
         "The last switch hasn't finished yet": "前回の切り替えがまだ完了していません",
+        "The control service stopped; %@ ended": "制御サービスが停止したため、%@を終了しました",
+        "FanBar no longer controls the fans. Open the panel to try again.": "FanBar はファンを制御していません。パネルを開くと再試行できます。",
         "The control service is off": "制御サービスがオフです",
         "Error details": "エラーの詳細",
         "Dismiss": "閉じる",

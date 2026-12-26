@@ -639,6 +639,8 @@ enum RussianCatalog {
         "Fans are still held at %@ RPM": "Вентиляторы по-прежнему на %@ об/мин",
         "Fans still follow %@": "Вентиляторы по-прежнему в режиме «%@»",
         "The last switch hasn't finished yet": "Предыдущее переключение ещё не завершено",
+        "The control service stopped; %@ ended": "Служба остановилась; выключен режим «%@»",
+        "FanBar no longer controls the fans. Open the panel to try again.": "FanBar больше не управляет вентиляторами. Откройте панель, чтобы повторить.",
         "The control service is off": "Служба управления выключена",
         "Error details": "Подробности ошибки",
         "Dismiss": "Закрыть",
