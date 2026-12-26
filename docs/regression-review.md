@@ -192,3 +192,16 @@ macOS 13+ 的 `SMAppService` 注册方式和助手的客户端认证未改动；
 - 显示名称和显示数值必须来自同一数据来源；测试覆盖实际面板使用的说明函数。
 - 容量汇总用于统计，单卷告警按单卷判断；测试同时检查状态、名称和数值范围。
 - 明确区分读取失败、合法的零值和缺少数据，不用零值或其他设备数据掩盖缺失。
+
+## 温度日志与 Raycast 脚本的文件写入
+
+根因：
+1. `TemperatureLogWriter` 只在日期或列变化时重新打开文件。记录期间删除、移动或替换当前 CSV 后，已打开的句柄仍可写入，之后的行进入用户看不到的旧文件，界面却继续显示“正在记录”。
+2. “温度历史”设置页在主线程读取日志文件夹的大小，出现时和每 30 秒各读一次。文件夹位于休眠或网络磁盘时，会阻塞同在主线程的风扇曲线循环。
+3. `RaycastScriptsInstaller` 先删除旧脚本，再非原子写入新脚本。写入中断（例如磁盘已满）会留下残缺脚本，其摘要与清单和应用包都不一致，因此被当作用户的修改，不再更新。
+
+修复：每次写入前比较句柄与路径的设备号和 inode，不一致时按原有规则重新打开；文件夹统计移到日志的串行队列，上一次读取未结束时不再排队，结果只用于仍被选中的文件夹；脚本改为原子替换，失败时保留旧脚本。
+
+回归测试：`TemperatureLogTests.testDeletedLogFileIsRecreatedByTheNextRow`、`TemperatureLogTests.testReplacedLogFileReceivesTheNextRow`、`TemperatureLogMaintenanceTests.testFolderTotalsNeverWaitForTheDiskOnTheMainActor`、`RaycastScriptsInstallerTests.testFailedUpdateLeavesTheOldScriptWorkingAndRetriesAtTheNextLaunch`。
+
+影响范围：CSV 格式、文件名、保留策略、偏好设置键和脚本内容均未改变。旧版本已经留下的残缺脚本无法与用户的修改区分，需删除该文件后由 FanBar 重新写入。

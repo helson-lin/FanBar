@@ -186,7 +186,7 @@ final class TemperatureLogWriter: @unchecked Sendable {
 
     private var handle: FileHandle?
     private var openedBaseURL: URL?
-    private var openedFileName: String?
+    private var openedURL: URL?
     private var openedColumns: [String] = []
     private var sessionStamp: String?
 
@@ -206,7 +206,7 @@ final class TemperatureLogWriter: @unchecked Sendable {
     func reset() {
         closeFile()
         openedBaseURL = nil
-        openedFileName = nil
+        openedURL = nil
         openedColumns = []
         sessionStamp = nil
         setStatus(.idle)
@@ -217,20 +217,32 @@ final class TemperatureLogWriter: @unchecked Sendable {
         do {
             let columns = TemperatureLogFormat.columns(for: settings)
             let baseURL = baseURL(for: sample.date, settings: settings)
-            if baseURL != openedBaseURL || columns != openedColumns {
+            if baseURL != openedBaseURL || columns != openedColumns || !openedFileIsInPlace() {
                 closeFile()
-                openedFileName = try openFile(baseURL: baseURL, settings: settings, date: sample.date).lastPathComponent
+                openedURL = try openFile(baseURL: baseURL, settings: settings, date: sample.date)
                 openedBaseURL = baseURL
                 openedColumns = columns
             }
-            guard let handle, let openedFileName else { throw CocoaError(.fileWriteUnknown) }
+            guard let handle, let openedURL else { throw CocoaError(.fileWriteUnknown) }
             try handle.write(contentsOf: Data(TemperatureLogFormat.row(for: sample, settings: settings).utf8))
-            setStatus(.recording(fileName: openedFileName))
+            setStatus(.recording(fileName: openedURL.lastPathComponent))
         } catch {
             closeFile()
             openedBaseURL = nil
             setStatus(.failed)
         }
+    }
+
+    /// False once the open file was deleted, moved or replaced: an open handle keeps
+    /// accepting rows after that, but they land in a file no one can find.
+    private func openedFileIsInPlace() -> Bool {
+        guard let handle, let openedURL else { return false }
+        var opened = stat()
+        var current = stat()
+        return fstat(handle.fileDescriptor, &opened) == 0
+            && stat(openedURL.path, &current) == 0
+            && opened.st_dev == current.st_dev
+            && opened.st_ino == current.st_ino
     }
 
     private func baseURL(for date: Date, settings: TemperatureLogSettings) -> URL {
@@ -306,6 +318,7 @@ final class TemperatureLogRecorder {
     private var lastWrittenAt: Date?
     private var failureGate = TemperatureLogFailureGate()
     private var lastCleanupDay: Date?
+    private var isReadingUsage = false
     private let trashExpiredFiles: @Sendable (URL, Date, Int, String?) -> Void
 
     /// `trashExpiredFiles` is injectable so tests never touch the real Trash.
@@ -334,6 +347,20 @@ final class TemperatureLogRecorder {
     /// Blocks until queued file writes finish, so tests can read the file back.
     func waitForPendingWrites() {
         queue.sync {}
+    }
+
+    /// Totals the log folder off the main actor. Does nothing while an earlier read is
+    /// still waiting for the disk, so periodic calls cannot pile up.
+    func readUsage(in directory: URL, completion: @escaping @MainActor (TemperatureLogUsage?) -> Void) {
+        guard !isReadingUsage else { return }
+        isReadingUsage = true
+        queue.async {
+            let usage = TemperatureLogUsage.summarize(TemperatureLogRetention.files(in: directory), now: Date())
+            Task { @MainActor in
+                self.isReadingUsage = false
+                completion(usage)
+            }
+        }
     }
 
     private func cleanUpOncePerDay(now: Date, directory: URL) {
