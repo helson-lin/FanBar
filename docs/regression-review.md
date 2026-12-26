@@ -18,6 +18,16 @@
 
 影响范围：小组件、面板与设置的显示。未改动快照文件格式、风扇控制或 XPC 协议；没有新增文案。
 
+## 打开对话框或菜单时温控停止
+
+根因：`FanController` 的刷新计时器只加入默认 run loop 模式。模态对话框打开、菜单或滑块跟踪期间计时器不触发，温度不再采样，曲线也不再更新。删除自定义预设使用 `NSAlert.runModal()`，对话框开着多久，曲线就停多久；此时 XPC 连接仍在，Helper 不会把风扇交还 macOS。
+
+修复：刷新计时器改为加入 common 模式；删除确认改为设置窗口的 sheet，不再嵌套 run loop。规格见 [009](../plans/009-refresh-during-modals-spec.md)。
+
+回归测试位于 `Tests/FanBarTests/RefreshDuringModalsTests.swift`，覆盖模态与菜单跟踪期间持续采样，以及确认与取消删除。
+
+影响范围：刷新时机与删除对话框的呈现方式。未改动 Helper、SMC、XPC 协议、曲线计算、睡眠交还、CLI、存储格式或文案。
+
 ## 外接 NVMe 首次读温成功，下一次刷新不可用
 
 在 Predator SSD GM7 1TB 上，同一进程按同一注册 ID 首读成功，之后创建 SMART 插件返回 `0xe00002be`。读取函数只调用插件的 `Release`，未停止已启动的独占客户端。应用留在后台时，下次查询无法再次打开控制器。
