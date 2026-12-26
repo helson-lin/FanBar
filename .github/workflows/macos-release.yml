@@ -63,6 +63,9 @@ jobs:
           xcodebuild -version
           swift --version
 
+      - name: Test Sparkle appcast generation
+        run: python3 -m unittest Tests/test_localize_appcast.py Tests/test_add_arm64_update.py
+
       - name: Install DMG tooling
         run: brew install create-dmg
 
@@ -232,9 +235,6 @@ jobs:
             dmg_name="$(basename "${dmg_path}")"
             (cd dist && shasum -a 256 "${dmg_name}" > "${dmg_name}.sha256") || exit 1
           done
-
-      - name: Test Sparkle appcast generation
-        run: python3 -m unittest Tests/test_localize_appcast.py Tests/test_add_arm64_update.py
 
       - name: Generate signed Sparkle appcast
         shell: zsh -eo pipefail {0}

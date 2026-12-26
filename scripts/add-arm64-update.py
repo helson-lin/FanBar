@@ -28,7 +28,7 @@ def add_arm64_update(appcast: Path, arm64_appcast: Path) -> None:
     if text(universal, "sparkle:hardwareRequirements"):
         raise ValueError("The universal update must not have hardware requirements")
     versions = text(universal, "sparkle:version")
-    if not versions or versions != text(arm64, "sparkle:version"):
+    if not any(versions) or versions != text(arm64, "sparkle:version"):
         raise ValueError("Both updates must have the same version")
     universal.parentNode.insertBefore(document.importNode(arm64, True), universal)
     appcast.write_bytes(document.toxml(encoding="utf-8"))

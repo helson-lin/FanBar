@@ -1,5 +1,7 @@
 import importlib.util
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 from xml.dom import minidom
@@ -52,9 +54,26 @@ class AddArm64UpdateTests(unittest.TestCase):
         self.arm64.write_text(feed("arm64", version="47", requirements=ARM64))
         self.assert_rejected()
 
+    def test_blank_versions_are_rejected(self):
+        self.appcast.write_text(feed("universal", version=" "))
+        self.arm64.write_text(feed("arm64", version=" ", requirements=ARM64))
+        self.assert_rejected()
+
     def test_feed_that_already_has_two_updates_is_rejected(self):
         MODULE.add_arm64_update(self.appcast, self.arm64)
         self.assert_rejected()
+
+    def test_feed_with_two_universal_updates_is_rejected(self):
+        self.appcast.write_text(feed("universal").replace(
+            "</channel>", "<item><sparkle:version>47</sparkle:version></item></channel>"))
+        self.assert_rejected()
+
+    def test_rejection_exits_nonzero_so_the_release_stops(self):
+        self.arm64.write_text(feed("arm64"))
+        result = subprocess.run([sys.executable, MODULE.__file__, self.appcast, self.arm64],
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("must require arm64 hardware", result.stderr)
 
 
 if __name__ == "__main__":
