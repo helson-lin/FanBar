@@ -144,22 +144,28 @@ x86_dmg="${packaged_dmg}"
 updates_root="$(mktemp -d)"
 cleanup() { rm -rf "${updates_root}" }
 trap cleanup EXIT
-ditto "${dmg_path}" "${updates_root}/${dmg_path:t}"
 
+# generate_appcast rejects two archives of one version, so each build gets its own feed.
 download_prefix="https://github.com/${repository}/releases/download/${tag}/"
-"${generate_appcast}" \
-    --account "${sparkle_account}" \
-    --download-url-prefix "${download_prefix}" \
-    --link "https://github.com/${repository}" \
-    --maximum-deltas 0 \
-    "${updates_root}"
-
-python3 "${project_root}/scripts/localize-appcast.py" \
-    "${updates_root}/appcast.xml" "${project_root}/docs/releases/v${version}" \
-    "${project_root}/App/Info.plist"
+for update_dmg in "${dmg_path}" "${arm64_dmg}"; do
+    update_dir="${updates_root}/${update_dmg:t:r}"
+    mkdir "${update_dir}"
+    ditto "${update_dmg}" "${update_dir}/${update_dmg:t}"
+    "${generate_appcast}" \
+        --account "${sparkle_account}" \
+        --download-url-prefix "${download_prefix}" \
+        --link "https://github.com/${repository}" \
+        --maximum-deltas 0 \
+        "${update_dir}"
+    python3 "${project_root}/scripts/localize-appcast.py" \
+        "${update_dir}/appcast.xml" "${project_root}/docs/releases/v${version}" \
+        "${project_root}/App/Info.plist"
+done
 
 appcast_path="${project_root}/dist/appcast.xml"
-cp "${updates_root}/appcast.xml" "${appcast_path}"
+python3 "${project_root}/scripts/add-arm64-update.py" \
+    "${updates_root}/${dmg_path:t:r}/appcast.xml" "${updates_root}/${arm64_dmg:t:r}/appcast.xml"
+cp "${updates_root}/${dmg_path:t:r}/appcast.xml" "${appcast_path}"
 grep -q "sparkle:edSignature=" "${appcast_path}" || {
     print -u2 "Generated appcast is missing its EdDSA signature."
     exit 1
