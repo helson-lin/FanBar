@@ -12,6 +12,7 @@ live one elsewhere is not reported. Anything it does report is unused.
 
 Usage: scripts/find-unused-code.py [repository root]
 """
+from collections import Counter
 import os
 import re
 import sys
@@ -56,7 +57,7 @@ def main():
     allowed = load_allowlist()
     texts = {path: open(path, encoding="utf-8").read() for path in swift_files(SOURCES)}
     corpus = re.sub(r"//[^\n]*", "", "\n".join(texts.values()))
-    counts = {}
+    counts = Counter(re.findall(r"\w+", corpus))
     unused = []
     for path, text in texts.items():
         lines = text.splitlines()
@@ -69,8 +70,6 @@ def main():
             # Overrides and Objective-C entry points are called by their superclass or the runtime.
             if "override" in line or "@objc" in line or "@IBAction" in line:
                 continue
-            if name not in counts:
-                counts[name] = len(re.findall(r"\b%s\b" % re.escape(name), corpus))
             if counts[name] <= 1:
                 unused.append((os.path.relpath(path, ROOT), line_number, match.group(1), name))
     if unused:

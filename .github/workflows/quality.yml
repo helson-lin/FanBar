@@ -52,7 +52,10 @@ jobs:
     name: SwiftLint + SwiftFormat
     needs: changes
     if: needs.changes.outputs.swift == 'true'
-    runs-on: macos-15
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -61,7 +64,21 @@ jobs:
         # Versions are pinned in scripts/lint-tools.env so a new upstream rule
         # can't fail CI on code nobody touched.
         run: |
-          zsh scripts/install-lint-tools.sh
+          swift_bin="$(readlink -f "$(command -v swift)")"
+          sourcekit_dir=""
+          for candidate in "$(dirname "$(dirname "$swift_bin")")/lib" /usr/lib; do
+            if [[ -f "$candidate/libsourcekitdInProc.so" ]]; then
+              sourcekit_dir="$candidate"
+              break
+            fi
+          done
+          if [[ -z "$sourcekit_dir" ]]; then
+            echo "error: could not locate libsourcekitdInProc.so for SwiftLint SourceKit rules" >&2
+            exit 1
+          fi
+          export LINUX_SOURCEKIT_LIB_PATH="$sourcekit_dir"
+          echo "LINUX_SOURCEKIT_LIB_PATH=$sourcekit_dir" >> "$GITHUB_ENV"
+          bash scripts/install-lint-tools.sh
           echo "$PWD/.build/lint-tools/bin" >> "$GITHUB_PATH"
 
       - name: SwiftLint (new violations only)
