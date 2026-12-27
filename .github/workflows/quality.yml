@@ -52,7 +52,9 @@ jobs:
     name: SwiftLint + SwiftFormat
     needs: changes
     if: needs.changes.outputs.swift == 'true'
-    runs-on: ubuntu-latest
+    # SwiftLint's prebuilt Linux binary is built on Ubuntu 24.04 and links
+    # libxml2.so.2, which Ubuntu 26.04+ (ubuntu-latest) no longer ships.
+    runs-on: ubuntu-24.04
     defaults:
       run:
         shell: bash

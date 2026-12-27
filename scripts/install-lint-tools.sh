@@ -73,7 +73,9 @@ fetch swiftlint \
   "$swiftlint_sha" \
   "$swiftlint_inner"
 
+swiftformat_installed="$("$bin/swiftformat" --version)"
+swiftlint_installed="$("$bin/swiftlint" version)"
 printf 'Installed swiftformat %s and swiftlint %s in %s.\n' \
-  "$("$bin/swiftformat" --version)" \
-  "$("$bin/swiftlint" version)" \
+  "$swiftformat_installed" \
+  "$swiftlint_installed" \
   "$bin"
