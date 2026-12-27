@@ -160,7 +160,7 @@ FanBar는 CPU/GPU/SSD/배터리 온도와 팬 RPM을 확인하는 무료 오픈 
 |:--|:--|
 | Apple Silicon | `FanBar-<version>-arm64.dmg` |
 | Intel | `FanBar-<version>-x86_64.dmg` |
-| Universal (Sparkle 업데이트용) | `FanBar-<version>.dmg` |
+| Universal (Intel Mac의 Sparkle 업데이트용) | `FanBar-<version>.dmg` |
 
 ### Homebrew로 설치
 

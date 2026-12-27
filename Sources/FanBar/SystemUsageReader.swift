@@ -36,23 +36,33 @@ enum MemoryPressureLevel: Int, Comparable, Equatable, Sendable {
     }
 }
 
-/// How physical memory is split, using Activity Monitor's categories.
+/// One VM snapshot. The named categories do not account for every installed byte.
 struct MemoryBreakdown: Equatable, Sendable {
-    /// App memory plus wired memory: what the system cannot drop.
-    var appBytes: UInt64
-    /// File-backed and purgeable pages macOS can reclaim on demand.
-    var cachedBytes: UInt64
-    var compressedBytes: UInt64
-    var totalBytes: UInt64
+    let appBytes: UInt64
+    let wiredBytes: UInt64
+    let compressedBytes: UInt64
+    /// Reclaimable cache includes purgeable pages, which also count toward Used.
+    let cachedBytes: UInt64
+    let fileBackedBytes: UInt64
+    let freeBytes: UInt64
+    let totalBytes: UInt64
     var swapUsedBytes: UInt64?
     /// Kernel VM pressure level; nil when the sysctl could not be read.
     var pressureLevel: MemoryPressureLevel?
 
-    var usedBytes: UInt64 { appBytes + compressedBytes }
-    /// Pages not used and not holding cache.
-    var freeBytes: UInt64 {
-        let occupied = usedBytes + cachedBytes
-        return totalBytes > occupied ? totalBytes - occupied : 0
+    var classifiedBytes: UInt64 { appBytes + wiredBytes + compressedBytes }
+
+    /// Subtract only free and file-backed pages so reserved RAM stays in Used.
+    var usedBytes: UInt64 {
+        guard freeBytes < totalBytes, fileBackedBytes < totalBytes - freeBytes else {
+            // Inconsistent counters cannot support subtraction. Use only known allocations.
+            return min(totalBytes, classifiedBytes)
+        }
+        return totalBytes - freeBytes - fileBackedBytes
+    }
+
+    var fraction: Double? {
+        totalBytes > 0 ? Double(usedBytes) / Double(totalBytes) : nil
     }
 }
 
@@ -74,10 +84,7 @@ struct SystemUsage: Equatable, Sendable {
     var gpuMemoryInUseBytes: UInt64?
     var disks: [DiskVolumeUsage] = []
 
-    var memoryFraction: Double? {
-        guard let memory, memory.totalBytes > 0 else { return nil }
-        return min(1, Double(memory.usedBytes) / Double(memory.totalBytes))
-    }
+    var memoryFraction: Double? { memory?.fraction }
 
     var diskUsedBytes: UInt64? { disks.isEmpty ? nil : disks.reduce(0) { $0 + $1.usedBytes } }
     var diskTotalBytes: UInt64? { disks.isEmpty ? nil : disks.reduce(0) { $0 + $1.totalBytes } }
@@ -252,12 +259,15 @@ final class SystemUsageReader {
     ) -> MemoryBreakdown {
         let internalPages = UInt64(stats.internal_page_count)
         let purgeable = UInt64(stats.purgeable_count)
-        let appPages = (internalPages > purgeable ? internalPages - purgeable : 0) + UInt64(stats.wire_count)
-        let cachedPages = UInt64(stats.external_page_count) + purgeable
+        let appPages = internalPages > purgeable ? internalPages - purgeable : 0
+        let fileBacked = UInt64(stats.external_page_count) * pageSize
         return MemoryBreakdown(
             appBytes: appPages * pageSize,
-            cachedBytes: cachedPages * pageSize,
+            wiredBytes: UInt64(stats.wire_count) * pageSize,
             compressedBytes: UInt64(stats.compressor_page_count) * pageSize,
+            cachedBytes: fileBacked + purgeable * pageSize,
+            fileBackedBytes: fileBacked,
+            freeBytes: UInt64(stats.free_count) * pageSize,
             totalBytes: totalBytes,
             swapUsedBytes: swapUsedBytes,
             pressureLevel: pressureLevel
@@ -387,11 +397,12 @@ final class SystemUsageReader {
                 host_statistics64(mach_host_self(), HOST_VM_INFO64, $0, &count)
             }
         }
-        guard result == KERN_SUCCESS, let total = physicalMemoryBytes() else { return nil }
+        let pageSize = sysconf(_SC_PAGESIZE)
+        guard result == KERN_SUCCESS, let total = physicalMemoryBytes(), total > 0, pageSize > 0 else { return nil }
 
         return memoryBreakdown(
             statistics: stats,
-            pageSize: UInt64(sysconf(_SC_PAGESIZE)),
+            pageSize: UInt64(pageSize),
             totalBytes: total,
             swapUsedBytes: swapUsedBytes(),
             pressureLevel: memoryPressureLevel()

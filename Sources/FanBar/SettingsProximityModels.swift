@@ -77,7 +77,7 @@ struct MenuBarInspectorModel: Equatable, Sendable {
         case .cpu:
             return fanBarText("每 2 秒采样性能核与能效核综合负载。", "Samples overall performance and efficiency core load every 2 s.")
         case .memory:
-            return fanBarText("包含应用内存与压缩内存占比。", "Includes app and compressed memory usage.")
+            return fanBarText("显示已用内存占物理内存的百分比。", "Shows the percentage of installed memory in use.")
         case .gpu:
             return fanBarText("来自系统图形核心实时负载。", "Reads live graphics core load from macOS.")
         case .power:

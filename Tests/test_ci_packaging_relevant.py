@@ -81,6 +81,8 @@ class CIPackagingRelevantTests(unittest.TestCase):
             "App/Info.plist",
             "WidgetExtension/project.yml",
             "Sources/FanBarWidget/Widget.swift",
+            "Sources/FanBarShared/Model.swift",
+            "Sources/FanBarUI/View.swift",
             "Sources/FanBar/Resources/data.json",
             "Sources/AppleSMC/smc.c",
             "Assets/DMG/bg.tiff",
@@ -90,6 +92,10 @@ class CIPackagingRelevantTests(unittest.TestCase):
             "scripts/notarize-dmg.sh",
             "scripts/export-diagnostics.command",
             "scripts/ci-packaging-relevant.sh",
+            "scripts/localize-appcast.py",
+            "scripts/add-arm64-update.py",
+            "Tests/test_localize_appcast.py",
+            "Tests/test_add_arm64_update.py",
             "THIRD_PARTY_NOTICES.md",
             "ThirdParty/Sparkle-LICENSE.txt",
             ".github/workflows/macos-release.yml",
@@ -98,6 +104,28 @@ class CIPackagingRelevantTests(unittest.TestCase):
             with self.subTest(path=rel):
                 head = self._commit_changes([rel])
                 self.assertEqual(self._classify("pull_request", self.base, head, "false"), "package=true")
+
+    def test_ready_pr_fails_when_base_or_head_missing(self):
+        result = subprocess.run(
+            ["bash", str(SCRIPT), "pull_request", "", "", "false"],
+            cwd=self.repo,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn("package=false", result.stdout)
+
+    def test_ready_pr_fails_when_git_diff_errors(self):
+        result = subprocess.run(
+            ["bash", str(SCRIPT), "pull_request", "deadbeef0000", "deadbeef1111", "false"],
+            cwd=self.repo,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn("package=false", result.stdout)
 
     def test_macos_release_workflow_wiring(self):
         raw = subprocess.check_output(
@@ -120,9 +148,14 @@ class CIPackagingRelevantTests(unittest.TestCase):
         self.assertEqual(jobs["build"]["if"], "needs.changes.outputs.package == 'true'")
 
         build_steps = {step["name"]: step for step in jobs["build"]["steps"]}
+        self.assertIn("Show toolchain", build_steps)
+        self.assertEqual(build_steps["Show toolchain"]["id"], "toolchain")
+        self.assertIn("Test Sparkle appcast generation", build_steps)
         self.assertIn("Cache SwiftPM", build_steps)
-        cache_path = build_steps["Cache SwiftPM"]["with"]["path"]
-        self.assertIn("!.build/widget-xcode", cache_path)
+        cache_with = build_steps["Cache SwiftPM"]["with"]
+        self.assertIn("!.build/widget-xcode", cache_with["path"])
+        self.assertIn("steps.toolchain.outputs.cache-id", cache_with["key"])
+        self.assertIn("steps.toolchain.outputs.cache-id", cache_with["restore-keys"])
         self.assertEqual(build_steps["Install DMG tooling"]["env"]["HOMEBREW_NO_AUTO_UPDATE"], "1")
 
         release_steps = {step["name"]: step for step in jobs["release"]["steps"]}
