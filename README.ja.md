@@ -153,11 +153,10 @@ FanBar は macOS 11 Big Sur 以降に対応し、Apple Silicon Mac と、AppleSM
 
 ### Homebrew でインストール
 
-[Homebrew](https://brew.sh) をインストール済みであれば、このリポジトリを tap として追加してインストールします。
+[Homebrew](https://brew.sh) をインストール済みであれば、次のコマンドを実行します。
 
 ```sh
-brew tap helson-lin/fanbar https://github.com/helson-lin/FanBar.git
-brew install --cask helson-lin/fanbar/fanbar
+brew install --cask fanbar
 ```
 
 Cask は、Apple Silicon と Intel の両方に対応した署名・公証済みのユニバーサル App を
@@ -169,13 +168,13 @@ FanBar は Sparkle で自動的にアップデートできます。Homebrew で�
 
 ```sh
 brew update
-brew upgrade --cask helson-lin/fanbar/fanbar
+brew upgrade --cask fanbar
 ```
 
 アンインストールするには、先に FanBar を終了してから次を実行します。
 
 ```sh
-brew uninstall --cask helson-lin/fanbar/fanbar
+brew uninstall --cask fanbar
 ```
 
 `--zap` を付けると、保存された環境設定とキャッシュも削除されます。ファン制御サービスを

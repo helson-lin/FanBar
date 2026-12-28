@@ -153,11 +153,10 @@ FanBar 支援 macOS 11 Big Sur 及更新版本，適用於 Apple Silicon 與仍�
 
 ### 透過 Homebrew 安裝
 
-安裝 [Homebrew](https://brew.sh) 後，將本儲存庫加入為 tap 並安裝：
+安裝 [Homebrew](https://brew.sh) 後，執行：
 
 ```sh
-brew tap helson-lin/fanbar https://github.com/helson-lin/FanBar.git
-brew install --cask helson-lin/fanbar/fanbar
+brew install --cask fanbar
 ```
 
 Cask 會將已簽署並公證的通用版 App 安裝到 `/Applications`，同時支援 Apple Silicon
@@ -168,13 +167,13 @@ FanBar 仍可透過 Sparkle 自動更新；也可以明確使用 Homebrew 升級
 
 ```sh
 brew update
-brew upgrade --cask helson-lin/fanbar/fanbar
+brew upgrade --cask fanbar
 ```
 
 解除安裝前請先結束 FanBar，然後執行：
 
 ```sh
-brew uninstall --cask helson-lin/fanbar/fanbar
+brew uninstall --cask fanbar
 ```
 
 加上 `--zap` 可同時移除偏好設定與快取。移除風扇控制服務時，Homebrew 可能會要求輸入管理者密碼。

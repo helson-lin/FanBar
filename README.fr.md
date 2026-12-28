@@ -173,11 +173,10 @@ La dernière version notarisée se trouve sur la page [GitHub Releases](https://
 
 ### Installer avec Homebrew
 
-Si [Homebrew](https://brew.sh) est installé, ajoutez ce dépôt comme tap puis installez :
+Si [Homebrew](https://brew.sh) est installé, exécutez :
 
 ```sh
-brew tap helson-lin/fanbar https://github.com/helson-lin/FanBar.git
-brew install --cask helson-lin/fanbar/fanbar
+brew install --cask fanbar
 ```
 
 Le cask installe l’app universelle signée et notarisée, pour Apple Silicon et Intel,
@@ -190,13 +189,13 @@ FanBar peut se mettre à jour lui-même avec Sparkle. Pour mettre à jour explic
 
 ```sh
 brew update
-brew upgrade --cask helson-lin/fanbar/fanbar
+brew upgrade --cask fanbar
 ```
 
 Pour désinstaller, quittez d’abord FanBar, puis exécutez :
 
 ```sh
-brew uninstall --cask helson-lin/fanbar/fanbar
+brew uninstall --cask fanbar
 ```
 
 Ajoutez `--zap` pour supprimer aussi les préférences et les caches. Homebrew peut

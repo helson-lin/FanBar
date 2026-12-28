@@ -164,11 +164,10 @@ FanBar는 CPU/GPU/SSD/배터리 온도와 팬 RPM을 확인하는 무료 오픈 
 
 ### Homebrew로 설치
 
-[Homebrew](https://brew.sh)가 설치되어 있다면 이 저장소를 tap으로 추가한 뒤 설치하세요.
+[Homebrew](https://brew.sh)가 설치되어 있다면 다음 명령을 실행하세요.
 
 ```sh
-brew tap helson-lin/fanbar https://github.com/helson-lin/FanBar.git
-brew install --cask helson-lin/fanbar/fanbar
+brew install --cask fanbar
 ```
 
 서명과 공증을 마친 Apple Silicon·Intel 공용 앱을 `/Applications`에 설치합니다. FanBar를 실행하고 제어 서비스를 승인하면 팬 제어를 사용할 수 있습니다. 수동으로 설치한 FanBar가 있다면 먼저 종료하고 기존 `/Applications/FanBar.app`을 휴지통으로 옮긴 다음 Homebrew로 설치하세요.
@@ -177,13 +176,13 @@ FanBar는 Sparkle로 자체 업데이트할 수 있습니다. Homebrew에서 직
 
 ```sh
 brew update
-brew upgrade --cask helson-lin/fanbar/fanbar
+brew upgrade --cask fanbar
 ```
 
 제거하려면 먼저 FanBar를 종료한 뒤 실행하세요.
 
 ```sh
-brew uninstall --cask helson-lin/fanbar/fanbar
+brew uninstall --cask fanbar
 ```
 
 `--zap`을 추가하면 저장된 설정과 캐시도 삭제합니다. 팬 제어 서비스를 해제하기 위해 Homebrew가 관리자 암호를 요청할 수 있습니다.
