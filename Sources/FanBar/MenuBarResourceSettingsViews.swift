@@ -209,7 +209,7 @@ struct MenuBarResourceSettings: View {
     }
 }
 
-/// Compact 4-column visual selector used for global default style or per-item override.
+/// Compact visual selector used for global default style or per-item override.
 struct MenuBarResourceStyleStrip: View {
     let selectedStyle: MenuBarResourceStyle
     let onSelect: (MenuBarResourceStyle) -> Void
@@ -341,7 +341,7 @@ struct MenuBarResourcePreviewPill: View {
     }
 }
 
-/// Renders one resource preview in any of the four menu bar styles.
+/// Renders one resource preview in any menu bar style.
 struct MenuBarResourcePreviewContent: View {
     let resource: MenuBarResource
     let style: MenuBarResourceStyle
@@ -389,6 +389,16 @@ struct MenuBarResourcePreviewContent: View {
                     .font(.system(size: 12, weight: .medium).monospacedDigit())
                     .lineLimit(1)
             }
+        case .value:
+            ZStack(alignment: .trailing) {
+                if fixedSlotWidth {
+                    Text(content.widestTitle)
+                        .hidden()
+                }
+                Text(content.valueText)
+                    .lineLimit(1)
+            }
+            .font(.system(size: 12, weight: .medium).monospacedDigit())
         }
     }
 }

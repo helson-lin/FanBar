@@ -43,7 +43,7 @@ final class MenuBarResourceItemsTests: XCTestCase {
     }
 
     @MainActor
-    func testSeparateModeSupportsAllFourStylesAndPanelFocus() throws {
+    func testSeparateModeSupportsAllStylesAndPanelFocus() throws {
         var createdSlots: [FakeStatusItemSlot] = []
         let target = NSObject()
         let manager = MenuBarResourceItems(

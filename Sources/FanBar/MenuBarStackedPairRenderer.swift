@@ -30,6 +30,8 @@ enum MenuBarStackedPairRenderer {
         case .label, .stacked:
             leadingWidth = MenuBarResourceRenderer.measure(content.stackedLabel, font: labelFont)
                 + sparklineSpacing
+        case .value:
+            leadingWidth = 0
         }
         return ceil(leadingWidth + valueWidth)
     }
@@ -93,6 +95,8 @@ enum MenuBarStackedPairRenderer {
             ])
             let labelY = rowRect.minY + (rowRect.height - label.size().height) / 2
             label.draw(at: NSPoint(x: rowRect.minX, y: labelY))
+        case .value:
+            break
         }
         let value = NSAttributedString(string: content.compactValueText, attributes: [
             .font: valueFont,
