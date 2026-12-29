@@ -74,6 +74,9 @@ jobs:
       - name: Test Sparkle appcast generation
         run: python3 -m unittest Tests/test_localize_appcast.py Tests/test_add_arm64_update.py
 
+      - name: Test packaging scripts
+        run: python3 -m unittest Tests/test_packaging_scripts.py -v
+
       - name: Cache SwiftPM
         uses: actions/cache@v4
         with:
@@ -105,13 +108,39 @@ jobs:
       - name: Verify bundle and architectures
         run: |
           codesign --verify --deep --strict --verbose=2 dist/FanBar.app
-          app_archs="$(lipo -archs dist/FanBar.app/Contents/MacOS/FanBar)"
-          helper_archs="$(lipo -archs dist/FanBar.app/Contents/Library/LaunchServices/local.fanbar.helper)"
-          widget_archs="$(lipo -archs dist/FanBar.app/Contents/PlugIns/FanBarWidget.appex/Contents/MacOS/FanBarWidget)"
-          [[ "${app_archs}" == "x86_64 arm64" || "${app_archs}" == "arm64 x86_64" ]]
-          [[ "${helper_archs}" == "x86_64 arm64" || "${helper_archs}" == "arm64 x86_64" ]]
-          [[ "${widget_archs}" == "x86_64 arm64" || "${widget_archs}" == "arm64 x86_64" ]]
+          for binary_path in \
+            Contents/MacOS/FanBar \
+            Contents/MacOS/FanBarDiagnostics \
+            Contents/Helpers/fanbar \
+            Contents/Library/LaunchServices/local.fanbar.helper \
+            Contents/PlugIns/FanBarWidget.appex/Contents/MacOS/FanBarWidget; do
+            archs="$(lipo -archs "dist/FanBar.app/${binary_path}")" || exit 1
+            archs="${(j: :)${(@o)${(@z)archs}}}"
+            [[ "${archs}" == "arm64 x86_64" ]] || exit 1
+          done
           hdiutil verify dist/FanBar-*.dmg
+
+      - name: Verify thinned single-arch bundles
+        run: |
+          for target_arch in arm64 x86_64; do
+            thinned_app="${RUNNER_TEMP}/FanBar-${target_arch}.app"
+            FANBAR_THIN_FROM_APP=dist/FanBar.app \
+              FANBAR_ARCHS="${target_arch}" \
+              FANBAR_APP_OUTPUT="${thinned_app}" \
+              FANBAR_SIGN_IDENTITY="-" \
+              FANBAR_ALLOW_ADHOC="1" \
+              zsh scripts/package-app.sh || exit 1
+            codesign --verify --deep --strict --verbose=2 "${thinned_app}" || exit 1
+            for binary_path in \
+              Contents/MacOS/FanBar \
+              Contents/MacOS/FanBarDiagnostics \
+              Contents/Helpers/fanbar \
+              Contents/Library/LaunchServices/local.fanbar.helper \
+              Contents/PlugIns/FanBarWidget.appex/Contents/MacOS/FanBarWidget; do
+              archs="$(lipo -archs "${thinned_app}/${binary_path}")" || exit 1
+              [[ "${archs}" == "${target_arch}" ]] || exit 1
+            done
+          done
 
       - name: Upload CI artifact
         uses: actions/upload-artifact@v4
@@ -204,6 +233,7 @@ jobs:
 
       - name: Build Developer ID app and DMG (arm64)
         env:
+          FANBAR_THIN_FROM_APP: dist/FanBar.app
           FANBAR_ARCHS: arm64
           FANBAR_APP_OUTPUT: dist/FanBar-arm64.app
           FANBAR_DMG_OUTPUT: dist/FanBar-${{ github.ref_name }}-arm64.dmg
@@ -213,6 +243,7 @@ jobs:
 
       - name: Build Developer ID app and DMG (x86_64)
         env:
+          FANBAR_THIN_FROM_APP: dist/FanBar.app
           FANBAR_ARCHS: x86_64
           FANBAR_APP_OUTPUT: dist/FanBar-x86_64.app
           FANBAR_DMG_OUTPUT: dist/FanBar-${{ github.ref_name }}-x86_64.dmg
@@ -231,6 +262,8 @@ jobs:
             codesign --verify --deep --strict --verbose=2 "${app_path}" || exit 1
             for binary_path in \
               Contents/MacOS/FanBar \
+              Contents/MacOS/FanBarDiagnostics \
+              Contents/Helpers/fanbar \
               Contents/Library/LaunchServices/local.fanbar.helper \
               Contents/PlugIns/FanBarWidget.appex/Contents/MacOS/FanBarWidget; do
               archs="$(lipo -archs "${app_path}/${binary_path}")" || exit 1
@@ -245,12 +278,16 @@ jobs:
           codesign --verify --verbose=2 dist/FanBar-*.dmg
 
       - name: Notarize and staple
+        shell: zsh -eo pipefail {0}
         run: |
-          # The default zsh shell does not stop on errors, so a loop would
-          # report only the last DMG. Every DMG must be stapled before release.
-          for dmg_path in dist/FanBar-*.dmg; do
-            zsh scripts/notarize-dmg.sh "${dmg_path}" || exit 1
-          done
+          # Notarize all three release DMGs concurrently; fail if any image is
+          # missing or fails notarization/stapling.
+          dmgs=(dist/FanBar-*.dmg)
+          (( ${#dmgs} == 3 )) || {
+            print -u2 "Expected 3 release DMGs to notarize, found ${#dmgs}: ${dmgs[*]}"
+            exit 1
+          }
+          zsh scripts/notarize-dmg.sh "${dmgs[@]}"
 
       - name: Create checksums
         run: |
