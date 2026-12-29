@@ -436,6 +436,12 @@ FanBar의 코드, 수정, 번역에 기여해 주신 모든 분들께 감사드�
       </a>
     </td>
     <td align="center">
+      <a href="https://github.com/pincetgore">
+        <img src="https://avatars.githubusercontent.com/u/24554759?v=4&amp;s=128" width="64" height="64" alt="pincetgore"><br>
+        <sub><b>pincetgore</b></sub>
+      </a>
+    </td>
+    <td align="center">
       <a href="https://github.com/anaveto">
         <img src="https://avatars.githubusercontent.com/u/30415728?v=4&amp;s=128" width="64" height="64" alt="anaveto"><br>
         <sub><b>anaveto</b></sub>
@@ -465,6 +471,8 @@ FanBar의 코드, 수정, 번역에 기여해 주신 모든 분들께 감사드�
         <sub><b>ivLis-Studio</b></sub>
       </a>
     </td>
+  </tr>
+  <tr>
     <td align="center">
       <a href="https://github.com/mliemm">
         <img src="https://avatars.githubusercontent.com/u/57231635?v=4&amp;s=128" width="64" height="64" alt="mliemm"><br>
