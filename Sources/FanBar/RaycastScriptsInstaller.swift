@@ -124,45 +124,156 @@ final class RaycastScriptsInstaller: ObservableObject {
         let manager = FileManager.default
         try manager.createDirectory(at: destinationURL, withIntermediateDirectories: true)
         let manifestURL = destinationURL.appendingPathComponent(Self.manifestName)
-        let written = (try? Data(contentsOf: manifestURL))
-            .flatMap { try? JSONDecoder().decode([String: String].self, from: $0) } ?? [:]
-        var manifest: [String: String] = [:]
-
-        let bundled = bundledScripts
-        for script in bundled {
-            let name = script.lastPathComponent
-            let target = destinationURL.appendingPathComponent(name)
+        let written = try Self.loadManifest(from: manifestURL, fileManager: manager)
+        let plans = try bundledScripts.map { script in
             let contents = try Data(contentsOf: script)
-            let bundledDigest = Self.digest(contents)
-            if let current = try? Data(contentsOf: target) {
-                let currentDigest = Self.digest(current)
-                // Unknown to the manifest yet identical, or exactly what we wrote: ours.
-                let isOurs = currentDigest == bundledDigest || currentDigest == written[name]
-                guard isOurs else { continue }
-                try manager.removeItem(at: target)
+            return PlannedScript(
+                name: script.lastPathComponent,
+                target: destinationURL.appendingPathComponent(script.lastPathComponent),
+                contents: contents,
+                digest: Self.digest(contents)
+            )
+        }
+        var pending = written
+        var finalManifest = written
+        var updates: [PlannedScript] = []
+        for plan in plans {
+            switch ownership(of: plan, written: written, fileManager: manager) {
+            case .managed:
+                updates.append(plan)
+                pending[plan.name, default: []].insert(plan.digest)
+            case .userEdited:
+                finalManifest[plan.name] = nil
+            case .unreadable:
+                break
             }
-            try contents.write(to: target)
-            try manager.setAttributes([.posixPermissions: 0o755], ofItemAtPath: target.path)
+        }
+        // Record previous and intended digests before replacing any script so a
+        // partial write or failed final manifest write never strands a managed script.
+        if pending != written || !manager.fileExists(atPath: manifestURL.path) {
+            try Self.saveManifest(pending, to: manifestURL)
+        }
+        let update = Result {
+            try applyScriptUpdates(updates, bundledNames: Set(plans.map(\.name)), written: written, manifest: &finalManifest)
+        }
+        switch update {
+        case .success:
+            try Self.saveManifest(finalManifest, to: manifestURL)
+        case .failure(let error):
+            try? Self.saveManifest(finalManifest, to: manifestURL)
+            throw error
+        }
+    }
+
+    private func ownership(
+        of plan: PlannedScript,
+        written: [String: Set<String>],
+        fileManager: FileManager
+    ) -> ScriptOwnership {
+        if let current = try? Data(contentsOf: plan.target) {
+            let currentDigest = Self.digest(current)
+            let known = written[plan.name] ?? []
+            // Unknown to the manifest yet identical, or matches a recorded digest: ours.
+            return (currentDigest == plan.digest || known.contains(currentDigest)) ? .managed : .userEdited
+        }
+        if (try? fileManager.attributesOfItem(atPath: plan.target.path)) != nil {
+            // Something is there but cannot be read, such as a link to an unmounted disk.
+            return .unreadable
+        }
+        return .managed
+    }
+
+    private func applyScriptUpdates(
+        _ updates: [PlannedScript],
+        bundledNames: Set<String>,
+        written: [String: Set<String>],
+        manifest: inout [String: Set<String>]
+    ) throws {
+        let manager = FileManager.default
+        for plan in updates {
+            // Atomic: a half-written script would pass for the user's edit and never be repaired.
+            try plan.contents.write(to: plan.target, options: .atomic)
+            manifest[plan.name] = [plan.digest]
+            try manager.setAttributes([.posixPermissions: 0o755], ofItemAtPath: plan.target.path)
             // A downloaded app's files can carry quarantine; Raycast runs these directly.
-            removexattr(target.path, "com.apple.quarantine", 0)
-            manifest[name] = bundledDigest
+            removexattr(plan.target.path, "com.apple.quarantine", 0)
         }
 
         // Scripts dropped from a newer build must not linger as dead commands.
-        let bundledNames = Set(bundled.map(\.lastPathComponent))
-        for (name, digest) in written where !bundledNames.contains(name) {
+        for (name, digests) in written where !bundledNames.contains(name) {
             let target = destinationURL.appendingPathComponent(name)
-            guard let current = try? Data(contentsOf: target) else { continue }
-            if Self.digest(current) == digest {
+            if let current = try? Data(contentsOf: target), digests.contains(Self.digest(current)) {
                 try manager.removeItem(at: target)
             }
+            manifest[name] = nil
         }
+    }
 
-        let data = try JSONEncoder().encode(manifest)
-        try data.write(to: manifestURL, options: .atomic)
+    private static func loadManifest(from url: URL, fileManager: FileManager) throws -> [String: Set<String>] {
+        let data: Data
+        do {
+            data = try Data(contentsOf: url)
+        } catch {
+            if isMissingFileError(error), (try? fileManager.attributesOfItem(atPath: url.path)) == nil {
+                return [:]
+            }
+            throw error
+        }
+        return try JSONDecoder().decode([String: RaycastScriptsManifestEntry].self, from: data).mapValues(\.digests)
+    }
+
+    private static func saveManifest(_ manifest: [String: Set<String>], to url: URL) throws {
+        let entries = manifest.mapValues(RaycastScriptsManifestEntry.init)
+        try JSONEncoder().encode(entries).write(to: url, options: .atomic)
+    }
+
+    private static func isMissingFileError(_ error: Error) -> Bool {
+        let nsError = error as NSError
+        return (nsError.domain == NSCocoaErrorDomain && nsError.code == NSFileReadNoSuchFileError)
+            || (nsError.domain == NSPOSIXErrorDomain && nsError.code == Int(ENOENT))
     }
 
     nonisolated static func digest(_ data: Data) -> String {
         SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    }
+}
+
+private struct PlannedScript {
+    let name: String
+    let target: URL
+    let contents: Data
+    let digest: String
+}
+
+private enum ScriptOwnership {
+    case managed
+    case userEdited
+    case unreadable
+}
+
+private struct RaycastScriptsManifestEntry: Codable, Equatable {
+    let digests: Set<String>
+
+    init(_ digests: Set<String>) {
+        self.digests = digests
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        if let single = try? container.decode(String.self) {
+            digests = [single]
+        } else {
+            digests = Set(try container.decode([String].self))
+        }
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        let sorted = digests.sorted()
+        if sorted.count == 1, let only = sorted.first {
+            try container.encode(only)
+        } else {
+            try container.encode(sorted)
+        }
     }
 }

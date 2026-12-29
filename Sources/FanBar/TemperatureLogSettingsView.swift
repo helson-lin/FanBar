@@ -2,6 +2,42 @@ import AppKit
 import FanBarShared
 import SwiftUI
 
+/// Tracks the folder size shown on the History tab so switching folders hides
+/// the previous folder's total at once and ignores any late result from it.
+@MainActor
+final class TemperatureLogFolderUsage: ObservableObject {
+    typealias Reader = (URL, @escaping @MainActor (TemperatureLogUsage?) -> Void) -> Void
+
+    @Published private(set) var usage: TemperatureLogUsage?
+    private var selectedDirectory: URL?
+    private let readUsage: Reader
+
+    init(readUsage: @escaping Reader) {
+        self.readUsage = readUsage
+    }
+
+    convenience init(recorder: TemperatureLogRecorder) {
+        self.init { directory, completion in
+            recorder.readUsage(in: directory, completion: completion)
+        }
+    }
+
+    func usage(for directory: URL) -> TemperatureLogUsage? {
+        selectedDirectory == directory ? usage : nil
+    }
+
+    func refresh(in directory: URL) {
+        if selectedDirectory != directory {
+            selectedDirectory = directory
+            usage = nil
+        }
+        readUsage(directory) { [weak self] totals in
+            guard let self, self.selectedDirectory == directory else { return }
+            self.usage = totals
+        }
+    }
+}
+
 /// The History tab: what the log is for and one switch first, then how
 /// detailed to record (three purpose presets), then everything technical
 /// folded under Advanced. See docs/design/settings-log.html (v4).
@@ -10,6 +46,7 @@ struct TemperatureLogSettingsView: View {
     private var languageRawValue = FanBarLanguage.defaultValue
 
     @ObservedObject var controller: FanController
+    @StateObject private var folderUsage: TemperatureLogFolderUsage
 
     @AppStorage(TemperatureLogPreferences.enabledKey)
     private var enabled = false
@@ -21,17 +58,22 @@ struct TemperatureLogSettingsView: View {
     private var logTemperatures = true
     @AppStorage(TemperatureLogPreferences.logFanSpeedsKey)
     private var logFanSpeeds = true
-
-    @State private var usage: TemperatureLogUsage?
+    @AppStorage(TemperatureLogPreferences.directoryKey)
+    private var directoryPath = ""
 
     private var settings: TemperatureLogSettings { TemperatureLogSettings.current() }
+
+    init(controller: FanController) {
+        self.controller = controller
+        _folderUsage = StateObject(wrappedValue: TemperatureLogFolderUsage(recorder: controller.temperatureLog))
+    }
 
     var body: some View {
         Group {
             TemperatureLogOverviewCard(
                 controller: controller,
                 enabled: $enabled,
-                usage: usage,
+                usage: folderUsage.usage(for: settings.directory),
                 directory: settings.directory
             )
             if SettingsDisclosureRules.showsLogDetails(enabled: enabled) {
@@ -56,11 +98,12 @@ struct TemperatureLogSettingsView: View {
             refreshUsage()
             SettingsChrome.requestWindowRefit()
         }
+        .onChange(of: directoryPath) { _ in refreshUsage() }
         .environment(\.locale, (FanBarLanguage(rawValue: languageRawValue) ?? .system).locale)
     }
 
     private func refreshUsage() {
-        usage = TemperatureLogUsage.summarize(TemperatureLogRetention.files(in: settings.directory), now: Date())
+        folderUsage.refresh(in: settings.directory)
     }
 }
 
