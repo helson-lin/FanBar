@@ -211,6 +211,11 @@ struct MenuBarResourceSettings: View {
 
 /// Compact visual selector used for global default style or per-item override.
 struct MenuBarResourceStyleStrip: View {
+    static let chipSpacing: CGFloat = 6
+    static let chipHorizontalPadding: CGFloat = 4
+    static let titleFontSize: CGFloat = 11
+    static let previewMinimumScaleFactor: CGFloat = 0.85
+
     let selectedStyle: MenuBarResourceStyle
     let onSelect: (MenuBarResourceStyle) -> Void
     var sampleResource: MenuBarResource = .cpu
@@ -238,7 +243,7 @@ struct MenuBarResourceStyleStrip: View {
                         .lineLimit(1)
                 }
             }
-            HStack(spacing: 7) {
+            HStack(spacing: Self.chipSpacing) {
                 ForEach(MenuBarResourceStyle.allCases) { option in
                     styleChip(option)
                 }
@@ -261,6 +266,7 @@ struct MenuBarResourceStyleStrip: View {
                     style: option,
                     snapshot: sampleSnapshot
                 )
+                .minimumScaleFactor(Self.previewMinimumScaleFactor)
                 .frame(maxWidth: .infinity)
                 .frame(height: 26)
                 .background(
@@ -268,11 +274,11 @@ struct MenuBarResourceStyleStrip: View {
                         .fill(Color.primary.opacity(0.05))
                 )
                 Text(option.title)
-                    .font(.system(size: 11, weight: isSelected ? .semibold : .medium))
+                    .font(.system(size: Self.titleFontSize, weight: isSelected ? .semibold : .medium))
                     .foregroundColor(isSelected ? .accentColor : .secondary)
                     .lineLimit(1)
             }
-            .padding(.horizontal, 5)
+            .padding(.horizontal, Self.chipHorizontalPadding)
             .padding(.vertical, 5.5)
             .frame(maxWidth: .infinity)
             .background(

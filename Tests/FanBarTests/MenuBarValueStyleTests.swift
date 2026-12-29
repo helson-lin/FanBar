@@ -96,6 +96,8 @@ final class MenuBarValueStyleTests: XCTestCase {
     @MainActor
     func testStyleStripFitsWithinSettingsCardWidthAcrossAllLanguages() {
         let cardWidth = SettingsChrome.contentWidth - SettingsChrome.horizontalPadding * 2
+        let chipInnerWidth = styleChipInnerWidth(cardWidth: cardWidth)
+        let titleFont = NSFont.systemFont(ofSize: MenuBarResourceStyleStrip.titleFontSize, weight: .semibold)
         for language in FanBarLanguage.allCases {
             UserDefaults.standard.set(language.rawValue, forKey: FanBarLanguage.preferenceKey)
             let host = NSHostingView(
@@ -103,14 +105,122 @@ final class MenuBarValueStyleTests: XCTestCase {
                     selectedStyle: .value,
                     onSelect: { _ in }
                 )
-                .frame(width: cardWidth)
+            )
+            host.layoutSubtreeIfNeeded()
+            XCTAssertGreaterThan(host.fittingSize.width, 0, "Empty fitting width in \(language.rawValue)")
+            XCTAssertLessThanOrEqual(
+                host.fittingSize.width,
+                cardWidth,
+                "Style strip overflowed settings card in \(language.rawValue)"
+            )
+            for style in MenuBarResourceStyle.allCases {
+                let titleWidth = (style.title as NSString).size(withAttributes: [.font: titleFont]).width
+                XCTAssertLessThanOrEqual(
+                    titleWidth,
+                    chipInnerWidth,
+                    "Style chip title '\(style.title)' overflowed in \(language.rawValue)"
+                )
+            }
+        }
+    }
+
+    @MainActor
+    func testStyleStripPreviewFitsThreeDigitReadingsAcrossAllLanguages() {
+        let cardWidth = SettingsChrome.contentWidth - SettingsChrome.horizontalPadding * 2
+        let chipInnerWidth = styleChipInnerWidth(cardWidth: cardWidth)
+        XCTAssertEqual(MenuBarResourceStyleStrip.previewMinimumScaleFactor, 0.85, accuracy: 0.001)
+        let snapshot = threeDigitPreviewSnapshot()
+        let previewFont = MenuBarResourceRenderer.singleLineFont
+        for language in FanBarLanguage.allCases {
+            UserDefaults.standard.set(language.rawValue, forKey: FanBarLanguage.preferenceKey)
+            for resource in MenuBarResource.allCases {
+                for style in MenuBarResourceStyle.allCases {
+                    let previewWidth = styleChipPreviewWidth(
+                        resource: resource,
+                        style: style,
+                        snapshot: snapshot,
+                        previewFont: previewFont
+                    )
+                    XCTAssertLessThanOrEqual(
+                        previewWidth,
+                        chipInnerWidth,
+                        "Preview overflowed for \(resource) \(style) in \(language.rawValue)"
+                    )
+                }
+            }
+            let host = NSHostingView(
+                rootView: MenuBarResourceStyleStrip(
+                    selectedStyle: .label,
+                    onSelect: { _ in },
+                    sampleResource: .power,
+                    sampleSnapshot: snapshot
+                )
             )
             host.layoutSubtreeIfNeeded()
             XCTAssertLessThanOrEqual(
                 host.fittingSize.width,
-                cardWidth + 1,
-                "Style strip overflowed settings card in \(language.rawValue)"
+                cardWidth,
+                "Power style strip overflowed settings card in \(language.rawValue)"
             )
+        }
+    }
+
+    @MainActor
+    private func styleChipInnerWidth(cardWidth: CGFloat) -> CGFloat {
+        let stripContentWidth = cardWidth - SettingsChrome.rowHorizontalPadding * 2
+        let chipCount = CGFloat(MenuBarResourceStyle.allCases.count)
+        let chipWidth = (stripContentWidth - MenuBarResourceStyleStrip.chipSpacing * (chipCount - 1)) / chipCount
+        return chipWidth - MenuBarResourceStyleStrip.chipHorizontalPadding * 2
+    }
+
+    private func threeDigitPreviewSnapshot() -> MenuBarResourceSnapshot {
+        var usage = SystemUsage()
+        usage.cpuFraction = 1.0
+        usage.gpuFraction = 1.0
+        usage.memory = MemoryBreakdown(
+            appBytes: 100,
+            wiredBytes: 0,
+            compressedBytes: 0,
+            cachedBytes: 0,
+            fileBackedBytes: 0,
+            freeBytes: 0,
+            totalBytes: 100
+        )
+        var snapshot = MenuBarResourceSnapshot(
+            usage: usage,
+            power: SystemPowerReadout(watts: 128),
+            cpuHistory: MenuBarResourcePreviewLayout.sampleSparkline,
+            memoryHistory: MenuBarResourcePreviewLayout.sampleSparkline,
+            gpuHistory: MenuBarResourcePreviewLayout.sampleSparkline,
+            powerHistory: MenuBarResourcePreviewLayout.sampleSparkline,
+            thermal: MenuBarThermalResources(cpuCelsius: 100, averageFanRPM: 6_000)
+        )
+        snapshot.externalDrive = ExternalDriveTemperatureDisplay(
+            name: "SSD",
+            reading: .celsius(100),
+            history: [0.3]
+        )
+        return snapshot
+    }
+
+    @MainActor
+    private func styleChipPreviewWidth(
+        resource: MenuBarResource,
+        style: MenuBarResourceStyle,
+        snapshot: MenuBarResourceSnapshot,
+        previewFont: NSFont
+    ) -> CGFloat {
+        let content = MenuBarResourceItemContent.make(resource, snapshot: snapshot, style: style)
+        switch style {
+        case .sparkline, .stacked:
+            return MenuBarResourceRenderer.renderResourceImage(content, fixedSlotWidth: false).size.width
+        case .icon:
+            let textWidth = (content.title as NSString).size(withAttributes: [.font: previewFont]).width
+            return MenuBarResourcePreviewLayout.iconWidth + MenuBarResourcePreviewLayout.contentSpacing + textWidth
+        case .label:
+            return (content.title as NSString).size(withAttributes: [.font: previewFont]).width
+        case .value:
+            return (content.valueText as NSString).size(withAttributes: [.font: previewFont]).width
         }
     }
 }
