@@ -292,7 +292,7 @@ enum MenuBarResource: String, CaseIterable {
         switch style {
         case .sparkline, .stacked:
             return true
-        case .icon, .label:
+        case .icon, .label, .value:
             return false
         }
     }
@@ -321,6 +321,7 @@ enum MenuBarResourceStyle: String, CaseIterable, Identifiable {
     case stacked
     case icon
     case label
+    case value
 
     var id: String { rawValue }
 
@@ -330,6 +331,7 @@ enum MenuBarResourceStyle: String, CaseIterable, Identifiable {
         case .stacked: fanBarText("双行紧凑", "Stacked")
         case .icon: fanBarText("图标数值", "Icon")
         case .label: fanBarText("单行文字", "Label")
+        case .value: fanBarText("纯数值", "Value")
         }
     }
 }

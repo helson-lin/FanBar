@@ -88,6 +88,7 @@ enum JapaneseCatalog {
         "Sparkline": "折れ線",
         "Stacked": "2行表示",
         "Label": "ラベル",
+        "Value": "数値のみ",
         "Arrangement": "配置",
         "Merged": "統合",
         "Separate": "個別",

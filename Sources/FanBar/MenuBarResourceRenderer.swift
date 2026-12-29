@@ -92,6 +92,9 @@ enum MenuBarResourceRenderer {
             let split = measure("\(resource.label) ", font: singleLineFont)
                 + measure(resolvedBudget, font: singleLineFont)
             return ceil(max(combined, split))
+        case .value:
+            let resolvedBudget = budgetValueText ?? snapshot.widestValueText(for: resource, style: .value)
+            return ceil(measure(resolvedBudget, font: singleLineFont))
         }
     }
 
@@ -234,7 +237,7 @@ enum MenuBarResourceRenderer {
             return ceil(max(labelWidth, valueWidth))
         case .icon:
             return ceil(iconSide + iconSpacing + measure(content.title, font: singleLineFont))
-        case .label:
+        case .label, .value:
             return ceil(measure(content.title, font: singleLineFont))
         }
     }
@@ -279,6 +282,13 @@ enum MenuBarResourceRenderer {
             drawRightAlignedSingleLineText(
                 content.valueText,
                 minX: rect.minX + labelWidth,
+                in: rect,
+                ink: ink
+            )
+        case .value:
+            drawRightAlignedSingleLineText(
+                content.valueText,
+                minX: rect.minX,
                 in: rect,
                 ink: ink
             )
