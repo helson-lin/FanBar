@@ -333,4 +333,38 @@ final class TemperatureLogMaintenanceTests: XCTestCase {
         await fulfillment(of: [later], timeout: 5)
         XCTAssertEqual(totals.count, 3)
     }
+
+    @MainActor
+    func testFolderUsageHidesCachedTotalsOnSwitchIgnoresLateResultsAndShowsNewFolder() {
+        let folderA = directory.appendingPathComponent("folder-a", isDirectory: true)
+        let folderB = directory.appendingPathComponent("folder-b", isDirectory: true)
+        var pending: [(directory: URL, completion: @MainActor (TemperatureLogUsage?) -> Void)] = []
+        let folderUsage = TemperatureLogFolderUsage { folder, completion in
+            pending.append((folder, completion))
+        }
+
+        folderUsage.refresh(in: folderA)
+        XCTAssertEqual(pending.map(\.directory), [folderA])
+        let totalsA = TemperatureLogUsage(days: 2, bytes: 1_000)
+        pending.removeFirst().completion(totalsA)
+        XCTAssertEqual(folderUsage.usage(for: folderA), totalsA)
+        XCTAssertNil(folderUsage.usage(for: folderB), "cached totals belong only to the selected folder")
+
+        // A second scan for A is still in flight when the user switches to a slow B.
+        folderUsage.refresh(in: folderA)
+        XCTAssertEqual(folderUsage.usage(for: folderA), totalsA, "re-scanning the same folder keeps its readout")
+        let lateA = pending.removeFirst().completion
+
+        folderUsage.refresh(in: folderB)
+        XCTAssertEqual(pending.map(\.directory), [folderB], "switching to B triggers a read for B")
+        XCTAssertNil(folderUsage.usage, "cached A totals hide immediately on folder switch")
+        XCTAssertNil(folderUsage.usage(for: folderB))
+
+        lateA(TemperatureLogUsage(days: 9, bytes: 9_000))
+        XCTAssertNil(folderUsage.usage, "a late result from A is ignored")
+
+        let totalsB = TemperatureLogUsage(days: 5, bytes: 2_400)
+        pending.removeFirst().completion(totalsB)
+        XCTAssertEqual(folderUsage.usage(for: folderB), totalsB)
+    }
 }

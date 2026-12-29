@@ -217,9 +217,11 @@ final class TemperatureLogWriter: @unchecked Sendable {
         do {
             let columns = TemperatureLogFormat.columns(for: settings)
             let baseURL = baseURL(for: sample.date, settings: settings)
-            if baseURL != openedBaseURL || columns != openedColumns || !openedFileIsInPlace() {
+            let sameTarget = baseURL == openedBaseURL && columns == openedColumns
+            if !sameTarget || !openedFileIsInPlace() {
                 closeFile()
-                openedURL = try openFile(baseURL: baseURL, settings: settings, date: sample.date)
+                let preferredURL = sameTarget ? (openedURL ?? baseURL) : baseURL
+                openedURL = try openFile(preferredURL: preferredURL, baseURL: baseURL, settings: settings, date: sample.date)
                 openedBaseURL = baseURL
                 openedColumns = columns
             }
@@ -228,7 +230,6 @@ final class TemperatureLogWriter: @unchecked Sendable {
             setStatus(.recording(fileName: openedURL.lastPathComponent))
         } catch {
             closeFile()
-            openedBaseURL = nil
             setStatus(.failed)
         }
     }
@@ -259,11 +260,12 @@ final class TemperatureLogWriter: @unchecked Sendable {
         return settings.directory.appendingPathComponent(name)
     }
 
-    /// Opens `baseURL` for appending and returns the URL actually used.
-    private func openFile(baseURL: URL, settings: TemperatureLogSettings, date: Date) throws -> URL {
+    /// Opens `preferredURL` (or `baseURL` with a timestamp suffix on collision) for appending
+    /// and returns the URL actually used.
+    private func openFile(preferredURL: URL, baseURL: URL, settings: TemperatureLogSettings, date: Date) throws -> URL {
         try FileManager.default.createDirectory(at: settings.directory, withIntermediateDirectories: true)
         let header = TemperatureLogFormat.header(for: settings)
-        var url = baseURL
+        var url = preferredURL
         let name = baseURL.deletingPathExtension().lastPathComponent
         let stamp = Self.stamp(date, format: "yyyy-MM-dd HH-mm-ss")
         var collision = 0
@@ -304,9 +306,11 @@ final class TemperatureLogWriter: @unchecked Sendable {
     private static func firstLine(of url: URL) -> String? {
         guard let reader = try? FileHandle(forReadingFrom: url) else { return nil }
         defer { try? reader.close() }
-        guard let data = try? reader.read(upToCount: 4096), let text = String(data: data, encoding: .utf8) else { return nil }
-        let line = text.split(separator: "\n", maxSplits: 1, omittingEmptySubsequences: false).first.map(String.init) ?? ""
-        return line.replacingOccurrences(of: "\u{FEFF}", with: "").trimmingCharacters(in: .newlines)
+        guard let data = try? reader.read(upToCount: 4096), !data.isEmpty else { return nil }
+        let lineBytes = data.firstIndex(of: 0x0A).map { data[..<$0] } ?? data
+        // Check CR before decoding so CRLF headers stay untouched and later UTF-8 bytes cannot break decoding.
+        guard !lineBytes.contains(0x0D), let line = String(data: lineBytes, encoding: .utf8) else { return nil }
+        return line.replacingOccurrences(of: "\u{FEFF}", with: "")
     }
 }
 
