@@ -97,6 +97,8 @@ final class FanController: ObservableObject {
         let detail: String?
         /// Connection failures can be resolved from Login Items settings.
         var offersHelperSettings: Bool { recovery == .openHelperSettings }
+        /// Associates a restore-failure banner with the unconfirmed hand-back session it came from.
+        let unconfirmedHandBackSessionID: UInt64?
 
         init(kind: Kind, message: String, offersHelperSettings: Bool = false) {
             self.init(
@@ -121,7 +123,8 @@ final class FanController: ObservableObject {
             safety: LocalizedControlText? = nil,
             isRisk: Bool = false,
             recovery: Recovery? = nil,
-            detail: String? = nil
+            detail: String? = nil,
+            unconfirmedHandBackSessionID: UInt64? = nil
         ) {
             self.kind = kind
             self.localizedMessage = localizedMessage
@@ -130,6 +133,7 @@ final class FanController: ObservableObject {
             self.isRisk = isRisk
             self.recovery = recovery
             self.detail = detail
+            self.unconfirmedHandBackSessionID = unconfirmedHandBackSessionID
         }
     }
 
@@ -325,9 +329,15 @@ final class FanController: ObservableObject {
     var isPausedForSleep: Bool { sleepCoordinator.isPausedForSleep }
     private var reapplyTask: Task<Void, Never>?
     private var failedReapplies = 0
+    /// Preserves a pending mode reapplication while a user switch or curve write is in flight.
+    private var needsPendingReapply = false
+    /// Keeps a forced curve write pending across missing temperature samples until one succeeds.
+    private var needsForcedCurveApply = false
     /// When FanBar last asked a lost helper to hand the fans back; nil once a helper has
     /// confirmed it. Until then nobody knows who drives the fans.
     @Published private var unconfirmedHandBackAt: Date?
+    private var unconfirmedHandBackSessionID: UInt64 = 0
+    private var unconfirmedHandBackInFlight = false
     var isFanOwnerKnown: Bool { unconfirmedHandBackAt == nil }
     private static let maximumFailedReapplies = 3
     private var helperMigrationAttempted = false
@@ -551,10 +561,7 @@ final class FanController: ObservableObject {
         }
         helperClient.onConnectionReset = { [weak self] in
             Task { @MainActor in
-                guard let self else { return }
-                self.failedReapplies = 0
-                self.refreshServiceStatus()
-                self.scheduleReapplyCurrentMode(after: min(1, self.systemPowerRuntime.reapplyDelay))
+                self?.handleHelperConnectionReset()
             }
         }
         powerObserver = self.systemPowerRuntime.startObserver { [weak self] event in
@@ -594,12 +601,18 @@ final class FanController: ObservableObject {
         if effect.cancelReapply {
             reapplyTask?.cancel()
             reapplyTask = nil
+            needsPendingReapply = false
         }
         if effect.clearPendingCurveApply {
             pendingCurveHardwareApply = false
         }
         if effect.pauseRestoreTimer {
             pauseAutomaticRestoreTasks()
+        }
+        if effect.scheduleReapply {
+            // Reconcile a lost, disabled service before resuming the restore timer so an
+            // expiring timer cannot announce normal macOS control without confirmation.
+            refreshServiceStatus()
         }
         if let remaining = effect.resumeRestoreInterval {
             resumeAutomaticRestore(remaining: remaining)
@@ -627,30 +640,73 @@ final class FanController: ObservableObject {
         scheduleAutomaticRestore(interval: remaining)
     }
 
+    private func handleHelperConnectionReset() {
+        failedReapplies = 0
+        if mode == .temperatureCurve {
+            needsForcedCurveApply = true
+        }
+        refreshServiceStatus()
+        scheduleReapplyCurrentMode(after: min(1, systemPowerRuntime.reapplyDelay))
+    }
+
     /// The helper is gone and may not come back: stop claiming control of the fans.
     private func endSessionAfterServiceLoss(trigger: RestoreTrigger = .serviceStopped) {
         let resumable = currentResumableMode
         let sessionDuration = automaticRestoreDuration
         failedReapplies = 0
+        needsPendingReapply = false
+        reapplyTask?.cancel()
+        reapplyTask = nil
         mode = .automatic
         clearTemperatureCurveState()
         clearAutomaticRestore()
         clearModeActionFeedback()
         messageText = Self.unreachableServiceTitle
         announceHandBack(of: resumable, trigger: trigger, duration: sessionDuration)
+        unconfirmedHandBackSessionID += 1
         unconfirmedHandBackAt = .distantPast
         requestUnconfirmedHandBack()
     }
 
+    private func needsUnconfirmedHandBack(for sessionID: UInt64) -> Bool {
+        unconfirmedHandBackAt != nil && unconfirmedHandBackSessionID == sessionID
+    }
+
+    private func confirmUnconfirmedHandBack(for sessionID: UInt64) {
+        guard unconfirmedHandBackSessionID == sessionID else { return }
+        unconfirmedHandBackAt = nil
+        if modeActionFeedback?.unconfirmedHandBackSessionID == sessionID {
+            clearModeActionFeedback()
+        }
+    }
+
     /// A crashed helper left the fans at their last target; a new one can still hand them back.
-    /// Keeps asking at the pace of the service-status check until one confirms it.
+    /// Keeps at most one restore in flight and paces retries with the service-status check.
     private func requestUnconfirmedHandBack() {
         let now = systemPowerRuntime.now()
         guard let last = unconfirmedHandBackAt,
+              !unconfirmedHandBackInFlight,
               now.timeIntervalSince(last) >= Self.settledServiceStatusInterval,
               helperState == .enabled, mode == .automatic, !isPausedForSleep else { return }
-        unconfirmedHandBackAt = now
-        handBackInBackground()
+        startUnconfirmedHandBack(sessionID: unconfirmedHandBackSessionID)
+    }
+
+    private func startUnconfirmedHandBack(sessionID: UInt64) {
+        unconfirmedHandBackInFlight = true
+        let previous = handBackTask
+        handBackTask = Task { [weak self, helperClient] in
+            await previous?.value
+            guard let self else { return }
+            defer { self.unconfirmedHandBackInFlight = false }
+            guard self.needsUnconfirmedHandBack(for: sessionID),
+                  self.helperState == .enabled,
+                  self.mode == .automatic,
+                  !self.isBusy,
+                  !self.isPausedForSleep else { return }
+            self.unconfirmedHandBackAt = self.systemPowerRuntime.now()
+            guard (try? await helperClient.restoreAutomatic()) != nil else { return }
+            self.confirmUnconfirmedHandBack(for: sessionID)
+        }
     }
 
     /// A repeated fixed speed failed. While no helper can be reached, launchd may still be
@@ -682,6 +738,10 @@ final class FanController: ObservableObject {
 
     private func completeControlSwitch(resetsAutomaticRestore: Bool) {
         unconfirmedHandBackAt = nil
+        needsPendingReapply = false
+        reapplyTask?.cancel()
+        reapplyTask = nil
+        failedReapplies = 0
         let resumeInterval = sleepCoordinator.noteExplicitControlSwitchSucceeded(
             resetsAutomaticRestore: resetsAutomaticRestore
         )
@@ -699,23 +759,37 @@ final class FanController: ObservableObject {
 
     private func scheduleReapplyCurrentMode(after delay: TimeInterval) {
         reapplyTask?.cancel()
-        let retryDelay = systemPowerRuntime.reapplyDelay
-        reapplyTask = Task { @MainActor [weak self] in
-            // Retry a few times; the first write after wake or a reset can time out.
-            for attempt in 0..<3 {
-                let wait = attempt == 0 ? delay : retryDelay
-                do {
-                    try await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
-                } catch {
-                    return
-                }
-                guard let self, !Task.isCancelled, !self.isPausedForSleep else { return }
-                guard self.isBusy || self.curveUpdateTask != nil else {
-                    self.reapplyCurrentMode()
-                    return
-                }
-            }
+        reapplyTask = nil
+        guard mode != .automatic, !isPausedForSleep else {
+            needsPendingReapply = false
+            return
         }
+        needsPendingReapply = true
+        reapplyTask = Task { @MainActor [weak self] in
+            do {
+                try await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+            } catch {
+                return
+            }
+            guard let self, !Task.isCancelled else { return }
+            self.reapplyTask = nil
+            guard !self.isPausedForSleep else { return }
+            // Waiting for an in-flight switch must not exhaust recovery; resume once it settles.
+            guard !self.isBusy, self.curveUpdateTask == nil else { return }
+            self.needsPendingReapply = false
+            self.reapplyCurrentMode()
+        }
+    }
+
+    private func resumePendingReapplyIfNeeded() {
+        guard !isBusy, curveUpdateTask == nil, !isPausedForSleep, mode != .automatic else { return }
+        if helperClient.isConnectionLost, helperState != .enabled {
+            endSessionAfterServiceLoss()
+            return
+        }
+        guard needsPendingReapply, reapplyTask == nil else { return }
+        needsPendingReapply = false
+        reapplyCurrentMode()
     }
 
     private func reapplyCurrentMode() {
@@ -723,6 +797,7 @@ final class FanController: ObservableObject {
         case .automatic:
             break
         case .temperatureCurve:
+            needsForcedCurveApply = true
             if let reading = latestThermalReading() {
                 updateTemperatureCurve(using: reading, force: true)
             }
@@ -986,6 +1061,9 @@ final class FanController: ObservableObject {
             }
             let result = await CompatibilityControlTest.run(client: helperClient, curveFraction: fraction)
             compatibilityControlNeedsRestore = !result.restored
+            if result.didConfirmRestore {
+                confirmUnconfirmedHandBack(for: unconfirmedHandBackSessionID)
+            }
             if !Task.isCancelled {
                 if result.manual != .unverified {
                     manualControlFailure = result.manualFailure
@@ -1157,6 +1235,7 @@ final class FanController: ObservableObject {
                 if resetsAutomaticRestore { switchFeedback = .ended(successfully: false) }
             }
             isBusy = false
+            resumePendingReapplyIfNeeded()
         }
     }
 
@@ -1819,6 +1898,7 @@ final class FanController: ObservableObject {
                 mode = .temperatureCurve
                 curveTemperatureCelsius = temperature
                 curveOutputFraction = fraction
+                needsForcedCurveApply = false
                 completeControlSwitch(resetsAutomaticRestore: resetsAutomaticRestore)
                 updateCurveMessage()
                 if let readings = try? await helperClient.fans() {
@@ -1834,40 +1914,52 @@ final class FanController: ObservableObject {
                 if resetsAutomaticRestore { switchFeedback = .ended(successfully: false) }
             }
             isBusy = false
+            resumePendingReapplyIfNeeded()
         }
     }
 
     private func updateTemperatureCurve(using reading: ThermalReading, force: Bool = false) {
+        if force, mode == .temperatureCurve {
+            needsForcedCurveApply = true
+        }
         guard mode == .temperatureCurve,
               !isBusy,
               !isPausedForSleep,
               curveUpdateTask == nil else { return }
         guard let temperature = controlTemperature(from: reading) else {
-            curveMissingTemperatureSamples += 1
-            // Idle GPUs briefly drop out of the sensor list; only give up
-            // after ~30 s with no usable chip temperature at all.
-            if curveMissingTemperatureSamples >= 15 {
-                messageText = LocalizedControlText {
-                    fanBarText("温度传感器不可用，正在恢复系统控制…", "Temperature sensor unavailable; restoring system control…")
-                }
-                restoreAutomatic(trigger: .missingTemperature(curveProfile.sensor))
-            }
+            recordMissingCurveTemperature()
             return
         }
         curveMissingTemperatureSamples = 0
 
-        let fraction = targetCurveFraction(for: temperature, force: force)
+        let shouldForce = force || needsForcedCurveApply
+        let fraction = targetCurveFraction(for: temperature, force: shouldForce)
         curveTemperatureCelsius = temperature
         guard FanCurveControlTarget.shouldApply(
             targetFraction: fraction,
             previousFraction: curveOutputFraction,
             profile: curveProfile,
-            force: force
+            force: shouldForce
         ) else {
             updateCurveMessage()
             return
         }
 
+        startCurveHardwareWrite(fraction)
+    }
+
+    private func recordMissingCurveTemperature() {
+        curveMissingTemperatureSamples += 1
+        // Idle GPUs briefly drop out of the sensor list; only give up
+        // after ~30 s with no usable chip temperature at all.
+        guard curveMissingTemperatureSamples >= 15 else { return }
+        messageText = LocalizedControlText {
+            fanBarText("温度传感器不可用，正在恢复系统控制…", "Temperature sensor unavailable; restoring system control…")
+        }
+        restoreAutomatic(trigger: .missingTemperature(curveProfile.sensor))
+    }
+
+    private func startCurveHardwareWrite(_ fraction: Float) {
         curveUpdateTask = Task { @MainActor [weak self] in
             guard let self else { return }
             defer {
@@ -1876,12 +1968,14 @@ final class FanController: ObservableObject {
                     self.pendingCurveHardwareApply = false
                     self.scheduleCurveHardwareApply()
                 }
+                self.resumePendingReapplyIfNeeded()
             }
             do {
                 try await self.helperClient.setCoolingFraction(fraction)
                 guard self.mode == .temperatureCurve else { return }
                 self.curveLockoutBreaker.reset()
                 self.curveOutputFraction = fraction
+                self.needsForcedCurveApply = false
                 self.updateCurveMessage()
             } catch {
                 // A transient failure (sleep, helper restart) is not compatibility evidence.
@@ -1984,6 +2078,7 @@ final class FanController: ObservableObject {
         curveTemperatureCelsius = nil
         curveOutputFraction = nil
         curveMissingTemperatureSamples = 0
+        needsForcedCurveApply = false
         curveLockoutBreaker.reset()
     }
 
@@ -2045,10 +2140,9 @@ final class FanController: ObservableObject {
 
     private func handBackInBackground() {
         let previous = handBackTask
-        handBackTask = Task { [weak self, helperClient] in
+        handBackTask = Task { [helperClient] in
             await previous?.value
-            guard (try? await helperClient.restoreAutomatic()) != nil else { return }
-            self?.unconfirmedHandBackAt = nil
+            try? await helperClient.restoreAutomatic()
         }
     }
 
@@ -2119,6 +2213,11 @@ final class FanController: ObservableObject {
         let resumable = currentResumableMode
         let sessionDuration = automaticRestoreDuration
         guard helperState == .enabled else {
+            if helperClient.isConnectionLost, mode != .automatic {
+                endSessionAfterServiceLoss(trigger: trigger == .user ? .user : .serviceStopped)
+                completeAutomaticRestoreSwitch(trigger: trigger)
+                return
+            }
             mode = .automatic
             clearTemperatureCurveState()
             clearAutomaticRestore()
@@ -2127,6 +2226,11 @@ final class FanController: ObservableObject {
             announceHandBack(of: resumable, trigger: trigger, duration: sessionDuration)
             return
         }
+        // Automatic was explicitly requested: cancel any queued reapply of the old manual mode
+        // so a failed restore (e.g. SMC refusal after wake) never replays the prior speed.
+        needsPendingReapply = false
+        reapplyTask?.cancel()
+        reapplyTask = nil
         isBusy = true
         switchFeedback = .began
         let progress = LocalizedControlText { fanBarText("正在恢复系统控制…", "Restoring system control…") }
@@ -2139,6 +2243,10 @@ final class FanController: ObservableObject {
                 try await helperClient.restoreAutomatic()
                 mode = .automatic
                 unconfirmedHandBackAt = nil
+                needsPendingReapply = false
+                reapplyTask?.cancel()
+                reapplyTask = nil
+                failedReapplies = 0
                 clearTemperatureCurveState()
                 clearAutomaticRestore()
                 completeAutomaticRestoreSwitch(trigger: trigger)
@@ -2165,6 +2273,7 @@ final class FanController: ObservableObject {
                 messageText = failure
                 if compatibilityControlMessage != nil { compatibilityControlText = failure }
                 let isConnection = helperSettingsActionNeeded(for: error)
+                let feedbackSessionID = unconfirmedHandBackAt == nil ? nil : unconfirmedHandBackSessionID
                 modeActionFeedback = ModeActionFeedback(
                     kind: .failure,
                     localizedMessage: failure,
@@ -2174,7 +2283,8 @@ final class FanController: ObservableObject {
                     safety: safetyLine(),
                     isRisk: true,
                     recovery: isConnection ? .openHelperSettings : .retry(.restore),
-                    detail: error.localizedDescription
+                    detail: error.localizedDescription,
+                    unconfirmedHandBackSessionID: feedbackSessionID
                 )
                 switchFeedback = .ended(successfully: false)
                 if triggeredByTimer, mode != .automatic {
@@ -2182,6 +2292,7 @@ final class FanController: ObservableObject {
                 }
             }
             isBusy = false
+            resumePendingReapplyIfNeeded()
         }
     }
 

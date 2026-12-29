@@ -77,11 +77,12 @@ FanBar 0.16.0 将联动页算进应用，再把应用和压缩内存相加作为
 
 修复：
 - `HelperClient` 在曾经应答过的连接丢失时通知一次；从未应答的连接和自身主动关闭的连接不通知，避免服务不可用时无限重试。
-- 控制器收到通知后立即检查服务状态，并重新应用当前模式。固定转速连续三次连不上服务时结束会话，切回自动并显示提示；服务已被关闭时直接结束会话。仅状态变化而连接仍可用时保持会话。睡眠期间不写入，完整唤醒后再处理。
+- 控制器收到通知后立即检查服务状态，并重新应用当前模式。固定转速连续三次连不上服务时结束会话，切回自动并显示提示；服务已被关闭时直接结束会话。仅状态变化而连接仍可用时保持会话。睡眠期间不写入，完整唤醒后先核对服务状态再恢复定时器和重新应用，避免定时器抢在刷新前宣布未确认的 macOS 接管。
+- 曲线模式的强制重写状态在短暂缺温期间持续保留，温度恢复原值后仍会下发而不被死区吞掉；等待忙碌切换期间不消耗重写次数，切换成功后覆盖恢复，失败后立即接续恢复或结束旧会话。
 - 服务丢失或无响应时，用户选择自动或定时结束的请求即使失败也会结束会话，不再重写旧转速；此前恢复请求失败后，待执行的重新应用会覆盖用户的选择（超时路径早已存在同样问题）。
-- 在 Helper 确认交回之前，界面不再声称由 macOS 管理；每 30 秒重试一次交回请求。
+- 在 Helper 确认交回之前，界面不再声称由 macOS 管理；每 30 秒最多保持一个未确认交回请求在途，并在挂起恢复后重新检查休眠、模式与会话状态；后台确认成功后自动清除对应的恢复失败横幅，但不影响之后的无关错误。
 
-回归测试：`HelperConnectionLossTests` 通过匿名 `NSXPCListener` 使用真实 XPC 连接，覆盖固定转速、稳定曲线、服务不可达、服务被关闭、仅状态变化、睡眠、未应答连接、超时、丢失期间选择自动、定时结束，以及新 Helper 拒绝写入；`FanControllerSleepTests` 覆盖恢复请求超时和唤醒后重写失败不计入兼容性证据；`ControlNoticeTests.testServiceStoppedNoticeNamesTheEndedModeAndOffersARetry` 覆盖提示文案。规格见 [011](../plans/011-helper-connection-loss-spec.md)。
+回归测试：`HelperConnectionLossTests` 与 `HelperConnectionLossEdgeTests` 通过匿名 `NSXPCListener` 使用真实 XPC 连接，覆盖固定转速、稳定曲线、服务不可达、服务被关闭、仅状态变化、睡眠与唤醒定时竞态、短暂缺温后曲线恢复、忙碌切换不耗尽恢复次数、未确认交回合并与休眠重检、匹配失败横幅清理与无关错误保留、未应答连接、超时、丢失期间选择自动、定时结束，以及新 Helper 拒绝写入；`FanControllerSleepTests` 覆盖恢复请求超时和唤醒后重写失败不计入兼容性证据；`ControlNoticeTests.testServiceStoppedNoticeNamesTheEndedModeAndOffersARetry` 覆盖提示文案。规格见 [011](../plans/011-helper-connection-loss-spec.md)。
 
 影响范围：仅主程序的控制路径与提示。未改动 Helper、`FanBarHelperProtocol`、SMC 转速上下限、CLI、存储键或文件格式。
 
