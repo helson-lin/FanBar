@@ -58,6 +58,8 @@ final class PanelLabelFitTests: XCTestCase {
                      trailing: CGFloat(0))
                 })
             }
+            cases.append((FanMenu.calmStatusParts(isManual: false, isOwnerKnown: false,
+                                                  focus: ThermalFocus(part: .cpu, celsius: 105)), 0))
             // In manual mode the restore countdown follows the last line.
             cases.append((FanMenu.calmStatusParts(isManual: true, focus: nil), FanMenu.restoreMenuWidth))
             for item in cases {
@@ -121,6 +123,16 @@ final class PanelLabelFitTests: XCTestCase {
         XCTAssertTrue(PanelHeaderStatus.trailingFits(after: calm, weight: .regular,
                                                      trailingWidth: trailing, fitting: width))
         XCTAssertTrue(PanelHeaderStatus.trailingFits(after: alert, weight: .semibold, trailingWidth: 0, fitting: 1))
+    }
+
+    @MainActor
+    func testStatusDoesNotNameMacOSWhileNobodyKnowsWhoDrivesTheFans() {
+        use(.english)
+        let hot = ThermalFocus(part: .cpu, celsius: 110)
+        XCTAssertEqual(FanMenu.calmStatusParts(isManual: false, isOwnerKnown: false, focus: ThermalFocus(part: .cpu, celsius: 64)),
+                       ["Can't reach the control service", "CPU 64°"])
+        XCTAssertEqual(FanMenu.alertStatusParts(hot, mode: .automatic, isOwnerKnown: false), ["CPU average is very hot"])
+        XCTAssertFalse(ThermalAlertFormatting.overheatDetail(for: hot, mode: .automatic, isOwnerKnown: false).contains("macOS"))
     }
 
     @MainActor

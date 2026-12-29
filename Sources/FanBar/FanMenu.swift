@@ -357,13 +357,13 @@ struct FanMenu: View {
     }
 
     /// One sentence that answers "how is it right now", naming the part when one is past its limit.
-    static func alertStatusParts(_ focus: ThermalFocus, mode: FanController.Mode) -> [String] {
+    static func alertStatusParts(_ focus: ThermalFocus, mode: FanController.Mode, isOwnerKnown: Bool = true) -> [String] {
         let part = focus.part.name
         if focus.level == .warm {
             return [fanBarFormat("%@温度偏高", "%@ is running warm", part)]
         }
         // macOS raises fan speed for hot chips on its own; a hot SSD or battery it may not.
-        guard mode == .automatic, [.cpu, .gpu].contains(focus.part) else {
+        guard mode == .automatic, isOwnerKnown, [.cpu, .gpu].contains(focus.part) else {
             return [fanBarFormat("%@温度很高", "%@ is very hot", part)]
         }
         return [fanBarFormat("%@温度很高", "%@ is very hot", part), fanBarText("系统已提速", "macOS has sped up the fans")]
@@ -377,8 +377,10 @@ struct FanMenu: View {
     private var subtitle: some View {
         let isAlert = focus?.isAlert == true
         let parts = isAlert
-            ? focus.map { Self.alertStatusParts($0, mode: controller.mode) } ?? []
-            : Self.calmStatusParts(isManual: isManual, focus: focus, unit: temperatureUnit)
+            ? focus.map { Self.alertStatusParts($0, mode: controller.mode, isOwnerKnown: controller.isFanOwnerKnown) } ?? []
+            : Self.calmStatusParts(
+                isManual: isManual, isOwnerKnown: controller.isFanOwnerKnown, focus: focus, unit: temperatureUnit
+            )
         let indicatorWidth: CGFloat = level == .hot ? Self.hotIndicatorWidth : Self.calmIndicatorWidth
         let weight: NSFont.Weight = isAlert ? .semibold : .regular
         let trailingWidth = isManual ? Self.restoreMenuWidth : 0
@@ -437,13 +439,17 @@ struct FanMenu: View {
     }
 
     /// "风扇正常 · macOS 控制 · CPU 65°": names what is normal and who is in control.
+    /// After a lost service that is unknown until a helper confirms the hand-back.
     static func calmStatusParts(
         isManual: Bool,
+        isOwnerKnown: Bool = true,
         focus: ThermalFocus?,
         unit: FanBarTemperatureUnit = .current
     ) -> [String] {
         let owner = isManual ? fanBarText("FanBar 控制", "FanBar in control") : fanBarText("macOS 控制", "macOS in control")
-        var parts = [fanBarText("风扇正常", "Fans normal"), owner]
+        var parts = isManual || isOwnerKnown
+            ? [fanBarText("风扇正常", "Fans normal"), owner]
+            : [FanController.unreachableServiceTitle.text]
         if !isManual, let focus {
             parts.append("\(focus.part.headerName) \(unit.formatCompact(celsius: focus.celsius))")
         }
@@ -906,6 +912,7 @@ struct FanMenu: View {
     private static func noticeSymbol(_ notice: ControlNotice) -> String {
         if case .handedBack(_, .missingTemperature, _, _) = notice { return "thermometer" }
         if case .handedBack(_, .smcRejectingWrites, _, _) = notice { return "exclamationmark.triangle" }
+        if case .handedBack(_, .serviceStopped, _, _) = notice { return "exclamationmark.triangle" }
         return "arrow.uturn.backward"
     }
 
@@ -931,7 +938,8 @@ struct FanMenu: View {
                 selected: duration
             ) { controller.turnOnAgain(mode, for: $0) }
         case .handedBack(let mode, .missingTemperature, let duration, _),
-             .handedBack(let mode, .smcRejectingWrites, let duration, _):
+             .handedBack(let mode, .smcRejectingWrites, let duration, _),
+             .handedBack(let mode, .serviceStopped, let duration, _):
             PanelTextButton {
                 controller.turnOnAgain(mode, for: duration)
             } label: {
@@ -1093,7 +1101,9 @@ struct FanMenu: View {
     }
 
     private func overheatDetail(_ focus: ThermalFocus) -> String {
-        ThermalAlertFormatting.overheatDetail(for: focus, mode: controller.mode, unit: temperatureUnit)
+        ThermalAlertFormatting.overheatDetail(
+            for: focus, mode: controller.mode, isOwnerKnown: controller.isFanOwnerKnown, unit: temperatureUnit
+        )
     }
 
     private var unavailableState: some View {

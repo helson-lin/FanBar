@@ -12,6 +12,7 @@ final class FakeFanControlClient: FanControlClient, @unchecked Sendable {
         set { lock.withLock { _onConnectionReset = newValue } }
     }
 
+    nonisolated let isConnectionLost = false
     var fanReadings: [FanReading] = FakeFanReadingSource().readings
     var fixedWrites: [Int] = []
     var fractionWrites: [Float] = []
@@ -479,5 +480,45 @@ final class FanControllerSleepTests: XCTestCase {
         XCTAssertTrue(controller.canAttemptSMCLockoutRecovery)
         controller.refresh()
         XCTAssertEqual(applied, [.builtIn(.performance)])
+    }
+
+    @MainActor
+    func testFailedRepeatAfterWakeIsNotCompatibilityEvidence() async throws {
+        let harness = try FakePowerHarness()
+        let helper = FakeFanControlClient()
+        let controller = makeController(helper: helper, harness: harness)
+        controller.setFixedRPM(3_000)
+        await waitUntilIdle(controller)
+
+        harness.deliver(Self.sleep)
+        helper.writeError = HelperClientError(message: "timed out", isConnectionFailure: true, isTimeout: true)
+        harness.deliver(Self.fullWake)
+        await waitBriefly()
+        await waitUntilIdle(controller)
+        XCTAssertEqual(controller.modeActionFeedback?.kind, .failure)
+
+        XCTAssertEqual(controller.manualControlEvidence, .requestSucceeded)
+        XCTAssertNil(controller.manualControlFailure)
+    }
+
+    /// The helper hands back when the client drops a connection that timed out, so repeating
+    /// the old speed would override the user's choice.
+    @MainActor
+    func testTimedOutRestoreIsNotOverriddenByTheOldSpeed() async throws {
+        let harness = try FakePowerHarness()
+        let helper = FakeFanControlClient()
+        let controller = makeController(helper: helper, harness: harness)
+        controller.setFixedRPM(3_000)
+        await waitUntilIdle(controller)
+
+        helper.writeError = HelperClientError(message: "timed out", isConnectionFailure: true, isTimeout: true)
+        controller.setAutomatic()
+        await waitUntilIdle(controller)
+        helper.writeError = nil
+        helper.onConnectionReset?()
+        await waitBriefly()
+
+        XCTAssertEqual(controller.mode, .automatic)
+        XCTAssertEqual(helper.fixedWrites, [3_000])
     }
 }

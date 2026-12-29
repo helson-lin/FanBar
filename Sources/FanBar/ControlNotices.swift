@@ -14,6 +14,8 @@ enum HandBackReason: Equatable {
     case missingTemperature(FanCurveSensor)
     /// The SMC kept refusing fan-mode writes; FanBar retries in the background.
     case smcRejectingWrites
+    /// The helper exited and could not be reached again.
+    case serviceStopped
 }
 
 /// Something FanBar did, or is about to do, on its own. The panel shows it
@@ -98,7 +100,17 @@ enum ControlNoticeText {
                 "The SMC is refusing fan writes for now; %@ handed back to macOS and FanBar will keep retrying",
                 modeName(mode, controller: controller)
             )
+        case .handedBack(let mode, .serviceStopped, _, _):
+            return serviceStoppedMessage(mode, controller: controller)
         }
+    }
+
+    private static func serviceStoppedMessage(_ mode: ResumableMode, controller: FanController) -> String {
+        fanBarFormat(
+            "控制服务已停止，%@已结束",
+            "The control service stopped; %@ ended",
+            modeName(mode, controller: controller)
+        )
     }
 
     static func notificationContent(
@@ -151,6 +163,13 @@ enum ControlNoticeText {
                 "Common after sleep; usually clears in minutes. macOS runs the fans while FanBar retries."
             )
             content.categoryIdentifier = HandBackNotification.smcRejectingWritesCategory
+        case .handedBack(let mode, .serviceStopped, _, _):
+            content.title = serviceStoppedMessage(mode, controller: controller)
+            content.body = fanBarText(
+                "FanBar 不再控制风扇。打开面板可以重试。",
+                "FanBar no longer controls the fans. Open the panel to try again."
+            )
+            content.categoryIdentifier = HandBackNotification.serviceStoppedCategory
         }
         return content
     }
@@ -167,6 +186,7 @@ enum HandBackNotification {
     static let endedCategory = "fanbar.hand-back.ended"
     static let missingTemperatureCategory = "fanbar.hand-back.missing-temperature"
     static let smcRejectingWritesCategory = "fanbar.hand-back.smc-rejecting-writes"
+    static let serviceStoppedCategory = "fanbar.hand-back.service-stopped"
 
     static let keepSameAction = "fanbar.hand-back.keep-same"
     static let keepOnAction = "fanbar.hand-back.keep-on"
@@ -197,6 +217,7 @@ enum HandBackNotification {
             UNNotificationCategory(identifier: endedCategory, actions: [turnOnAgain], intentIdentifiers: []),
             UNNotificationCategory(identifier: missingTemperatureCategory, actions: [retry], intentIdentifiers: []),
             UNNotificationCategory(identifier: smcRejectingWritesCategory, actions: [retry], intentIdentifiers: []),
+            UNNotificationCategory(identifier: serviceStoppedCategory, actions: [retry], intentIdentifiers: []),
         ]
     }
 }

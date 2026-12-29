@@ -20,6 +20,8 @@ struct CompatibilityControlTestResult {
     var manualFailure: CompatibilityControlFailure?
     var curveFailure: CompatibilityControlFailure?
     var restored = true
+    /// True only when this run actually sent `restoreAutomatic()` and confirmed automatic readback.
+    var didConfirmRestore = false
     var restoreError: String?
     var controlError: String?
     var restoreFailure: Error?
@@ -97,6 +99,7 @@ enum CompatibilityControlTest {
             // Also restore after a failed/timeout write: it may have partly applied.
             // Do not check cancellation here; closing the view must still restore.
             result.restored = false
+            result.didConfirmRestore = false
             result.clearRestoreError()
             for _ in 0..<2 {
                 do {
@@ -110,6 +113,7 @@ enum CompatibilityControlTest {
                         let feedback = try await client.fans()
                         if !feedback.isEmpty, feedback.allSatisfy({ !$0.isManual }) {
                             result.restored = true
+                            result.didConfirmRestore = true
                             result.clearRestoreError()
                             break
                         }
