@@ -7,6 +7,7 @@ on:
     tags:
       - "v*"
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
 concurrency:
@@ -28,12 +29,15 @@ env:
   DEVELOPER_DIR: /Applications/Xcode_26.0.1.app/Contents/Developer
 
 jobs:
-  # Same gate as quality.yml: skip the macOS build for PRs that cannot affect the app.
+  # Skip the universal DMG build for Draft PRs and PRs that do not touch
+  # packaging, signing, widget, AppleSMC, bundled resources, or this workflow.
+  # main pushes, release tags, and manual dispatches always build.
   changes:
-    name: Detect Swift-relevant changes
+    name: Detect packaging-relevant changes
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     outputs:
-      swift: ${{ steps.filter.outputs.swift }}
+      package: ${{ steps.filter.outputs.package }}
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -47,26 +51,43 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: scripts/ci-swift-relevant.sh "$EVENT_NAME" "$BASE_SHA" "$HEAD_SHA" >> "$GITHUB_OUTPUT"
+          IS_DRAFT: ${{ github.event.pull_request.draft }}
+        run: scripts/ci-packaging-relevant.sh "$EVENT_NAME" "$BASE_SHA" "$HEAD_SHA" "$IS_DRAFT" >> "$GITHUB_OUTPUT"
 
   build:
     name: Build universal DMG
     needs: changes
-    if: needs.changes.outputs.swift == 'true'
+    if: needs.changes.outputs.package == 'true'
     runs-on: macos-15
     steps:
       - name: Check out source
         uses: actions/checkout@v4
 
       - name: Show toolchain
+        id: toolchain
         run: |
           xcodebuild -version
           swift --version
+          xcode_id="$(xcodebuild -version | tr '\n' '-' | tr -cs 'A-Za-z0-9._-' '-')"
+          echo "cache-id=${xcode_id%-}" >> "$GITHUB_OUTPUT"
 
       - name: Test Sparkle appcast generation
         run: python3 -m unittest Tests/test_localize_appcast.py Tests/test_add_arm64_update.py
 
+      - name: Cache SwiftPM
+        uses: actions/cache@v4
+        with:
+          path: |
+            .build
+            !.build/widget-xcode
+          key: spm-release-${{ runner.os }}-${{ steps.toolchain.outputs.cache-id }}-${{ hashFiles('Package.resolved') }}
+          restore-keys: spm-release-${{ runner.os }}-${{ steps.toolchain.outputs.cache-id }}-
+
       - name: Install DMG tooling
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_ANALYTICS: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
         run: brew install create-dmg
 
       - name: Build ad-hoc signed universal app
@@ -122,6 +143,10 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Install DMG tooling
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_ANALYTICS: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
         run: brew install create-dmg
 
       - name: Validate release secrets

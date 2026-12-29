@@ -52,7 +52,12 @@ jobs:
     name: SwiftLint + SwiftFormat
     needs: changes
     if: needs.changes.outputs.swift == 'true'
-    runs-on: macos-15
+    # SwiftLint's prebuilt Linux binary is built on Ubuntu 24.04 and links
+    # libxml2.so.2, which Ubuntu 26.04+ (ubuntu-latest) no longer ships.
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        shell: bash
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -61,7 +66,26 @@ jobs:
         # Versions are pinned in scripts/lint-tools.env so a new upstream rule
         # can't fail CI on code nobody touched.
         run: |
-          zsh scripts/install-lint-tools.sh
+          swift_path="$(command -v swift || true)"
+          sourcekit_dir=""
+          candidates=(/usr/lib)
+          if [[ -n "$swift_path" ]]; then
+            swift_bin="$(readlink -f "$swift_path")"
+            candidates=("$(dirname "$(dirname "$swift_bin")")/lib" "${candidates[@]}")
+          fi
+          for candidate in "${candidates[@]}"; do
+            if [[ -f "$candidate/libsourcekitdInProc.so" ]]; then
+              sourcekit_dir="$candidate"
+              break
+            fi
+          done
+          if [[ -z "$sourcekit_dir" ]]; then
+            echo "error: could not locate libsourcekitdInProc.so for SwiftLint SourceKit rules" >&2
+            exit 1
+          fi
+          export LINUX_SOURCEKIT_LIB_PATH="$sourcekit_dir"
+          echo "LINUX_SOURCEKIT_LIB_PATH=$sourcekit_dir" >> "$GITHUB_ENV"
+          bash scripts/install-lint-tools.sh
           echo "$PWD/.build/lint-tools/bin" >> "$GITHUB_PATH"
 
       - name: SwiftLint (new violations only)
@@ -75,6 +99,9 @@ jobs:
       - name: Unused code
         # Every declaration in Sources must be used by Sources; see scripts/unused-code-allowlist.txt.
         run: python3 scripts/find-unused-code.py
+
+      - name: Test CI helper scripts
+        run: python3 -m unittest Tests/test_find_unused_code.py Tests/test_ci_packaging_relevant.py -v
 
   test:
     name: Build (0 warnings) + tests + coverage
