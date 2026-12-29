@@ -69,7 +69,7 @@ compatibility alongside the resolved `temperatureUnit` field.
   sudo ln -sf /Applications/FanBar.app/Contents/Helpers/fanbar /usr/local/bin/fanbar
   ```
 
-- **Homebrew:** `brew install --cask helson-lin/fanbar/fanbar` links `fanbar`
+- **Homebrew:** `brew install --cask fanbar` links `fanbar`
   into Homebrew's `bin` (`/opt/homebrew/bin` on Apple Silicon,
   `/usr/local/bin` on Intel) through the cask's `binary` line. On Intel, a link
   installed earlier from Settings occupies the same path; uninstall it there

@@ -173,11 +173,10 @@ FanBar — бесплатное нативное приложение для с�
 
 ### Установка через Homebrew
 
-Если у вас установлен [Homebrew](https://brew.sh), подключите этот репозиторий как tap и установите приложение:
+Если у вас установлен [Homebrew](https://brew.sh), выполните:
 
 ```sh
-brew tap helson-lin/fanbar https://github.com/helson-lin/FanBar.git
-brew install --cask helson-lin/fanbar/fanbar
+brew install --cask fanbar
 ```
 
 Cask устанавливает подписанное и нотаризованное универсальное приложение для Apple Silicon и Intel в `/Applications`. Запустите FanBar и одобрите службу управления, чтобы включить управление вентиляторами. Если FanBar уже установлен вручную, завершите его и переместите `/Applications/FanBar.app` в Корзину перед установкой через Homebrew.
@@ -186,13 +185,13 @@ FanBar умеет обновляться сам через Sparkle. Чтобы �
 
 ```sh
 brew update
-brew upgrade --cask helson-lin/fanbar/fanbar
+brew upgrade --cask fanbar
 ```
 
 Чтобы удалить, сначала завершите FanBar, затем выполните:
 
 ```sh
-brew uninstall --cask helson-lin/fanbar/fanbar
+brew uninstall --cask fanbar
 ```
 
 Добавьте `--zap`, чтобы также удалить сохранённые настройки и кэши. Homebrew может запросить пароль администратора, чтобы выгрузить службу управления вентиляторами.

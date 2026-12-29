@@ -171,11 +171,10 @@ FanBar 是一款免费开源的原生 macOS 菜单栏应用，用于查看 CPU/G
 
 ### 通过 Homebrew 安装
 
-安装 [Homebrew](https://brew.sh) 后，将本仓库添加为 tap 并安装：
+安装 [Homebrew](https://brew.sh) 后，运行：
 
 ```sh
-brew tap helson-lin/fanbar https://github.com/helson-lin/FanBar.git
-brew install --cask helson-lin/fanbar/fanbar
+brew install --cask fanbar
 ```
 
 Cask 会把已签名、公证的通用版应用安装到 `/Applications`，同时支持 Apple Silicon
@@ -186,13 +185,13 @@ FanBar 仍可通过 Sparkle 自动更新；也可以明确使用 Homebrew 升级
 
 ```sh
 brew update
-brew upgrade --cask helson-lin/fanbar/fanbar
+brew upgrade --cask fanbar
 ```
 
 卸载前先退出 FanBar，然后运行：
 
 ```sh
-brew uninstall --cask helson-lin/fanbar/fanbar
+brew uninstall --cask fanbar
 ```
 
 添加 `--zap` 可同时删除偏好设置和缓存。卸载风扇控制服务时，Homebrew 可能要求输入管理员密码。
