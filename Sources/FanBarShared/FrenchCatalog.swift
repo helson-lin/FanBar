@@ -85,6 +85,7 @@ enum FrenchCatalog {
         "Sparkline": "Courbe",
         "Stacked": "Empilé",
         "Label": "Texte",
+        "Value": "Valeur",
         "Arrangement": "Disposition",
         "Merged": "Groupé",
         "Separate": "Séparé",

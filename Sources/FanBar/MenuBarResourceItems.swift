@@ -101,8 +101,8 @@ struct MenuBarResourcePreferences {
 }
 
 extension MenuBarResourceStyle {
-    /// Unset reads as the default icon style. A value FanBar no longer offers,
-    /// such as the earlier value-only style, reads as the label style.
+    /// Unset reads as the default icon style. Any unknown or retired value
+    /// reads as the label style.
     static func resolve(_ rawValue: String?) -> MenuBarResourceStyle {
         guard let rawValue else { return .icon }
         return MenuBarResourceStyle(rawValue: rawValue) ?? .label

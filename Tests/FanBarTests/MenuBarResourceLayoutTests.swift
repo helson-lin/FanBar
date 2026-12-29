@@ -142,20 +142,24 @@ final class MenuBarResourceLayoutTests: XCTestCase {
     }
 
     func testStyleOverridesRoundTripAndSkipMalformedEntries() {
-        let parsed = MenuBarResourceLayout.parseStyleOverrides("cpu:sparkline, badentry, unknown:icon, power:label, gpu:retired")
-        XCTAssertEqual(parsed, [.cpu: .sparkline, .power: .label])
-        XCTAssertEqual(MenuBarResourceLayout.encodeStyleOverrides(parsed), "cpu:sparkline,power:label")
+        let rawOverrides = "cpu:sparkline, badentry, unknown:icon, power:label, fanSpeed:value, gpu:retired"
+        let parsed = MenuBarResourceLayout.parseStyleOverrides(rawOverrides)
+        XCTAssertEqual(parsed, [.cpu: .sparkline, .power: .label, .fanSpeed: .value])
+        XCTAssertEqual(MenuBarResourceLayout.encodeStyleOverrides(parsed), "cpu:sparkline,power:label,fanSpeed:value")
 
         let prefs = MenuBarResourcePreferences(defaults: defaults)
         prefs.setStyleOverride(.sparkline, for: .cpu)
         prefs.setStyleOverride(.label, for: .memory)
+        prefs.setStyleOverride(.value, for: .fanSpeed)
         XCTAssertEqual(prefs.style(.cpu), .sparkline)
         XCTAssertEqual(prefs.style(.memory), .label)
+        XCTAssertEqual(prefs.style(.fanSpeed), .value)
         XCTAssertEqual(prefs.style(.gpu), .icon)
 
         prefs.setStyleOverride(nil, for: .cpu)
         XCTAssertEqual(prefs.style(.cpu), .icon)
         prefs.setStyleOverride(nil, for: .memory)
+        prefs.setStyleOverride(nil, for: .fanSpeed)
         XCTAssertNil(defaults.string(forKey: MenuBarResourcePreferences.styleOverridesKey))
     }
 
@@ -291,10 +295,16 @@ final class MenuBarResourceLayoutTests: XCTestCase {
         let sparkPairImage = MenuBarResourceRenderer.renderStackedPairImage(
             top: merged.items[0], bottom: merged.items[2], fixedSlotWidth: false
         )
+        let valueTop = MenuBarResourceItemContent.make(.cpuTemperature, snapshot: snapshot, style: .value)
+        let valueBottom = MenuBarResourceItemContent.make(.externalDriveTemperature, snapshot: snapshot, style: .value)
+        let valuePairImage = MenuBarResourceRenderer.renderStackedPairImage(
+            top: valueTop, bottom: valueBottom, fixedSlotWidth: true
+        )
+        XCTAssertLessThan(valuePairImage.size.width, pairImage.size.width)
 
         let exp = expectation(description: "off-main rasterization")
         DispatchQueue.global(qos: .userInitiated).async {
-            for image in [mergedImage, pairImage, sparkPairImage] {
+            for image in [mergedImage, pairImage, sparkPairImage, valuePairImage] {
                 XCTAssertNotNil(image.cgImage(forProposedRect: nil, context: nil, hints: nil))
             }
             exp.fulfill()

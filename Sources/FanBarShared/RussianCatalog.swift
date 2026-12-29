@@ -89,6 +89,7 @@ enum RussianCatalog {
         "Sparkline": "График",
         "Stacked": "В 2 строки",
         "Label": "Текст",
+        "Value": "Значение",
         "Arrangement": "Расположение",
         "Merged": "Вместе",
         "Separate": "Отдельно",

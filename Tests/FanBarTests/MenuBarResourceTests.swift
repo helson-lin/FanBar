@@ -35,7 +35,7 @@ final class MenuBarResourceTests: XCTestCase {
         XCTAssertEqual(MenuBarResource.power.text(for: usage), "PWR —")
     }
 
-    func testAllFourStylesFormatUsageAndPowerReadings() {
+    func testAllStylesFormatUsageAndPowerReadings() {
         var usage = SystemUsage()
         usage.cpuFraction = 0.24
         let snapshot = MenuBarResourceSnapshot(
@@ -49,6 +49,7 @@ final class MenuBarResourceTests: XCTestCase {
         XCTAssertEqual(MenuBarResource.cpu.text(for: usage, style: .icon), "24%")
         XCTAssertEqual(MenuBarResource.cpu.text(for: usage, style: .stacked), "24%")
         XCTAssertEqual(MenuBarResource.cpu.text(for: usage, style: .sparkline), "24%")
+        XCTAssertEqual(MenuBarResource.cpu.text(for: usage, style: .value), "24%")
         XCTAssertNotEqual(MenuBarResource.cpu.stylePreferenceKey, MenuBarResource.gpu.stylePreferenceKey)
 
         let powerSpark = MenuBarResourceItemContent.make(.power, snapshot: snapshot, style: .sparkline)
@@ -158,22 +159,22 @@ final class MenuBarResourceTests: XCTestCase {
         XCTAssertEqual(preferences.style(.power), .label)
     }
 
-    func testRetiredOrUnknownStyleReadsAsLabelEverywhere() {
+    func testRetiredOrUnknownStyleReadsAsLabelAndValueStyleResolvesDirectly() {
         defaults.set(true, forKey: MenuBarResource.cpu.preferenceKey)
-        defaults.set("value", forKey: MenuBarResource.cpu.stylePreferenceKey)
+        defaults.set("unknown-future", forKey: MenuBarResource.cpu.stylePreferenceKey)
         defaults.set("icon", forKey: MenuBarResource.gpu.stylePreferenceKey)
         let preferences = MenuBarResourcePreferences(defaults: defaults)
         XCTAssertEqual(preferences.unifiedStyle(), .label)
         XCTAssertEqual(preferences.style(.cpu), .label)
         XCTAssertEqual(preferences.style(.memory), .label)
         XCTAssertEqual(preferences.style(.gpu), .label)
-        XCTAssertEqual(MenuBarResourceStyle.resolve("value"), .label)
         XCTAssertEqual(MenuBarResourceStyle.resolve("unknown-future"), .label)
         XCTAssertEqual(MenuBarResourceStyle.resolve(nil), .icon)
         XCTAssertEqual(MenuBarResourceStyle.resolve("sparkline"), .sparkline)
         XCTAssertEqual(MenuBarResourceStyle.resolve("stacked"), .stacked)
         XCTAssertEqual(MenuBarResourceStyle.resolve("icon"), .icon)
         XCTAssertEqual(MenuBarResourceStyle.resolve("label"), .label)
+        XCTAssertEqual(MenuBarResourceStyle.resolve("value"), .value)
     }
 
     func testSwitchesAreReadPerResource() {
@@ -455,8 +456,8 @@ final class MenuBarResourceTests: XCTestCase {
             let content = MenuBarResourceItemContent.make(resource, snapshot: snapshot, style: .icon)
             let textWidth = (content.widestTitle as NSString).size(withAttributes: [.font: singleFont]).width
             return MenuBarResourcePreviewLayout.iconWidth + MenuBarResourcePreviewLayout.contentSpacing + textWidth
-        case .label:
-            let content = MenuBarResourceItemContent.make(resource, snapshot: snapshot, style: .label)
+        case .label, .value:
+            let content = MenuBarResourceItemContent.make(resource, snapshot: snapshot, style: style)
             return (content.widestTitle as NSString).size(withAttributes: [.font: singleFont]).width
         }
     }

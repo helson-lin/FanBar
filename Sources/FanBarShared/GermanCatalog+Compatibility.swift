@@ -144,7 +144,7 @@ extension GermanCatalog {
         "Device Compatibility": "Gerätekompatibilität",
         "Done": "Fertig",
         "Enable and approve the service to continue verifying control.":
-            "Aktivieren und geben Sie den Dienst frei, um die Steuerung weiter zu prüfen.",
+            "Aktivieren Sie den Dienst und geben Sie ihn frei, um die Steuerung weiter zu prüfen.",
         "Fan reading failed. Retry; this does not establish incompatibility.":
             "Lüfter konnten nicht gelesen werden. Erneut versuchen; dies beweist keine Inkompatibilität.",
         "Fan speed readings": "Lüfterdrehzahlen",

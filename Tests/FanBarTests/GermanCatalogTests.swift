@@ -19,7 +19,7 @@ final class GermanCatalogTests: XCTestCase {
         XCTAssertEqual(FanBarLanguage.current, .german)
         XCTAssertEqual(FanBarLanguage.german.title, "Deutsch")
         XCTAssertEqual(FanBarLanguage.german.localizationIdentifier, "de")
-        XCTAssertEqual(FanBarLanguage.german.locale.languageCode, "de")
+        XCTAssertEqual(FanBarLanguage.german.locale.identifier, "de")
         XCTAssertEqual(fanBarText("设置", "Settings"), "Einstellungen")
         XCTAssertEqual(fanBarFormat("风扇 %d", "Fan %d", 2), "Lüfter 2")
 
@@ -40,12 +40,35 @@ final class GermanCatalogTests: XCTestCase {
         ), .english)
     }
 
+    func testGermanControlNoticesDistinguishApprovalAndAutomaticRestore() {
+        XCTAssertEqual(
+            GermanCatalog.text(for: "Enable and approve the service to continue verifying control."),
+            "Aktivieren Sie den Dienst und geben Sie ihn frei, um die Steuerung weiter zu prüfen."
+        )
+        XCTAssertEqual(GermanCatalog.text(for: "No auto restore"), "Ohne Auto-Rückgabe")
+    }
+
+    private var widgetDirectory: URL {
+        URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("WidgetExtension")
+    }
+
+    func testWidgetDeclaresEveryBundledLocalization() throws {
+        let data = try Data(contentsOf: widgetDirectory.appendingPathComponent("Info.plist"))
+        let info = try XCTUnwrap(PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
+        let declared = try XCTUnwrap(info["CFBundleLocalizations"] as? [String])
+        let resources = try FileManager.default.contentsOfDirectory(
+            at: widgetDirectory.appendingPathComponent("Resources"), includingPropertiesForKeys: nil
+        )
+        let locales = resources.filter { $0.pathExtension == "lproj" }.map { $0.deletingPathExtension().lastPathComponent }
+        XCTAssertEqual(declared.sorted(), locales.sorted())
+    }
+
     func testGermanWidgetStringsMatchEnglishKeysAndFormats() throws {
-        let root = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-        let resources = root.appendingPathComponent("WidgetExtension/Resources")
+        let resources = widgetDirectory.appendingPathComponent("Resources")
         func strings(_ language: String) throws -> [String: String] {
             let data = try Data(contentsOf: resources.appendingPathComponent("\(language).lproj/Localizable.strings"))
             return try XCTUnwrap(

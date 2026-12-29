@@ -245,6 +245,7 @@ extension KoreanCatalog {
         "Sparkline": "추세선",
         "Stacked": "2줄 압축",
         "Label": "레이블",
+        "Value": "숫자만",
         "Arrangement": "배열 방식",
         "Merged": "통합 표시",
         "Separate": "개별 표시",
