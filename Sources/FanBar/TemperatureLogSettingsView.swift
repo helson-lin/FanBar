@@ -1,5 +1,4 @@
 import AppKit
-import Combine
 import FanBarShared
 import SwiftUI
 
@@ -24,8 +23,6 @@ struct TemperatureLogSettingsView: View {
     private var logFanSpeeds = true
 
     @State private var usage: TemperatureLogUsage?
-    /// Folder size changes slowly; a periodic scan is enough and never runs per refresh tick.
-    private let usageTimer = Timer.publish(every: 30, on: .main, in: .common).autoconnect()
 
     private var settings: TemperatureLogSettings { TemperatureLogSettings.current() }
 
@@ -52,7 +49,8 @@ struct TemperatureLogSettingsView: View {
             }
         }
         .onAppear(perform: refreshUsage)
-        .onReceive(usageTimer) { _ in refreshUsage() }
+        // Folder size changes slowly; a periodic scan is enough and never runs per refresh tick.
+        .onTimer(every: 30) { _ in refreshUsage() }
         .onChange(of: retentionDays) { _ in controller.temperatureLog.requestCleanup() }
         .onChange(of: enabled) { _ in
             refreshUsage()

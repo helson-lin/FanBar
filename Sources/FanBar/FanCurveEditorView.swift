@@ -35,14 +35,6 @@ struct FanCurveEditorView: View {
         return sortedPoints.firstIndex { $0.id == selectedPointID } ?? 0
     }
 
-    /// Stable identity for forcing the canvas to redraw when control points change.
-    private var curveCanvasIdentity: String {
-        let points = profile.points
-            .map { "\($0.celsius)-\($0.fraction)" }
-            .joined(separator: "|")
-        return "\(controller.curveCoolingPreset.token);\(points)"
-    }
-
     private var fractionPercentRange: ClosedRange<Int> {
         let lower = Int((FanCurveProfile.minimumFraction * 100).rounded())
         let upper = Int((FanCurveProfile.maximumFraction * 100).rounded())
@@ -84,7 +76,8 @@ struct FanCurveEditorView: View {
                     )
                 }
             )
-            .id(curveCanvasIdentity)
+            // Rebuilt for another preset only: rebuilding after an edit would drop the hover and focus state.
+            .id(controller.curveCoolingPreset.token)
             .frame(height: 204)
             .padding(.horizontal, 10)
             .padding(.top, 4)

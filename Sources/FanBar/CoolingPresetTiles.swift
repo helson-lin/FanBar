@@ -443,8 +443,13 @@ enum CustomPresetDeletion {
         return detail
     }
 
+    /// A sheet, not `runModal()`: a nested run loop can hold up the main queue, and curve control with it.
     @MainActor
-    static func confirm(controller: FanController, preset: CoolingPresetID) {
+    static func confirm(
+        controller: FanController,
+        preset: CoolingPresetID,
+        in window: NSWindow? = SettingsWindowPresenter.shared.window
+    ) {
         let name = controller.presetTitle(for: preset)
         let isRunning = controller.curveCoolingPreset == preset && controller.mode == .temperatureCurve
         let alert = NSAlert()
@@ -458,8 +463,15 @@ enum CustomPresetDeletion {
         let delete = alert.addButton(withTitle: fanBarText("删除", "Delete"))
         delete.hasDestructiveAction = true
         delete.keyEquivalent = ""
-        guard alert.runModal() == .alertSecondButtonReturn else { return }
-        controller.deleteCustomPreset(preset)
+        let finish = { (response: NSApplication.ModalResponse) in
+            guard response == .alertSecondButtonReturn else { return }
+            controller.deleteCustomPreset(preset)
+        }
+        if let window {
+            alert.beginSheetModal(for: window, completionHandler: finish)
+        } else {
+            finish(alert.runModal())
+        }
     }
 }
 
@@ -519,7 +531,7 @@ struct NewCustomPresetForm: View {
             }
 
             row(fanBarText("复制自", "Start from")) {
-                Picker("", selection: $source) {
+                Picker(fanBarText("复制自", "Start from"), selection: $source) {
                     ForEach(controller.allPresets) { preset in
                         Text(preset.title).tag(preset.id)
                     }
