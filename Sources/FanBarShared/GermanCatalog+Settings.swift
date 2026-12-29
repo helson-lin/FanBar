@@ -32,7 +32,7 @@ extension GermanCatalog {
         "Alert temperature": "Warntemperatur",
         "Sound": "Ton",
         "A chosen sound plays even when notification sounds are off or a Focus is on.":
-            "Ein gewählter Ton wird auch bei stummgeschalteten Mitteilungen oder Fokus abgespielt.",
+            "Ein gewählter Ton wird auch bei stummgeschalteten Mitteilungen oder aktivem Fokus abgespielt.",
         "Preview": "Vorschau",
         "Notification default": "Standardton",
         "None": "Keiner",
@@ -125,7 +125,8 @@ extension GermanCatalog {
         "Interface language": "Sprache",
         "Temperature unit": "Temperatureinheit",
         "Automatic follows the temperature setting in macOS System Settings › General › Language & Region.":
-            "„Automatisch“ folgt macOS unter Systemeinstellungen › Allgemein › Sprache & Region.",
+            "„Automatisch“ folgt der Temperatureinstellung unter macOS-Systemeinstellungen › Allgemein › "
+            + "Sprache & Region.",
         "It lives in the menu bar at the top of your screen and does not appear in the Dock.":
             "Befindet sich in der Menüleiste oben und erscheint nicht im Dock.",
         "Limits how far speed can change in one update.":
@@ -143,7 +144,7 @@ extension GermanCatalog {
             "Keine Temperatur für die %@-Kurvensteuerung verfügbar",
         "Not now": "Nicht jetzt",
         "Notification permission was not granted. Allow FanBar notifications in System Settings.":
-            "Mitteilungen wurden nicht erlaubt. Erlauben Sie FanBar in den Systemeinstellungen.",
+            "Mitteilungen wurden nicht erlaubt. Erlauben Sie Mitteilungen für FanBar in den Systemeinstellungen.",
         "Now %@ → %@": "Jetzt %@ → %@",
         "Off": "Aus",
         "Only requests signed by the same developer are accepted":
@@ -156,7 +157,7 @@ extension GermanCatalog {
         "Free, open source, built in my spare time. I pay for the signing certificate myself. If FanBar helps, chip " +
             "in any amount.":
             "Frei, Open Source, in der Freizeit entwickelt. Das Signaturzertifikat zahle ich selbst. "
-            + "Wenn FanBar hilft, freuen wir uns über jeden Beitrag.",
+            + "Wenn FanBar hilft, freue ich mich über jeden Beitrag.",
         "Support": "Unterstützen",
         "Don’t show again": "Nicht mehr zeigen",
         "Outline": "Kontur",
@@ -213,9 +214,9 @@ extension GermanCatalog {
         "macOS has sped up the fans": "macOS regelt Lüfter hoch",
         "%@ is very hot": "%@ sehr heiß",
         "Battery": "Batterie",
-        "10m": "10m",
-        "30m": "30m",
-        "1h": "1h",
+        "10m": "10 min",
+        "30m": "30 min",
+        "1h": "1 h",
         "Activity Monitor": "Aktivitätsanzeige",
         "E-cores ×%d": "E-Kerne ×%d",
         "Fan": "Lüfter",
@@ -241,7 +242,7 @@ extension GermanCatalog {
         " Top memory: %@.": " Höchster Verbrauch: %@.",
         "Swap is at %@ with only %@ free on the startup disk; macOS may soon run out of application memory.":
             "Swap liegt bei %@ mit nur %@ frei auf dem Startvolume; "
-            + "der Programmspeicher könnte knapp werden.",
+            + "macOS hat möglicherweise bald zu wenig Programmspeicher.",
         "Memory pressure is critical (%@ used, %@ swap). Free memory soon to avoid a system lockup.":
             "Speicherdruck ist kritisch (%@ belegt, %@ Swap). "
             + "Geben Sie bald Speicher frei, um Hänger zu vermeiden.",
@@ -284,9 +285,9 @@ extension GermanCatalog {
             "Einzelne Einträge; in der Menüleiste mit ⌘ ziehen",
         "Style": "Stil",
         "Applies to all resource items": "Gilt für alle Ressourceneinträge",
-        "PWR": "LEIS.",
+        "PWR": "LEIST.",
         "TEMP": "TEMP",
-        "FAN": "LÜFT",
+        "FAN": "LÜFT.",
         "Unavailable": "Nicht verfügbar",
         "No data": "Keine Daten",
         "Click anywhere in the merged item to open the panel. Power comes from SMC every 2 s and hides when unavailable.":

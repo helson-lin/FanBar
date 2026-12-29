@@ -44,7 +44,7 @@
     <img src="https://img.shields.io/github/stars/helson-lin/FanBar?color=yellow" alt="Stars">
   </a><!--
   --><a href="#-apple-signaturzertifikat-fonds">
-    <img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fhelson-lin%2FFanBar%2Fbadges%2Fsigning-fund.json" alt="Apple-Signaturfonds" title="Fortschritt für die jährliche Verlängerung des Apple Developer Signaturzertifikats (99 $/Jahr); synchronisiert vom Branch badges.">
+    <img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fhelson-lin%2FFanBar%2Fbadges%2Fsigning-fund.json" alt="Apple-Signaturfonds" title="Fortschritt für die jährliche Verlängerung des Apple-Developer-Signaturzertifikats (99 $/Jahr); synchronisiert vom Branch badges.">
   </a>
 </p>
 
@@ -385,7 +385,7 @@ FanBar ist kostenlos und quelloffen — ohne Konten, Abos oder Werbung. Offiziel
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/helson-lin/FanBar/badges/signing-fund-en-dark.svg">
       <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/helson-lin/FanBar/badges/signing-fund-en-light.svg">
-      <img src="https://raw.githubusercontent.com/helson-lin/FanBar/badges/signing-fund-en-light.svg" alt="Spendenfortschritt für das Apple Developer Signaturzertifikat" width="680">
+      <img src="https://raw.githubusercontent.com/helson-lin/FanBar/badges/signing-fund-en-light.svg" alt="Spendenfortschritt für das Apple-Developer-Signaturzertifikat" width="680">
     </picture>
   </a>
 </div>

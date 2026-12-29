@@ -12,5 +12,5 @@
 "widget.moreFansAverage" = "%d weitere Lüfter, Ø %d U/min";
 "widget.unavailable" = "Lüfterdaten nicht verfügbar";
 "widget.mode.automatic" = "Automatisch";
-"widget.mode.smart" = "Intelligent";
+"widget.mode.smart" = "Smart";
 "widget.mode.manual" = "Manuell";

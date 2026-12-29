@@ -64,7 +64,7 @@ extension GermanCatalog {
             + "Rohdaten bleiben privat. Cloudflare verarbeitet Netzwerkdaten.",
         "Only model, chip, versions, capability states, failure codes for failed controls, and report ID. No personal" +
             " identifiers, logs, temperatures or error text.":
-            "Nur Modell, Chip, Versionen, Funktionsstatus, Fehlercodes und Berichts-ID. "
+            "Nur Modell, Chip, Versionen, Funktionsstatus, Fehlercodes fehlgeschlagener Steuerungen und Berichts-ID. "
             + "Keine persönlichen Kennungen, Protokolle, Temperaturen oder Fehlertexte.",
         "Also upload diagnostic logs (administrators only)":
             "Diagnoseprotokolle ebenfalls hochladen (nur Administratoren)",
@@ -101,7 +101,7 @@ extension GermanCatalog {
         "Rare model and version combinations may be identifiable.":
             "Seltene Modell- und Versionskombinationen könnten identifizierbar sein.",
         "Report ID or content conflicts. Create a new report.":
-            "Berichts-ID oder Inhalt widerspricht sich. Erstellen Sie einen neuen Bericht.",
+            "Konflikt bei Berichts-ID oder Inhalt. Erstellen Sie einen neuen Bericht.",
         "Report received. Publication depends on review.":
             "Bericht erhalten. Eine Veröffentlichung erfolgt nach Prüfung.",
         "Report withdrawn or already expired.": "Bericht widerrufen oder bereits abgelaufen.",
@@ -122,7 +122,7 @@ extension GermanCatalog {
             "Der Dienst kann diese Anfrage derzeit nicht verarbeiten. Bitte später erneut versuchen.",
         "The withdrawal credential is in this Mac’s Keychain. Withdraw from submitted reports.":
             "Der Widerrufsschlüssel liegt im Schlüsselbund. "
-            + "Widerrufen Sie unter „Gesendete Berichte“.",
+            + "Widerrufen Sie unter „Gesendete Berichte & Widerruf“.",
         "This credential can delete the report. Keep it private.":
             "Dieser Schlüssel kann den Bericht löschen. Bitte vertraulich behandeln.",
         "Too many submissions. Please retry later.":
@@ -144,7 +144,7 @@ extension GermanCatalog {
         "Device Compatibility": "Gerätekompatibilität",
         "Done": "Fertig",
         "Enable and approve the service to continue verifying control.":
-            "Aktivieren und erlauben Sie den Dienst, um die Steuerung weiter zu prüfen.",
+            "Aktivieren und geben Sie den Dienst frei, um die Steuerung weiter zu prüfen.",
         "Fan reading failed. Retry; this does not establish incompatibility.":
             "Lüfter konnten nicht gelesen werden. Erneut versuchen; dies beweist keine Inkompatibilität.",
         "Fan speed readings": "Lüfterdrehzahlen",
