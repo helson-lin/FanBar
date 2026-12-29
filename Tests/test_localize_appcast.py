@@ -47,47 +47,74 @@ class LocalizeAppcastTests(unittest.TestCase):
             MODULE.localize(self.appcast, self.root, self.plist)
         self.assertEqual(self.appcast.read_text(), self.original)
 
-    @unittest.skipUnless(sys.platform == "darwin", "The macOS release workflow uses PlistBuddy")
-    def test_release_step_stops_before_copying_feed_when_translation_is_missing(self):
+    def assert_lists_arm64_first_and_stops_without_translation(self, command, arm64, env):
+        # Exercise the release commands with a pre-generated fixture and no signing key.
         repo = Path(__file__).resolve().parents[1]
-        workflow = repo / ".github/workflows/macos-release.yml"
+        for directory in ("App", "dist", "scripts"):
+            (self.root / directory).mkdir()
+        (self.root / "App/Info.plist").write_bytes(plistlib.dumps({"CFBundleShortVersionString": "1"}))
+        for name, requirement in (
+            ("FanBar-1", ""),
+            (arm64, "<sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>"),
+        ):
+            (self.root / f"dist/{name}.dmg").touch()
+            (self.root / f"{name}.xml").write_text(self.original.replace("a.dmg", f"{name}.dmg").replace(
+                "<item>", f"<item><sparkle:version>1</sparkle:version>{requirement}"))
+        for name in ("localize-appcast.py", "add-arm64-update.py"):
+            shutil.copy(repo / "scripts" / name, self.root / "scripts")
+        generator = self.root / ".build/artifacts/sparkle/Sparkle/bin/generate_appcast"
+        generator.parent.mkdir(parents=True)
+        generator.write_text('#!/bin/sh\ncat >/dev/null\nfor directory; do :; done\n'
+                             'cp "$(basename "$directory"/*.dmg .dmg).xml" "$directory/appcast.xml"\n')
+        generator.chmod(0o755)
+        notes = self.root / "docs/releases/v1"
+        notes.mkdir(parents=True)
+        for language in MODULE.LANGUAGES:
+            shutil.copy(self.root / f"{language}.html", notes)
+        run = {"cwd": self.root, "env": dict(os.environ, **env), "stdin": subprocess.DEVNULL, "capture_output": True}
+        output = self.root / "dist/appcast.xml"
+        subprocess.run(command, check=True, **run)
+        items = minidom.parse(str(output)).getElementsByTagName("item")
+        self.assertEqual([item.getElementsByTagName("enclosure")[0].getAttribute("url") for item in items],
+                         [f"https://example.com/{arm64}.dmg", "https://example.com/FanBar-1.dmg"])
+        for item in items:
+            self.assertEqual([node.getAttribute("xml:lang") for node in item.getElementsByTagName("description")],
+                             list(MODULE.LANGUAGES))
+
+        output.unlink()
+        (notes / "ko.html").unlink()
+        result = subprocess.run(command, text=True, **run)
+        self.assertIn("ko.html", result.stderr)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(output.exists())
+
+    @unittest.skipUnless(sys.platform == "darwin", "The macOS release workflow uses PlistBuddy")
+    def test_ci_release_step_generates_feed(self):
+        workflow = Path(__file__).resolve().parents[1] / ".github/workflows/macos-release.yml"
         step = json.loads(subprocess.check_output([
             "ruby", "-ryaml", "-rjson", "-e",
             'steps = YAML.load_file(ARGV[0]).fetch("jobs").fetch("release").fetch("steps"); '
             'puts JSON.generate(steps.find { |s| s["name"] == "Generate signed Sparkle appcast" })',
             str(workflow),
         ]))
-        script = self.root / "generate.zsh"
-        script.write_text(step["run"])
-        command = shlex.split(step.get("shell", "zsh {0}").replace("{0}", "generate.zsh"))
+        (self.root / "generate.zsh").write_text(step["run"])
+        self.assert_lists_arm64_first_and_stops_without_translation(
+            shlex.split(step.get("shell", "zsh {0}").replace("{0}", "generate.zsh")), "FanBar-v1-arm64",
+            {"RUNNER_TEMP": str(self.root), "GITHUB_REF_NAME": "v1", "GITHUB_REPOSITORY": "example/repo",
+             "SPARKLE_PRIVATE_KEY": ""})
 
-        # Exercise the release commands with a pre-generated fixture and no signing key.
-        for directory in ("App", "dist", "scripts", "fanbar-updates"):
-            (self.root / directory).mkdir()
-        (self.root / "App/Info.plist").write_bytes(plistlib.dumps({"CFBundleShortVersionString": "1"}))
-        (self.root / "dist/FanBar-1.dmg").touch()
-        shutil.copy(self.appcast, self.root / "fanbar-updates/appcast.xml")
-        shutil.copy(repo / "scripts/localize-appcast.py", self.root / "scripts")
-        generator = self.root / ".build/artifacts/sparkle/Sparkle/bin/generate_appcast"
-        generator.parent.mkdir(parents=True)
-        generator.write_text("#!/bin/sh\ncat >/dev/null\n")
-        generator.chmod(0o755)
-        notes = self.root / "docs/releases/v1"
-        notes.mkdir(parents=True)
-        for language in MODULE.LANGUAGES:
-            shutil.copy(self.root / f"{language}.html", notes)
-        env = dict(os.environ, RUNNER_TEMP=str(self.root), GITHUB_REF_NAME="v1",
-                   GITHUB_REPOSITORY="example/repo", SPARKLE_PRIVATE_KEY="")
-        output = self.root / "dist/appcast.xml"
-        subprocess.run(command, cwd=self.root, env=env, capture_output=True, check=True)
-        self.assertIn('xml:lang="ko"', output.read_text())
-
-        output.unlink()
-        (notes / "ko.html").unlink()
-        result = subprocess.run(command, cwd=self.root, env=env, capture_output=True, text=True)
-        self.assertIn("ko.html", result.stderr)
-        self.assertNotEqual(result.returncode, 0)
-        self.assertFalse(output.exists())
+    @unittest.skipUnless(sys.platform == "darwin", "The local release script uses ditto")
+    def test_local_release_script_generates_feed(self):
+        # The whole script signs and publishes, so run only its feed generation.
+        script = (Path(__file__).resolve().parents[1] / "scripts/release-local.sh").read_text()
+        start = script.index('updates_root="$(mktemp -d)"')
+        (self.root / "generate.zsh").write_text(script[start:script.index("if ! git rev-parse", start)])
+        self.assert_lists_arm64_first_and_stops_without_translation(
+            ["zsh", "-euo", "pipefail", "generate.zsh"], "FanBar-1-arm64",
+            {"project_root": str(self.root), "version": "1", "tag": "v1", "repository": "example/repo",
+             "sparkle_account": "test", "dmg_path": str(self.root / "dist/FanBar-1.dmg"),
+             "arm64_dmg": str(self.root / "dist/FanBar-1-arm64.dmg"),
+             "generate_appcast": str(self.root / ".build/artifacts/sparkle/Sparkle/bin/generate_appcast")})
 
     def test_signed_feeds_are_not_modified(self):
         self.plist.write_bytes(plistlib.dumps({"SURequireSignedFeed": True}))

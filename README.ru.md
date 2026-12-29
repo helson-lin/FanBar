@@ -169,7 +169,7 @@ FanBar — бесплатное нативное приложение для с�
 |:--|:--|
 | Apple Silicon | `FanBar-<version>-arm64.dmg` |
 | Intel | `FanBar-<version>-x86_64.dmg` |
-| Универсальный (используется обновлениями Sparkle) | `FanBar-<version>.dmg` |
+| Универсальный (используется обновлениями Sparkle на Intel) | `FanBar-<version>.dmg` |
 
 ### Установка через Homebrew
 

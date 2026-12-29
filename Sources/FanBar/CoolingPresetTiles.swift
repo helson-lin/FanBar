@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import FanBarShared
 import SwiftUI
 
@@ -443,23 +444,59 @@ enum CustomPresetDeletion {
         return detail
     }
 
+    private struct Warning: Equatable {
+        let name: String
+        let isRunning: Bool
+        let isStartupPreset: Bool
+
+        @MainActor
+        init?(controller: FanController, preset: CoolingPresetID) {
+            guard case .custom(let id) = preset,
+                  let custom = controller.customPresets.first(where: { $0.id == id }) else { return nil }
+            name = custom.name
+            isRunning = controller.curveCoolingPreset == preset && controller.mode == .temperatureCurve
+            isStartupPreset = controller.startupCoolingPreset == preset
+        }
+    }
+
+    /// A sheet, not `runModal()`: a nested run loop can hold up the main queue, and curve control with it.
     @MainActor
-    static func confirm(controller: FanController, preset: CoolingPresetID) {
-        let name = controller.presetTitle(for: preset)
-        let isRunning = controller.curveCoolingPreset == preset && controller.mode == .temperatureCurve
+    static func confirm(
+        controller: FanController,
+        preset: CoolingPresetID,
+        in window: NSWindow? = SettingsWindowPresenter.shared.window
+    ) {
+        guard let warning = Warning(controller: controller, preset: preset) else { return }
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = fanBarFormat("删除“%@”？", "Delete “%@”?", name)
+        alert.messageText = fanBarFormat("删除“%@”？", "Delete “%@”?", warning.name)
         alert.informativeText = informativeText(
-            isRunning: isRunning,
-            isStartupPreset: controller.startupCoolingPreset == preset
+            isRunning: warning.isRunning,
+            isStartupPreset: warning.isStartupPreset
         )
         alert.addButton(withTitle: fanBarText("取消", "Cancel"))
         let delete = alert.addButton(withTitle: fanBarText("删除", "Delete"))
         delete.hasDestructiveAction = true
         delete.keyEquivalent = ""
-        guard alert.runModal() == .alertSecondButtonReturn else { return }
-        controller.deleteCustomPreset(preset)
+        let availability = controller.$isBusy.sink { [weak delete] busy in
+            delete?.isEnabled = !busy
+        }
+        let finish = { [weak window] (response: NSApplication.ModalResponse) in
+            availability.cancel()
+            guard response == .alertSecondButtonReturn,
+                  let current = Warning(controller: controller, preset: preset) else { return }
+            // The panel or CLI can change the consequences while the sheet is open.
+            guard current == warning, !controller.isBusy else {
+                confirm(controller: controller, preset: preset, in: window)
+                return
+            }
+            controller.deleteCustomPreset(preset)
+        }
+        if let window {
+            alert.beginSheetModal(for: window, completionHandler: finish)
+        } else {
+            finish(alert.runModal())
+        }
     }
 }
 
@@ -519,7 +556,7 @@ struct NewCustomPresetForm: View {
             }
 
             row(fanBarText("复制自", "Start from")) {
-                Picker("", selection: $source) {
+                Picker(fanBarText("复制自", "Start from"), selection: $source) {
                     ForEach(controller.allPresets) { preset in
                         Text(preset.title).tag(preset.id)
                     }

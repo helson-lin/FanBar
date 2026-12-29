@@ -169,7 +169,7 @@ La dernière version notarisée se trouve sur la page [GitHub Releases](https://
 |:--|:--|
 | Apple Silicon | `FanBar-<version>-arm64.dmg` |
 | Intel | `FanBar-<version>-x86_64.dmg` |
-| Universelle (utilisée par les mises à jour Sparkle) | `FanBar-<version>.dmg` |
+| Universelle (utilisée par les mises à jour Sparkle sur Intel) | `FanBar-<version>.dmg` |
 
 ### Installer avec Homebrew
 

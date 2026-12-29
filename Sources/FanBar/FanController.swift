@@ -534,9 +534,14 @@ final class FanController: ObservableObject {
         refreshLaunchAtLoginStatus()
         refresh()
         if let refreshInterval {
-            refreshTimer = Timer.scheduledTimer(withTimeInterval: refreshInterval, repeats: true) { [weak self] _ in
-                Task { @MainActor in self?.refresh() }
+            let timer = Timer(timeInterval: refreshInterval, repeats: true) { [weak self] timer in
+                guard let self else { return timer.invalidate() }
+                // Not a Task: a dialog opened from the main queue would hold those back and then run them all at once.
+                MainActor.assumeIsolated { self.refresh() }
             }
+            // Common modes: the curve must keep reacting while a dialog or menu is open.
+            RunLoop.main.add(timer, forMode: .common)
+            refreshTimer = timer
         }
         helperClient.onConnectionReset = { [weak self] in
             Task { @MainActor in
@@ -1524,7 +1529,8 @@ final class FanController: ObservableObject {
     /// and stays on curve control so the fans do not jump; while it is only
     /// selected, the preset before it is selected instead.
     func deleteCustomPreset(_ preset: CoolingPresetID) {
-        guard case .custom(let id) = preset,
+        // An activation can still commit this preset's output after the helper replies.
+        guard !isBusy, case .custom(let id) = preset,
               let index = customPresets.firstIndex(where: { $0.id == id }) else { return }
         CoolingPresetPreferences.removing(preset)
         StartupPresetPreferences.removing(preset, defaults: startupPresetDefaults)

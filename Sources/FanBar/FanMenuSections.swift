@@ -353,15 +353,11 @@ struct SpinningFanGlyph: View {
     @Environment(\.isPanelVisible) private var isPanelVisible
     @AppStorage(PanelAnimationPreferences.preferenceKey)
     private var panelAnimationEnabled = true
-    @State private var isSpinning = false
+    @State private var spin = FanSpin()
 
-    private var shouldSpin: Bool {
-        rpm > 0 && isPanelVisible && panelAnimationEnabled && !reduceMotion
-    }
-
-    /// One turn every 40 / (RPM / 60) seconds, so faster fans visibly turn faster.
-    private var period: Double {
-        min(max(60 / Double(max(rpm, 1)) * 40, 0.4), 4)
+    /// 0 holds the glyph still.
+    private var visibleRPM: Int {
+        isPanelVisible && panelAnimationEnabled && !reduceMotion ? rpm : 0
     }
 
     var body: some View {
@@ -369,13 +365,11 @@ struct SpinningFanGlyph: View {
         // the frame and its overflow gets clipped by the fan row's scroll view.
         glyph
             .padding(1)
-            .rotationEffect(.degrees(isSpinning ? 360 : 0))
-            .animation(
-                isSpinning ? .linear(duration: period).repeatForever(autoreverses: false) : .default,
-                value: isSpinning
-            )
-            .onAppear { isSpinning = shouldSpin }
-            .onChange(of: shouldSpin) { isSpinning = $0 }
+            .modifier(TurningModifier(spin: spin))
+            .id(spin.startedAt)
+            .transition(.identity)
+            .onAppear { spin.follow(rpm: visibleRPM, at: Date()) }
+            .onChange(of: visibleRPM) { spin.follow(rpm: $0, at: Date()) }
             .accessibilityHidden(true)
     }
 
