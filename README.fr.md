@@ -479,6 +479,12 @@ Merci à toutes les personnes qui ont contribué au code, aux correctifs et aux 
       </a>
     </td>
     <td align="center">
+      <a href="https://github.com/pincetgore">
+        <img src="https://avatars.githubusercontent.com/u/24554759?v=4&amp;s=128" width="64" height="64" alt="pincetgore"><br>
+        <sub><b>pincetgore</b></sub>
+      </a>
+    </td>
+    <td align="center">
       <a href="https://github.com/anaveto">
         <img src="https://avatars.githubusercontent.com/u/30415728?v=4&amp;s=128" width="64" height="64" alt="anaveto"><br>
         <sub><b>anaveto</b></sub>
@@ -508,6 +514,8 @@ Merci à toutes les personnes qui ont contribué au code, aux correctifs et aux 
         <sub><b>ivLis-Studio</b></sub>
       </a>
     </td>
+  </tr>
+  <tr>
     <td align="center">
       <a href="https://github.com/mliemm">
         <img src="https://avatars.githubusercontent.com/u/57231635?v=4&amp;s=128" width="64" height="64" alt="mliemm"><br>
