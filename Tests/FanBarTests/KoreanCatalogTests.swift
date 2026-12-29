@@ -36,7 +36,7 @@ final class KoreanCatalogTests: XCTestCase {
             languageCode: "en", preferredLanguageCode: "ko", prefersTraditionalScript: false
         ), .korean)
         XCTAssertEqual(FanBarLanguage.systemLanguage(
-            languageCode: "en", preferredLanguageCode: "de", prefersTraditionalScript: false
+            languageCode: "en", preferredLanguageCode: "es", prefersTraditionalScript: false
         ), .english)
     }
 
