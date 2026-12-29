@@ -176,7 +176,7 @@ The latest notarized build is on the [GitHub Releases](https://github.com/helson
 |:--|:--|
 | Apple Silicon | `FanBar-<version>-arm64.dmg` |
 | Intel | `FanBar-<version>-x86_64.dmg` |
-| Universal (Sparkle updates use this) | `FanBar-<version>.dmg` |
+| Universal (Sparkle updates on Intel use this) | `FanBar-<version>.dmg` |
 
 ### Install with Homebrew
 

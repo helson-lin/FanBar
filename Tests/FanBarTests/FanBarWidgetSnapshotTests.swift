@@ -34,6 +34,8 @@ final class FanBarWidgetSnapshotTests: XCTestCase {
         try snapshot.save(containerDirectory: container)
 
         XCTAssertEqual(FanBarWidgetSnapshot.load(containerDirectory: container), snapshot)
+        XCTAssertEqual(FanBarWidgetSnapshot.loadForDisplay(containerDirectory: container), snapshot)
+        XCTAssertTrue(snapshot.isPublished)
     }
 
     func testMissingSnapshotFileReturnsNil() throws {
@@ -42,6 +44,34 @@ final class FanBarWidgetSnapshotTests: XCTestCase {
 
         XCTAssertNil(FanBarWidgetSnapshot.load(containerDirectory: container))
         XCTAssertEqual(FanBarWidgetSnapshot.loadResult(containerDirectory: container), .missing)
+        assertShowsNoReadings(container)
+    }
+
+    func testSampleValuesAppearOnlyInTheGallery() throws {
+        let container = try makeTemporaryContainer()
+        defer { try? FileManager.default.removeItem(at: container) }
+
+        let gallery = FanBarWidgetSnapshot.loadForDisplay(inGallery: true, containerDirectory: container)
+        XCTAssertTrue(gallery.isAvailable)
+        XCTAssertFalse(gallery.fans.isEmpty)
+        XCTAssertEqual(gallery.language, .current)
+        assertShowsNoReadings(container)
+
+        let published = FanBarWidgetSnapshot(
+            fans: [], cpuCelsius: 51, mode: .fixed, isAvailable: true, language: .english
+        )
+        try published.save(containerDirectory: container)
+        XCTAssertEqual(FanBarWidgetSnapshot.loadForDisplay(inGallery: true, containerDirectory: container), published)
+    }
+
+    /// A placed widget must never pass sample numbers off as readings.
+    private func assertShowsNoReadings(_ container: URL, line: UInt = #line) {
+        let shown = FanBarWidgetSnapshot.loadForDisplay(containerDirectory: container)
+        XCTAssertFalse(shown.isAvailable, line: line)
+        XCTAssertFalse(shown.isPublished, line: line)
+        XCTAssertTrue(shown.fans.isEmpty, line: line)
+        XCTAssertNil(shown.cpuCelsius, line: line)
+        XCTAssertEqual(shown.language, .current, line: line)
     }
 
     func testInvalidSnapshotDataIsIgnored() throws {
@@ -55,6 +85,7 @@ final class FanBarWidgetSnapshotTests: XCTestCase {
 
         XCTAssertNil(FanBarWidgetSnapshot.load(containerDirectory: container))
         XCTAssertEqual(FanBarWidgetSnapshot.loadResult(containerDirectory: container), .failure)
+        assertShowsNoReadings(container)
     }
 
     func testSaveIntoUnwritableContainerSurfacesError() throws {

@@ -3,7 +3,7 @@ import IOKit
 import XCTest
 @testable import FanBar
 
-private final class FakeFanControlClient: FanControlClient, @unchecked Sendable {
+final class FakeFanControlClient: FanControlClient, @unchecked Sendable {
     private nonisolated let lock = NSLock()
     private nonisolated(unsafe) var _onConnectionReset: (@Sendable () -> Void)?
 

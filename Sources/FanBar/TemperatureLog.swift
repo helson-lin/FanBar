@@ -186,7 +186,7 @@ final class TemperatureLogWriter: @unchecked Sendable {
 
     private var handle: FileHandle?
     private var openedBaseURL: URL?
-    private var openedFileName: String?
+    private var openedURL: URL?
     private var openedColumns: [String] = []
     private var sessionStamp: String?
 
@@ -206,7 +206,7 @@ final class TemperatureLogWriter: @unchecked Sendable {
     func reset() {
         closeFile()
         openedBaseURL = nil
-        openedFileName = nil
+        openedURL = nil
         openedColumns = []
         sessionStamp = nil
         setStatus(.idle)
@@ -217,20 +217,33 @@ final class TemperatureLogWriter: @unchecked Sendable {
         do {
             let columns = TemperatureLogFormat.columns(for: settings)
             let baseURL = baseURL(for: sample.date, settings: settings)
-            if baseURL != openedBaseURL || columns != openedColumns {
+            let sameTarget = baseURL == openedBaseURL && columns == openedColumns
+            if !sameTarget || !openedFileIsInPlace() {
                 closeFile()
-                openedFileName = try openFile(baseURL: baseURL, settings: settings, date: sample.date).lastPathComponent
+                let preferredURL = sameTarget ? (openedURL ?? baseURL) : baseURL
+                openedURL = try openFile(preferredURL: preferredURL, baseURL: baseURL, settings: settings, date: sample.date)
                 openedBaseURL = baseURL
                 openedColumns = columns
             }
-            guard let handle, let openedFileName else { throw CocoaError(.fileWriteUnknown) }
+            guard let handle, let openedURL else { throw CocoaError(.fileWriteUnknown) }
             try handle.write(contentsOf: Data(TemperatureLogFormat.row(for: sample, settings: settings).utf8))
-            setStatus(.recording(fileName: openedFileName))
+            setStatus(.recording(fileName: openedURL.lastPathComponent))
         } catch {
             closeFile()
-            openedBaseURL = nil
             setStatus(.failed)
         }
+    }
+
+    /// False once the open file was deleted, moved or replaced: an open handle keeps
+    /// accepting rows after that, but they land in a file no one can find.
+    private func openedFileIsInPlace() -> Bool {
+        guard let handle, let openedURL else { return false }
+        var opened = stat()
+        var current = stat()
+        return fstat(handle.fileDescriptor, &opened) == 0
+            && stat(openedURL.path, &current) == 0
+            && opened.st_dev == current.st_dev
+            && opened.st_ino == current.st_ino
     }
 
     private func baseURL(for date: Date, settings: TemperatureLogSettings) -> URL {
@@ -247,11 +260,12 @@ final class TemperatureLogWriter: @unchecked Sendable {
         return settings.directory.appendingPathComponent(name)
     }
 
-    /// Opens `baseURL` for appending and returns the URL actually used.
-    private func openFile(baseURL: URL, settings: TemperatureLogSettings, date: Date) throws -> URL {
+    /// Opens `preferredURL` (or `baseURL` with a timestamp suffix on collision) for appending
+    /// and returns the URL actually used.
+    private func openFile(preferredURL: URL, baseURL: URL, settings: TemperatureLogSettings, date: Date) throws -> URL {
         try FileManager.default.createDirectory(at: settings.directory, withIntermediateDirectories: true)
         let header = TemperatureLogFormat.header(for: settings)
-        var url = baseURL
+        var url = preferredURL
         let name = baseURL.deletingPathExtension().lastPathComponent
         let stamp = Self.stamp(date, format: "yyyy-MM-dd HH-mm-ss")
         var collision = 0
@@ -268,8 +282,10 @@ final class TemperatureLogWriter: @unchecked Sendable {
                 throw CocoaError(.fileWriteUnknown)
             }
         }
-        let opened = try FileHandle(forWritingTo: url)
-        try opened.seekToEnd()
+        let opened = try FileHandle(forUpdating: url)
+        // Another app may have saved the file without a final line break.
+        try opened.seek(toOffset: max(opened.seekToEnd(), 1) - 1)
+        if try opened.read(upToCount: 1) != Data("\n".utf8) { try opened.write(contentsOf: Data("\n".utf8)) }
         handle = opened
         return url
     }
@@ -290,9 +306,11 @@ final class TemperatureLogWriter: @unchecked Sendable {
     private static func firstLine(of url: URL) -> String? {
         guard let reader = try? FileHandle(forReadingFrom: url) else { return nil }
         defer { try? reader.close() }
-        guard let data = try? reader.read(upToCount: 4096), let text = String(data: data, encoding: .utf8) else { return nil }
-        let line = text.split(separator: "\n", maxSplits: 1, omittingEmptySubsequences: false).first.map(String.init) ?? ""
-        return line.replacingOccurrences(of: "\u{FEFF}", with: "").trimmingCharacters(in: .newlines)
+        guard let data = try? reader.read(upToCount: 4096), !data.isEmpty else { return nil }
+        let lineBytes = data.firstIndex(of: 0x0A).map { data[..<$0] } ?? data
+        // Check CR before decoding so CRLF headers stay untouched and later UTF-8 bytes cannot break decoding.
+        guard !lineBytes.contains(0x0D), let line = String(data: lineBytes, encoding: .utf8) else { return nil }
+        return line.replacingOccurrences(of: "\u{FEFF}", with: "")
     }
 }
 
@@ -306,6 +324,8 @@ final class TemperatureLogRecorder {
     private var lastWrittenAt: Date?
     private var failureGate = TemperatureLogFailureGate()
     private var lastCleanupDay: Date?
+    private var isReadingUsage = false
+    private var nextUsageRead: (() -> Void)?
     private let trashExpiredFiles: @Sendable (URL, Date, Int, String?) -> Void
 
     /// `trashExpiredFiles` is injectable so tests never touch the real Trash.
@@ -334,6 +354,26 @@ final class TemperatureLogRecorder {
     /// Blocks until queued file writes finish, so tests can read the file back.
     func waitForPendingWrites() {
         queue.sync {}
+    }
+
+    /// Totals the log folder off the main actor. While an earlier read is still waiting for
+    /// the disk only the latest request is kept, so periodic calls cannot pile up.
+    func readUsage(in directory: URL, completion: @escaping @MainActor (TemperatureLogUsage?) -> Void) {
+        guard !isReadingUsage else {
+            nextUsageRead = { [weak self] in self?.readUsage(in: directory, completion: completion) }
+            return
+        }
+        isReadingUsage = true
+        queue.async {
+            let usage = TemperatureLogUsage.summarize(TemperatureLogRetention.files(in: directory), now: Date())
+            Task { @MainActor in
+                self.isReadingUsage = false
+                completion(usage)
+                let next = self.nextUsageRead
+                self.nextUsageRead = nil
+                next?()
+            }
+        }
     }
 
     private func cleanUpOncePerDay(now: Date, directory: URL) {

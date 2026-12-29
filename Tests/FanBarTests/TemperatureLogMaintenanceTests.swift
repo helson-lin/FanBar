@@ -303,4 +303,68 @@ final class TemperatureLogMaintenanceTests: XCTestCase {
         recorder.waitForPendingWrites()
         XCTAssertEqual(calls.values.count, 3, "a retention change runs the cleanup again")
     }
+
+    @MainActor
+    func testFolderTotalsNeverWaitForTheDiskOnTheMainActor() async throws {
+        try Data(count: 1_000).write(to: directory.appendingPathComponent("FanBar Log.csv"))
+        let defaults = UserDefaults.standard
+        defaults.set(true, forKey: TemperatureLogPreferences.enabledKey)
+        defaults.set(directory.appendingPathComponent("busy").path, forKey: TemperatureLogPreferences.directoryKey)
+        // The daily cleanup stands in for a disk that does not answer.
+        let disk = DispatchSemaphore(value: 0)
+        let recorder = TemperatureLogRecorder(trashExpiredFiles: { _, _, _, _ in disk.wait() })
+        recorder.record(thermal: thermal(at: now), fans: [], mode: .automatic)
+
+        var totals: [TemperatureLogUsage?] = []
+        let newFolder = directory.appendingPathComponent("new")
+        try FileManager.default.createDirectory(at: newFolder, withIntermediateDirectories: true)
+        try Data(count: 2_000).write(to: newFolder.appendingPathComponent("FanBar Log.csv"))
+        let latest = expectation(description: "totals of the latest request")
+        recorder.readUsage(in: directory) { totals.append($0) }
+        recorder.readUsage(in: directory) { totals.append($0) }
+        recorder.readUsage(in: newFolder) { totals.append($0); latest.fulfill() }
+        XCTAssertTrue(totals.isEmpty, "the caller goes on while the disk is stuck")
+
+        disk.signal()
+        await fulfillment(of: [latest], timeout: 5)
+        XCTAssertEqual(totals.map { $0?.bytes }, [1_000, 2_000], "only the latest request waits for a read under way")
+        let later = expectation(description: "a later read runs again")
+        recorder.readUsage(in: directory) { totals.append($0); later.fulfill() }
+        await fulfillment(of: [later], timeout: 5)
+        XCTAssertEqual(totals.count, 3)
+    }
+
+    @MainActor
+    func testFolderUsageHidesCachedTotalsOnSwitchIgnoresLateResultsAndShowsNewFolder() {
+        let folderA = directory.appendingPathComponent("folder-a", isDirectory: true)
+        let folderB = directory.appendingPathComponent("folder-b", isDirectory: true)
+        var pending: [(directory: URL, completion: @MainActor (TemperatureLogUsage?) -> Void)] = []
+        let folderUsage = TemperatureLogFolderUsage { folder, completion in
+            pending.append((folder, completion))
+        }
+
+        folderUsage.refresh(in: folderA)
+        XCTAssertEqual(pending.map(\.directory), [folderA])
+        let totalsA = TemperatureLogUsage(days: 2, bytes: 1_000)
+        pending.removeFirst().completion(totalsA)
+        XCTAssertEqual(folderUsage.usage(for: folderA), totalsA)
+        XCTAssertNil(folderUsage.usage(for: folderB), "cached totals belong only to the selected folder")
+
+        // A second scan for A is still in flight when the user switches to a slow B.
+        folderUsage.refresh(in: folderA)
+        XCTAssertEqual(folderUsage.usage(for: folderA), totalsA, "re-scanning the same folder keeps its readout")
+        let lateA = pending.removeFirst().completion
+
+        folderUsage.refresh(in: folderB)
+        XCTAssertEqual(pending.map(\.directory), [folderB], "switching to B triggers a read for B")
+        XCTAssertNil(folderUsage.usage, "cached A totals hide immediately on folder switch")
+        XCTAssertNil(folderUsage.usage(for: folderB))
+
+        lateA(TemperatureLogUsage(days: 9, bytes: 9_000))
+        XCTAssertNil(folderUsage.usage, "a late result from A is ignored")
+
+        let totalsB = TemperatureLogUsage(days: 5, bytes: 2_400)
+        pending.removeFirst().completion(totalsB)
+        XCTAssertEqual(folderUsage.usage(for: folderB), totalsB)
+    }
 }
