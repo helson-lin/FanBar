@@ -41,19 +41,40 @@ if [[ "${staple_retry_base_delay}" != <-> ]]; then
     exit 2
 fi
 
+# Each worker owns one active command. Waiting on a background PID lets
+# zsh run the signal trap immediately even during a long notarytool wait.
+run_tool() {
+    local tool_status=0
+    "$@" &
+    tool_pid=$!
+    wait "${tool_pid}" || tool_status=$?
+    tool_pid=""
+    return "${tool_status}"
+}
+
+stop_tool() {
+    if [[ -n "${tool_pid}" ]]; then
+        kill "${tool_pid}" 2>/dev/null || true
+        wait "${tool_pid}" 2>/dev/null || true
+    fi
+}
+
 notarize_one_dmg() {
     local dmg_path="$1"
+    local tool_pid=""
+    trap 'stop_tool; exit 130' INT
+    trap 'stop_tool; exit 143' TERM
 
     # notarytool waits for Apple's automated review; stapling makes the ticket
     # available even when Gatekeeper cannot reach Apple's servers.
     if [[ -n "${FANBAR_NOTARY_PROFILE:-}" ]]; then
         # Recommended for local releases: credentials remain in Keychain instead
         # of being exported into the shell environment.
-        xcrun notarytool submit "${dmg_path}" \
+        run_tool xcrun notarytool submit "${dmg_path}" \
             --keychain-profile "${FANBAR_NOTARY_PROFILE}" \
             --wait
     else
-        xcrun notarytool submit "${dmg_path}" \
+        run_tool xcrun notarytool submit "${dmg_path}" \
             --apple-id "${APPLE_ID}" \
             --password "${APPLE_APP_PASSWORD}" \
             --team-id "${APPLE_TEAM_ID}" \
@@ -65,7 +86,7 @@ notarize_one_dmg() {
     # release whose notarization already succeeded.
     local staple_attempts=5
     for attempt in {1..${staple_attempts}}; do
-        if xcrun stapler staple "${dmg_path}"; then
+        if run_tool xcrun stapler staple "${dmg_path}"; then
             break
         fi
         if (( attempt == staple_attempts )); then
@@ -75,11 +96,11 @@ notarize_one_dmg() {
         local delay=$(( attempt * staple_retry_base_delay ))
         print -u2 "Stapling failed (attempt ${attempt}/${staple_attempts}); retrying in ${delay}s."
         if (( delay > 0 )); then
-            sleep "${delay}"
+            run_tool sleep "${delay}"
         fi
     done
-    xcrun stapler validate "${dmg_path}"
-    spctl --assess --type open --context context:primary-signature --verbose=2 "${dmg_path}"
+    run_tool xcrun stapler validate "${dmg_path}"
+    run_tool spctl --assess --type open --context context:primary-signature --verbose=2 "${dmg_path}"
     print "Notarized ${dmg_path}"
 }
 
@@ -103,6 +124,8 @@ cleanup() {
     rm -rf "${log_dir}"
 }
 trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 for index in {1..${#dmg_paths}}; do
     dmg_path="${dmg_paths[${index}]}"

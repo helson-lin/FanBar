@@ -3,10 +3,12 @@ import os
 from pathlib import Path
 import plistlib
 import shutil
+import signal
 import stat
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 
@@ -20,6 +22,36 @@ MACOS_RELEASE_WORKFLOW = REPO_ROOT / ".github/workflows/macos-release.yml"
 def _write_executable(path: Path, content: str) -> None:
     path.write_text(content)
     path.chmod(path.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+
+
+BLOCKING_TOOL = 'echo "$$" >> "$STARTED"\nexec sleep 30'
+
+
+def _assert_cancellation(test, command, env, root, sig):
+    # Signal only the parent. The script must reap the entire group,
+    # including a tool running inside each notarization subshell.
+    scratch = root / "scratch"
+    scratch.mkdir()
+    log = root / "started"
+    env.update(TMPDIR=str(scratch), STARTED=str(log))
+    process = subprocess.Popen(command, env=env, start_new_session=True)
+    try:
+        deadline = time.monotonic() + 5
+        while not log.exists() or len(log.read_text().splitlines()) < 2:
+            test.assertIsNone(process.poll(), "script exited before both tools started")
+            test.assertLess(time.monotonic(), deadline, "tools did not start")
+            time.sleep(0.02)
+        process.send_signal(sig)
+        test.assertEqual(process.wait(timeout=5), 128 + sig)
+        test.assertEqual(list(scratch.iterdir()), [])
+        with test.assertRaises(ProcessLookupError):
+            os.killpg(process.pid, 0)
+    finally:
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        process.wait()
 
 
 @unittest.skipUnless(shutil.which("zsh"), "notarize-dmg.sh requires zsh")
@@ -102,6 +134,14 @@ exit 0
         for dmg in dmgs:
             self.assertIn(f"=== Notarize {dmg.name} ===", result.stdout)
             self.assertIn(f"Notarized {dmg}", result.stdout)
+
+    def test_termination_stops_active_notary_tools_and_removes_logs(self):
+        dmgs = [self.root / name for name in ("one.dmg", "two.dmg")]
+        for dmg in dmgs:
+            dmg.touch()
+        _assert_cancellation(
+            self, ["zsh", NOTARIZE_SCRIPT, *dmgs], self._make_stub_tools(BLOCKING_TOOL), self.root, signal.SIGTERM
+        )
 
     def test_multiple_dmgs_fail_when_any_submission_fails(self):
         dmgs = [self.root / f"FanBar-1.0-{suffix}.dmg" for suffix in ("universal", "arm64", "x86_64")]
@@ -393,6 +433,36 @@ class PackageAppThinningTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 2)
                 self.assertFalse(output_app.exists())
 
+    def test_thin_cannot_replace_default_universal_app_when_output_is_unset(self):
+        # Keep the default dist path isolated from any existing build.
+        script = self.root / "scripts/package-app.sh"
+        script.parent.mkdir()
+        shutil.copy(PACKAGE_SCRIPT, script)
+        (self.root / "App").mkdir()
+        shutil.copy(REPO_ROOT / "App/Info.plist", self.root / "App")
+        source = self.root / "dist/FanBar.app"
+        source.mkdir(parents=True)
+        env = self._thin_env(Path("dist/FanBar.app"), "arm64", source)
+        del env["FANBAR_APP_OUTPUT"]
+        result = subprocess.run(["zsh", script], env=env, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("FANBAR_APP_OUTPUT", result.stderr)
+
+    def test_thin_rejects_output_aliasing_the_source_before_copying(self):
+        source = self.root / "Universal.app"
+        source.mkdir()
+        alias = self.root / "alias"
+        alias.symlink_to(self.root, target_is_directory=True)
+        for output in (source, alias / source.name, source / "Thin.app", source.parent, self.root / "new/../Universal.app"):
+            with self.subTest(output=output):
+                result = subprocess.run(
+                    ["zsh", PACKAGE_SCRIPT], env=self._thin_env(source, "arm64", output),
+                    capture_output=True, text=True,
+                )
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn("FANBAR_APP_OUTPUT", result.stderr)
+                self.assertTrue(source.is_dir())
+
     def test_thin_rejects_missing_requested_slice(self):
         arm_only_app = self._build_fixture_universal_app(archs=("arm64",))
         output_app = self.root / "MissingSlice.app"
@@ -425,15 +495,44 @@ class PackageAppThinningTests(unittest.TestCase):
             fanbar_extra_string="could not load resource bundle",
         )
         output_app = self.root / "TrappingBundle.app"
+        env = self._thin_env(trapping_app, "arm64", output_app)
+        # More than a pipe buffer after the early match: grep -q would
+        # give strings SIGPIPE and mask the match under pipefail.
+        strings = self.root / "fail-compilers/strings"
+        _write_executable(strings, """#!/bin/sh
+/usr/bin/strings "$@"
+exec awk 'BEGIN { for (i=0; i<100000; i++) print "padding" }'
+""")
         result = subprocess.run(
             ["zsh", str(PACKAGE_SCRIPT)],
-            env=self._thin_env(trapping_app, "arm64", output_app),
+            env=env,
             capture_output=True,
             text=True,
             check=False,
         )
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("Bundle.module", result.stderr)
+
+        _write_executable(strings, "#!/bin/sh\nexit 9\n")
+        result = subprocess.run(["zsh", PACKAGE_SCRIPT], env=env, capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(output_app.exists())
+
+    def _build_env(self, stub_bin):
+        env = dict(os.environ)
+        env.pop("FANBAR_THIN_FROM_APP", None)
+        env["PATH"] = f"{stub_bin}:{env.get('PATH', '')}"
+        env["FANBAR_ARCHS"] = "x86_64 arm64"
+        env["FANBAR_SIGN_IDENTITY"] = "-"
+        env["FANBAR_ALLOW_ADHOC"] = "1"
+        return env
+
+    def test_interrupt_stops_both_compilers_and_removes_temporary_bundle(self):
+        stub_bin = self.root / "compilers"
+        stub_bin.mkdir()
+        for compiler in ("swift", "xcodebuild"):
+            _write_executable(stub_bin / compiler, "#!/bin/sh\n" + BLOCKING_TOOL)
+        _assert_cancellation(self, ["zsh", PACKAGE_SCRIPT], self._build_env(stub_bin), self.root, signal.SIGINT)
 
     def test_full_build_runs_swift_and_xcodebuild_concurrently_and_cancels_widget_on_swift_failure(self):
         stub_bin = self.root / "stub-compilers"
@@ -446,7 +545,7 @@ class PackageAppThinningTests(unittest.TestCase):
             f"""#!/bin/sh
 echo "$*" > "{derived_data_log}"
 touch "{barrier_dir}/xcodebuild"
-sleep 30
+exec sleep 30
 """,
         )
         _write_executable(
@@ -466,11 +565,7 @@ echo "simulated swift compile error" >&2
 exit 42
 """,
         )
-        env = dict(os.environ)
-        env["PATH"] = f"{stub_bin}:{env.get('PATH', '')}"
-        env["FANBAR_ARCHS"] = "x86_64 arm64"
-        env["FANBAR_SIGN_IDENTITY"] = "-"
-        env["FANBAR_ALLOW_ADHOC"] = "1"
+        env = self._build_env(stub_bin)
         result = subprocess.run(
             ["zsh", str(PACKAGE_SCRIPT)],
             env=env,
@@ -487,6 +582,9 @@ exit 42
 class ReleasePackagingWiringTests(unittest.TestCase):
     def test_release_local_thins_single_arch_bundles_and_parallelizes_notarization(self):
         script = RELEASE_LOCAL_SCRIPT.read_text()
+        self.assertLess(
+            script.index("unset FANBAR_THIN_FROM_APP FANBAR_EXPECTED_ARCHS"), script.index("zsh scripts/package-app.sh")
+        )
         self.assertEqual(script.count('FANBAR_THIN_FROM_APP="${universal_app}"'), 2)
         self.assertIn('zsh scripts/notarize-dmg.sh "${dmg_path}" "${arm64_dmg}" "${x86_dmg}"', script)
 

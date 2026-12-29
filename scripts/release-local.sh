@@ -105,6 +105,10 @@ write_checksum() {
     (cd "${archive_path:h}" && shasum -a 256 "${archive_name}" > "${archive_name}.sha256")
 }
 
+# Single-architecture overrides from an interactive shell must not affect
+# the universal build or its DMG verification.
+unset FANBAR_THIN_FROM_APP FANBAR_EXPECTED_ARCHS
+
 # Build universal once, then derive single-arch bundles by thinning the
 # universal binaries instead of running SwiftPM and xcodebuild three times.
 universal_app="${project_root}/dist/FanBar.app"

@@ -39,7 +39,13 @@ verify_no_trapping_bundle_module() {
     # Single- and multi-architecture builds generate different Bundle.module
     # accessors; the single-architecture one never searches Contents/Resources and
     # traps on users' Macs (issue #86). Resources must go through FanBarResources.
-    if strings -a "${app_executable}" | grep -qE "could not load resource bundle|unable to find bundle named"; then
+    # Drain strings even after a match: grep -q can cause SIGPIPE and mask
+    # the match under pipefail. A failed scan must also stop packaging.
+    local trapping_accessor
+    trapping_accessor="$(strings -a "${app_executable}" | awk '
+        /could not load resource bundle|unable to find bundle named/ { found = 1 }
+        END { print found + 0 }')"
+    if [[ "${trapping_accessor}" == 1 ]]; then
         print -u2 "FanBar links SwiftPM's trapping Bundle.module accessor; use FanBarResources instead."
         exit 1
     fi
@@ -90,14 +96,24 @@ thin_macho() {
 # Assemble in a temporary location so a failed build cannot leave a stale app.
 temporary_root="$(mktemp -d)"
 widget_build_pid=""
+swift_build_pid=""
 cleanup() {
-    if [[ -n "${widget_build_pid}" ]]; then
-        kill "${widget_build_pid}" 2>/dev/null || true
-        wait "${widget_build_pid}" 2>/dev/null || true
-    fi
+    local pid
+    for pid in "${swift_build_pid}" "${widget_build_pid}"; do
+        [[ -n "${pid}" ]] && kill "${pid}" 2>/dev/null || true
+    done
+    for pid in "${swift_build_pid}" "${widget_build_pid}"; do
+        [[ -n "${pid}" ]] && wait "${pid}" 2>/dev/null || true
+    done
     rm -rf "${temporary_root}"
 }
 trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+app_output_path="${FANBAR_APP_OUTPUT:-${project_root}/dist/FanBar.app}"
+if [[ "${app_output_path}" != /* ]]; then
+    app_output_path="${project_root}/${app_output_path}"
+fi
 bundle_path="${temporary_root}/FanBar.app"
 embedded_concurrency_runtime="${bundle_path}/Contents/Frameworks/libswift_Concurrency.dylib"
 
@@ -114,6 +130,14 @@ if [[ -n "${FANBAR_THIN_FROM_APP:-}" ]]; then
     if [[ ! -d "${source_app_path}" ]]; then
         print -u2 "FANBAR_THIN_FROM_APP does not exist: ${source_app_path}"
         exit 1
+    fi
+
+    # Check aliases as well as paths that would overlap after mkdir -p.
+    if [[ "${source_app_path}" -ef "${app_output_path}" ||
+          "${source_app_path:A}/" == "${app_output_path:A}/"* ||
+          "${app_output_path:A}/" == "${source_app_path:A}/"* ]]; then
+        print -u2 "FANBAR_APP_OUTPUT must not overlap FANBAR_THIN_FROM_APP."
+        exit 2
     fi
 
     ditto "${source_app_path}" "${bundle_path}"
@@ -194,12 +218,14 @@ else
     xcodebuild "${widget_build_arguments[@]}" build > "${widget_build_log}" 2>&1 &
     widget_build_pid=$!
 
+    # Use interruptible waits for both compilers so cancellation reaches
+    # the EXIT trap even while SwiftPM is still building.
+    swift build "${build_arguments[@]}" &
+    swift_build_pid=$!
     swift_build_status=0
-    swift build "${build_arguments[@]}" || swift_build_status=$?
+    wait "${swift_build_pid}" || swift_build_status=$?
+    swift_build_pid=""
     if (( swift_build_status != 0 )); then
-        kill "${widget_build_pid}" 2>/dev/null || true
-        wait "${widget_build_pid}" 2>/dev/null || true
-        widget_build_pid=""
         exit "${swift_build_status}"
     fi
 
@@ -389,10 +415,6 @@ codesign "${sign_arguments[@]}" \
 codesign --verify --deep --strict --verbose=2 "${bundle_path}"
 
 mkdir -p "${project_root}/dist"
-app_output_path="${FANBAR_APP_OUTPUT:-${project_root}/dist/FanBar.app}"
-if [[ "${app_output_path}" != /* ]]; then
-    app_output_path="${project_root}/${app_output_path}"
-fi
 mkdir -p "${app_output_path:h}"
 rm -rf "${app_output_path}"
 mv "${bundle_path}" "${app_output_path}"
