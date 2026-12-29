@@ -73,6 +73,27 @@ verify_deployment_target() {
     done
 }
 
+verify_thinning_paths() {
+    # Resolve symlinks before "..", even when mkdir -p has yet to create
+    # an intermediate directory. zsh's :A normalizes ".." first.
+    python3 - "${source_app_path}" "${app_output_path}" <<'PYTHON'
+from pathlib import Path
+import sys
+
+source = Path(sys.argv[1]).resolve(strict=True)
+output = Path(sys.argv[2]).resolve()
+
+def contains(directory, path):
+    # samefile also catches aliases on case-insensitive volumes.
+    return any(directory == part or (part.exists() and directory.samefile(part))
+               for part in (path, *path.parents))
+
+if contains(source, output) or (output.exists() and contains(output, source)):
+    print("FANBAR_APP_OUTPUT must not overlap FANBAR_THIN_FROM_APP.", file=sys.stderr)
+    sys.exit(2)
+PYTHON
+}
+
 thin_macho() {
     local macho_path="$1"
     local target_arch="$2"
@@ -132,13 +153,7 @@ if [[ -n "${FANBAR_THIN_FROM_APP:-}" ]]; then
         exit 1
     fi
 
-    # Check aliases as well as paths that would overlap after mkdir -p.
-    if [[ "${source_app_path}" -ef "${app_output_path}" ||
-          "${source_app_path:A}/" == "${app_output_path:A}/"* ||
-          "${app_output_path:A}/" == "${source_app_path:A}/"* ]]; then
-        print -u2 "FANBAR_APP_OUTPUT must not overlap FANBAR_THIN_FROM_APP."
-        exit 2
-    fi
+    verify_thinning_paths
 
     ditto "${source_app_path}" "${bundle_path}"
     # Remove outer bundle seals before modifying executables and re-signing.
@@ -416,6 +431,9 @@ codesign --verify --deep --strict --verbose=2 "${bundle_path}"
 
 mkdir -p "${project_root}/dist"
 mkdir -p "${app_output_path:h}"
+if [[ -n "${FANBAR_THIN_FROM_APP:-}" ]]; then
+    verify_thinning_paths
+fi
 rm -rf "${app_output_path}"
 mv "${bundle_path}" "${app_output_path}"
 print "Built ${app_output_path}"

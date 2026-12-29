@@ -449,14 +449,26 @@ class PackageAppThinningTests(unittest.TestCase):
         self.assertIn("FANBAR_APP_OUTPUT", result.stderr)
 
     def test_thin_rejects_output_aliasing_the_source_before_copying(self):
-        source = self.root / "Universal.app"
-        source.mkdir()
+        source = self.root / "dist/Universal.app"
+        source.mkdir(parents=True)
+        nested = self.root / "dist/build"
+        nested.mkdir()
         alias = self.root / "alias"
-        alias.symlink_to(self.root, target_is_directory=True)
-        for output in (source, alias / source.name, source / "Thin.app", source.parent, self.root / "new/../Universal.app"):
-            with self.subTest(output=output):
+        alias.symlink_to(nested, target_is_directory=True)
+        # Resolve the symlink before "..", including when a missing component
+        # prevents a direct file identity comparison until mkdir -p runs.
+        cases = [
+            (source, source),
+            (source, source / "Thin.app"),
+            (source, source.parent),
+            (source, alias / "../Universal.app"),
+            (source, alias / "../new/../Universal.app"),
+            (alias / "../Universal.app", source.parent),
+        ]
+        for input_app, output in cases:
+            with self.subTest(source=input_app, output=output):
                 result = subprocess.run(
-                    ["zsh", PACKAGE_SCRIPT], env=self._thin_env(source, "arm64", output),
+                    ["zsh", PACKAGE_SCRIPT], env=self._thin_env(input_app, "arm64", output),
                     capture_output=True, text=True,
                 )
                 self.assertEqual(result.returncode, 2, result.stderr)
