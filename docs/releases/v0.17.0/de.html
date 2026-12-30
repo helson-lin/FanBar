@@ -1,0 +1,41 @@
+<style>
+:root{--fg:#1d1d1f;--muted:#515154;--line:rgba(0,0,0,.08);--surface:rgba(0,0,0,.035);--new-bg:rgba(0,122,255,.10);--new-fg:#0066d6;--fix-bg:rgba(40,167,69,.11);--fix-fg:#1d7a34}
+@media (prefers-color-scheme:dark){:root{--fg:rgba(255,255,255,.92);--muted:rgba(255,255,255,.68);--line:rgba(255,255,255,.10);--surface:rgba(255,255,255,.06);--new-bg:rgba(64,156,255,.16);--new-fg:#66b2ff;--fix-bg:rgba(48,209,88,.15);--fix-fg:#5ce07d}}
+body{margin:0;padding:0;background:transparent}
+.fb-notes{box-sizing:border-box;padding:12px 16px 14px;font:13px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;color:var(--fg);-webkit-font-smoothing:antialiased}
+.fb-head{display:flex;align-items:center;justify-content:space-between;padding-bottom:9px;margin-bottom:12px;border-bottom:1px solid var(--line)}
+.fb-brand{font-size:13px;font-weight:600;letter-spacing:-.01em;color:var(--fg)}
+.fb-ver{font-size:11px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:1px 8px}
+.fb-sec{margin:0 0 12px}
+.fb-sec:last-child{margin-bottom:0}
+.fb-badge{display:inline-flex;align-items:center;font-size:11px;font-weight:600;line-height:1.2;letter-spacing:.01em;border-radius:999px;padding:3px 9px 3px 7px;margin:0 0 7px}
+.fb-badge svg{width:12px;height:12px;margin-right:5px;flex-shrink:0}
+.fb-new{background:var(--new-bg);color:var(--new-fg)}
+.fb-fix{background:var(--fix-bg);color:var(--fix-fg)}
+.fb-list{list-style:none;margin:0;padding:0}
+.fb-list li{position:relative;padding-left:14px;color:var(--muted)}
+.fb-list li+li{margin-top:6px}
+.fb-list li::before{content:"";position:absolute;left:3px;top:8px;width:4px;height:4px;border-radius:50%;background:var(--muted);opacity:.55}
+.fb-list strong{color:var(--fg);font-weight:600}
+</style>
+<div class="fb-notes">
+  <div class="fb-head"><span class="fb-brand">FanBar</span><span class="fb-ver">v0.17.0</span></div>
+  <section class="fb-sec">
+    <h3 class="fb-badge fb-new"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5l1.55 4.45L14 7.5l-4.45 1.55L8 13.5l-1.55-4.45L2 7.5l4.45-1.55L8 1.5z"/></svg>Neuigkeiten</h3>
+    <ul class="fb-list">
+      <li><strong>Deutsche Lokalisierung</strong> — App, Hinweise, Kompatibilitätsprüfung, Widget und Update-Notizen unterstützen jetzt Deutsch, automatisch nach Systemsprache oder live in den Einstellungen umschaltbar.</li>
+      <li><strong>Stil „Nur Wert“ in der Menüleiste</strong> — kompakter neuer Stil ohne Symbol oder Beschriftung für getrennte, zusammengefasste, individuelle und zweizeilig gestapelte Anzeigen.</li>
+      <li><strong>Hauptschalter &amp; Hinweis für die Menüleiste</strong> — blendet alle FanBar-Einträge auf Wunsch gemeinsam aus (erneutes Öffnen zeigt die Einstellungen); ab macOS 26 führt ein direkter Link zu den Menüleisten-Steuerelementen.</li>
+    </ul>
+  </section>
+  <section class="fb-sec">
+    <h3 class="fb-badge fb-fix"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M5.5 8.2l1.7 1.7 3.4-3.6"/></svg>Fehlerbehebungen</h3>
+    <ul class="fb-list">
+      <li><strong>Erkennung beendeter Steuerdienste</strong> — bemerkt, wenn der Helper beendet oder deaktiviert wird, wendet den Modus nach etwa 1 s erneut an, beendet unerreichbare Festdrehzahlen mit „Erneut versuchen“-Hinweis und schreibt beim Wechsel zu Automatisch keine alte Drehzahl zurück.</li>
+      <li><strong>Speicherberechnung &amp; Reserviert-Segment</strong> — gleicht den belegten RAM an die Aktivitätsanzeige an, trennt reservierten Speicher (Wired) von App im Panel und vermeidet doppelte Zählung löschbaren Caches.</li>
+      <li><strong>Kurven in Dialogen, Widget &amp; Timer</strong> — Messungen und Lüfterkurven laufen bei offenen Dialogen oder Menüs weiter, Profil-Löschung ist gegen Moduswechsel geschützt, Widgets zeigen fehlende Daten lokalisiert an und Timer-Resets sowie Lüftersymbol-Tempo wurden korrigiert.</li>
+      <li><strong>Zuverlässige Protokolle &amp; Raycast-Skripte</strong> — gelöschte oder ersetzte Temperatur-CSVs werden neu erstellt bzw. fortgesetzt, Ordnergrößen im Hintergrund berechnet und Raycast-Skripte atomar mit erneutem Versuch ersetzt.</li>
+      <li><strong>arm64-Updates für Apple Silicon</strong> — Sparkle lädt auf Apple Silicon bevorzugt das kleinere arm64-DMG, während Intel-Macs weiterhin die Universal-Version erhalten.</li>
+    </ul>
+  </section>
+</div>

@@ -327,9 +327,25 @@ class UpdateContributorsTests(unittest.TestCase):
                 self._run_git(bare, "show", "refs/heads/chore/update-contributors:README.md", env=env),
                 "v1",
             )
+            self.assertEqual(
+                self._run_git(bare, "show", "refs/heads/chore/update-contributors:README.de.md", env=env),
+                "v1",
+            )
             gh_calls = log_file.read_text(encoding="utf-8")
             self.assertIn("pr create --base main --head chore/update-contributors", gh_calls)
             self.assertIn("workflow run quality.yml --ref chore/update-contributors", gh_calls)
+
+    def test_german_readme_is_synced_by_script_and_workflow(self):
+        self.assertIn("README.de.md", MODULE.README_FILES)
+        workflow_text = WORKFLOW_PATH.read_text(encoding="utf-8")
+        paths_section = workflow_text.split("paths:\n", 1)[1].split("push:\n", 1)[0]
+        diff_line = next(line for line in workflow_text.splitlines() if "git diff --quiet -- " in line)
+        diff_tokens = [token.rstrip(";") for token in diff_line.split()]
+        readmes_array = workflow_text.split("readmes=(\n", 1)[1].split(")", 1)[0]
+        for filename in MODULE.README_FILES:
+            self.assertIn(f"- {filename}", paths_section)
+            self.assertIn(filename, diff_tokens)
+            self.assertIn(filename, readmes_array.split())
 
     def test_workflow_runs_unit_tests_and_guards_update_job_from_pull_requests(self):
         workflow_text = WORKFLOW_PATH.read_text(encoding="utf-8")

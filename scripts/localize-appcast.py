@@ -6,7 +6,7 @@ import plistlib
 import sys
 from xml.dom import minidom
 
-LANGUAGES = ("en", "zh-Hans", "zh-Hant", "ja", "ru", "fr", "ko")
+LANGUAGES = ("en", "zh-Hans", "zh-Hant", "ja", "ru", "fr", "ko", "de")
 
 
 def localize(appcast: Path, notes_dir: Path, plist: Path) -> None:

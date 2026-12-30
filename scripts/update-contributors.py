@@ -25,6 +25,7 @@ README_FILES = (
     "README.ko.md",
     "README.fr.md",
     "README.ru.md",
+    "README.de.md",
 )
 
 # Known AI coding agents and CI/automation accounts that may appear as regular
