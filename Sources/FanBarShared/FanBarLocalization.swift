@@ -11,6 +11,7 @@ public enum FanBarLanguage: String, CaseIterable, Identifiable, Codable, Sendabl
     case russian
     case french
     case korean
+    case german
 
     public static let preferenceKey = "fanbar.language"
     public static let defaultValue = FanBarLanguage.system.rawValue
@@ -28,6 +29,7 @@ public enum FanBarLanguage: String, CaseIterable, Identifiable, Codable, Sendabl
         case .russian: "Русский"
         case .french: "Français"
         case .korean: "한국어"
+        case .german: "Deutsch"
         }
     }
 
@@ -43,6 +45,7 @@ public enum FanBarLanguage: String, CaseIterable, Identifiable, Codable, Sendabl
         case .russian: "ru"
         case .french: "fr"
         case .korean: "ko"
+        case .german: "de"
         }
     }
 
@@ -76,6 +79,7 @@ public enum FanBarLanguage: String, CaseIterable, Identifiable, Codable, Sendabl
         if languageCode == "ru" || preferredLanguageCode == "ru" { return .russian }
         if languageCode == "fr" || preferredLanguageCode == "fr" { return .french }
         if languageCode == "ko" || preferredLanguageCode == "ko" { return .korean }
+        if languageCode == "de" || preferredLanguageCode == "de" { return .german }
         guard languageCode.hasPrefix("zh") else { return .english }
         guard prefersTraditionalScript else { return .chinese }
         // Most zh-Hant users are in Taiwan, and FanBar's Traditional copy used
@@ -155,6 +159,7 @@ private func localized(
     case .russian: RussianCatalog.text(for: english) ?? english
     case .french: FrenchCatalog.text(for: english) ?? english
     case .korean: KoreanCatalog.text(for: english) ?? english
+    case .german: GermanCatalog.text(for: english) ?? english
     case .chinese, .system: chinese
     }
 }

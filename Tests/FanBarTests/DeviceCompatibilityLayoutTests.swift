@@ -90,7 +90,7 @@ final class DeviceCompatibilityLayoutTests: XCTestCase {
         let controller = FanController(
             notificationCenter: nil, widgetSnapshotDestination: .disabled, makeReadingSource: { FakeFanReadingSource() }
         )
-        for language in [FanBarLanguage.chinese, .english, .korean] {
+        for language in [FanBarLanguage.chinese, .english, .korean, .german] {
             UserDefaults.standard.set(language.rawValue, forKey: FanBarLanguage.preferenceKey)
             // Measured before the window exists, as OnboardingWindowPresenter does.
             OnboardingCard.forgetMeasuredHeights()
@@ -113,7 +113,7 @@ final class DeviceCompatibilityLayoutTests: XCTestCase {
             notificationCenter: nil, widgetSnapshotDestination: .disabled, makeReadingSource: { FakeFanReadingSource() }
         )
         XCTAssertNotEqual(controller.helperState, .enabled)
-        for language in [FanBarLanguage.chinese, .english, .japanese, .russian, .french] {
+        for language in [FanBarLanguage.chinese, .english, .japanese, .russian, .french, .korean, .german] {
             UserDefaults.standard.set(language.rawValue, forKey: FanBarLanguage.preferenceKey)
             let content = NSHostingView(rootView: OnboardingCard(
                 controller: controller, onOpenMenu: {}, onDismiss: {}, showsContentOnly: true

@@ -33,7 +33,7 @@ final class FanBarLinksTests: XCTestCase {
         for language in [FanBarLanguage.chinese, .traditionalChinese, .traditionalChineseTaiwan] {
             XCTAssertEqual(FanBarLinks.usageStatisticsPrivacy(for: language).absoluteString, base + "PRIVACY.zh-CN.md")
         }
-        for language in [FanBarLanguage.english, .japanese, .russian, .french] {
+        for language in [FanBarLanguage.english, .japanese, .russian, .french, .korean, .german] {
             XCTAssertEqual(FanBarLinks.usageStatisticsPrivacy(for: language).absoluteString, base + "PRIVACY.md")
         }
     }

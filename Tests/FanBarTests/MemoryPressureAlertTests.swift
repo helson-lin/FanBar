@@ -616,7 +616,7 @@ final class MemoryPressureControllerAndUITests: XCTestCase {
             bytes: 10 * gibibyte
         )
 
-        for language in [FanBarLanguage.chinese, .english, .russian, .french, .japanese, .korean] {
+        for language in [FanBarLanguage.chinese, .english, .russian, .french, .japanese, .korean, .german] {
             UserDefaults.standard.set(language.rawValue, forKey: FanBarLanguage.preferenceKey)
             for scheme in [ColorScheme.light, .dark] {
                 let banner = MemoryPressureBannerView(
