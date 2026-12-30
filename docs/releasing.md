@@ -77,7 +77,7 @@ x86_64 DMG 只用于手动下载。
 
 除 GitHub Release 的中英说明外，为每个版本准备以下 HTML 片段，放在
 `docs/releases/vX.Y.Z/`：`en.html`、`zh-Hans.html`、`zh-Hant.html`、
-`ja.html`、`ru.html`、`fr.html`、`ko.html`。每个文件只包含该语言的更新内容，
+`ja.html`、`ru.html`、`fr.html`、`ko.html`、`de.html`。每个文件只包含该语言的更新内容，
 例如 `<h3>Fixes</h3><ul><li>...</li></ul>`；不要放安装链接。使用 HTML 可以兼容
 macOS 11。所有语言均为必填，缺失或空文件会使发布失败。
 

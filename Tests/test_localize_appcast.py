@@ -47,6 +47,13 @@ class LocalizeAppcastTests(unittest.TestCase):
             MODULE.localize(self.appcast, self.root, self.plist)
         self.assertEqual(self.appcast.read_text(), self.original)
 
+    def test_includes_german_and_rejects_missing_de_translation(self):
+        self.assertIn("de", MODULE.LANGUAGES)
+        (self.root / "de.html").unlink()
+        with self.assertRaises(FileNotFoundError):
+            MODULE.localize(self.appcast, self.root, self.plist)
+        self.assertEqual(self.appcast.read_text(), self.original)
+
     def assert_lists_arm64_first_and_stops_without_translation(self, command, arm64, env):
         # Exercise the release commands with a pre-generated fixture and no signing key.
         repo = Path(__file__).resolve().parents[1]

@@ -10,6 +10,7 @@ on:
       - README.ko.md
       - README.fr.md
       - README.ru.md
+      - README.de.md
       - scripts/update-contributors.py
       - Tests/test_update_contributors.py
       - .github/workflows/update-contributors.yml
@@ -65,7 +66,7 @@ jobs:
         shell: bash
         run: |
           python3 scripts/update-contributors.py --repo "$FANBAR_REPOSITORY"
-          if git diff --quiet -- README.md README.zh-CN.md README.zh-TW.md README.ja.md README.ko.md README.fr.md README.ru.md; then
+          if git diff --quiet -- README.md README.zh-CN.md README.zh-TW.md README.ja.md README.ko.md README.fr.md README.ru.md README.de.md; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
@@ -84,6 +85,7 @@ jobs:
             README.ko.md
             README.fr.md
             README.ru.md
+            README.de.md
           )
           open_pr="$(gh pr list --head "${branch}" --base main --state open --json number --jq '.[].number')"
           if [[ -n "${open_pr}" ]] && git ls-remote --exit-code --heads origin "${branch}" >/dev/null 2>&1; then
@@ -103,7 +105,7 @@ jobs:
           if [[ -z "${open_pr}" ]]; then
             gh pr create --base main --head "${branch}" \
               --title "docs(readme): refresh contributors list" \
-              --body "Refreshes the human contributors avatar table across all seven README files (excluding bots and AI accounts). Opened by the \`Update README contributors\` workflow."
+              --body "Refreshes the human contributors avatar table across all eight README files (excluding bots and AI accounts). Opened by the \`Update README contributors\` workflow."
           fi
 
           gh workflow run quality.yml --ref "${branch}"

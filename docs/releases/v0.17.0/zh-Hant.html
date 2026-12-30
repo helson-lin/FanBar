@@ -1,0 +1,41 @@
+<style>
+:root{--fg:#1d1d1f;--muted:#515154;--line:rgba(0,0,0,.08);--surface:rgba(0,0,0,.035);--new-bg:rgba(0,122,255,.10);--new-fg:#0066d6;--fix-bg:rgba(40,167,69,.11);--fix-fg:#1d7a34}
+@media (prefers-color-scheme:dark){:root{--fg:rgba(255,255,255,.92);--muted:rgba(255,255,255,.68);--line:rgba(255,255,255,.10);--surface:rgba(255,255,255,.06);--new-bg:rgba(64,156,255,.16);--new-fg:#66b2ff;--fix-bg:rgba(48,209,88,.15);--fix-fg:#5ce07d}}
+body{margin:0;padding:0;background:transparent}
+.fb-notes{box-sizing:border-box;padding:12px 16px 14px;font:13px/1.6 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang TC",sans-serif;color:var(--fg);-webkit-font-smoothing:antialiased}
+.fb-head{display:flex;align-items:center;justify-content:space-between;padding-bottom:9px;margin-bottom:12px;border-bottom:1px solid var(--line)}
+.fb-brand{font-size:13px;font-weight:600;letter-spacing:-.01em;color:var(--fg)}
+.fb-ver{font-size:11px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:1px 8px}
+.fb-sec{margin:0 0 12px}
+.fb-sec:last-child{margin-bottom:0}
+.fb-badge{display:inline-flex;align-items:center;font-size:11px;font-weight:600;line-height:1.2;letter-spacing:.01em;border-radius:999px;padding:3px 9px 3px 7px;margin:0 0 7px}
+.fb-badge svg{width:12px;height:12px;margin-right:5px;flex-shrink:0}
+.fb-new{background:var(--new-bg);color:var(--new-fg)}
+.fb-fix{background:var(--fix-bg);color:var(--fix-fg)}
+.fb-list{list-style:none;margin:0;padding:0}
+.fb-list li{position:relative;padding-left:14px;color:var(--muted)}
+.fb-list li+li{margin-top:6px}
+.fb-list li::before{content:"";position:absolute;left:3px;top:8px;width:4px;height:4px;border-radius:50%;background:var(--muted);opacity:.55}
+.fb-list strong{color:var(--fg);font-weight:600}
+</style>
+<div class="fb-notes">
+  <div class="fb-head"><span class="fb-brand">FanBar</span><span class="fb-ver">v0.17.0</span></div>
+  <section class="fb-sec">
+    <h3 class="fb-badge fb-new"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5l1.55 4.45L14 7.5l-4.45 1.55L8 13.5l-1.55-4.45L2 7.5l4.45-1.55L8 1.5z"/></svg>新功能</h3>
+    <ul class="fb-list">
+      <li><strong>德語介面支援</strong> — 新增德語（Deutsch），自動符合德語系統或可在設定中即時切換，涵蓋選單面板、設定、通知、相容性檢測、桌面小工具與更新說明。</li>
+      <li><strong>選單列「純數值」樣式</strong> — 系統資源新增精簡的純數值樣式，隱藏圖示與文字標籤，完整支援獨立顯示、緊湊合併、單項覆蓋與雙行上下疊放。</li>
+      <li><strong>選單列總開關與排查提示</strong> — 可一鍵隱藏全部選單列項目（重新開啟應用程式即開啟設定以便復原）；於 macOS 26+ 提供直達「系統設定 → 選單列控制」的排查連結。</li>
+    </ul>
+  </section>
+  <section class="fb-sec">
+    <h3 class="fb-badge fb-fix"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M5.5 8.2l1.7 1.7 3.4-3.6"/></svg>修正</h3>
+    <ul class="fb-list">
+      <li><strong>控制服務退出偵測與復原</strong> — 背景控制服務退出或停用後約 1 秒自動重新套用目前模式；連續無法連線時結束固定轉速工作階段並提示重試，切回自動時持續重試交回且不再重寫舊轉速。</li>
+      <li><strong>修正記憶體統計與系統核心記憶體分類</strong> — 已用記憶體改為實體記憶體減去可用頁與檔案快取頁以對齊活動監視器，面板獨立顯示「系統核心」並避免重複計入可清除頁。</li>
+      <li><strong>對話框期間維持溫控與介面修正</strong> — 開啟對話框或選單期間持續取樣與運作溫控曲線，防護模式切換時的預設刪除競態，小工具缺少資料時依系統語言如實提示，並修正計時器重設與旋轉圖示速度更新問題。</li>
+      <li><strong>日誌與 Raycast 指令稿可靠性</strong> — 溫度日誌 CSV 被刪除或取代時自動重建或續寫，資料夾容量統計移至背景佇列，Raycast 指令稿改為原子替換並於中斷後自動重試。</li>
+      <li><strong>Apple Silicon 優先更新 arm64</strong> — Sparkle 更新優先取得較小的 arm64 安裝檔，Intel Mac 繼續自動更新至通用版本。</li>
+    </ul>
+  </section>
+</div>
