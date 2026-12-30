@@ -101,7 +101,7 @@ jobs:
         run: python3 scripts/find-unused-code.py
 
       - name: Test CI helper scripts
-        run: python3 -m unittest Tests/test_find_unused_code.py Tests/test_ci_packaging_relevant.py -v
+        run: python3 -m unittest Tests/test_find_unused_code.py Tests/test_ci_packaging_relevant.py Tests/test_packaging_scripts.py -v
 
   test:
     name: Build (0 warnings) + tests + coverage

@@ -105,41 +105,47 @@ write_checksum() {
     (cd "${archive_path:h}" && shasum -a 256 "${archive_name}" > "${archive_name}.sha256")
 }
 
-package_signed_dmg() {
-    local architecture="${1:-}"
-    local app_output dmg_output
-    if [[ -z "${architecture}" ]]; then
-        export FANBAR_ARCHS="arm64 x86_64"
-        unset FANBAR_APP_OUTPUT FANBAR_DMG_OUTPUT
-        app_output="${project_root}/dist/FanBar.app"
-        dmg_output="${project_root}/dist/FanBar-${version}.dmg"
-        zsh scripts/package-app.sh
-        zsh scripts/build-dmg.sh
-        zsh scripts/notarize-dmg.sh "${dmg_output}"
-        zsh scripts/test-dmg.sh "${dmg_output}"
-    else
-        app_output="${project_root}/dist/FanBar-${architecture}.app"
-        dmg_output="${project_root}/dist/FanBar-${version}-${architecture}.dmg"
-        FANBAR_ARCHS="${architecture}" \
-            FANBAR_APP_OUTPUT="${app_output}" \
-            zsh scripts/package-app.sh
-        FANBAR_DMG_OUTPUT="${dmg_output}" \
-            zsh scripts/build-dmg.sh "${app_output}"
-        zsh scripts/notarize-dmg.sh "${dmg_output}"
-        FANBAR_EXPECTED_ARCHS="${architecture}" \
-            zsh scripts/test-dmg.sh "${dmg_output}"
-    fi
-    write_checksum "${dmg_output}"
-    packaged_dmg="${dmg_output}"
-}
+# Single-architecture overrides from an interactive shell must not affect
+# the universal build or its DMG verification.
+unset FANBAR_THIN_FROM_APP FANBAR_EXPECTED_ARCHS
 
-package_signed_dmg
-dmg_path="${packaged_dmg}"
+# Build universal once, then derive single-arch bundles by thinning the
+# universal binaries instead of running SwiftPM and xcodebuild three times.
+universal_app="${project_root}/dist/FanBar.app"
+dmg_path="${project_root}/dist/FanBar-${version}.dmg"
 checksum_path="${dmg_path}.sha256"
-package_signed_dmg arm64
-arm64_dmg="${packaged_dmg}"
-package_signed_dmg x86_64
-x86_dmg="${packaged_dmg}"
+arm64_app="${project_root}/dist/FanBar-arm64.app"
+arm64_dmg="${project_root}/dist/FanBar-${version}-arm64.dmg"
+x86_app="${project_root}/dist/FanBar-x86_64.app"
+x86_dmg="${project_root}/dist/FanBar-${version}-x86_64.dmg"
+
+FANBAR_ARCHS="arm64 x86_64" \
+    FANBAR_APP_OUTPUT="${universal_app}" \
+    zsh scripts/package-app.sh
+FANBAR_THIN_FROM_APP="${universal_app}" \
+    FANBAR_ARCHS="arm64" \
+    FANBAR_APP_OUTPUT="${arm64_app}" \
+    zsh scripts/package-app.sh
+FANBAR_THIN_FROM_APP="${universal_app}" \
+    FANBAR_ARCHS="x86_64" \
+    FANBAR_APP_OUTPUT="${x86_app}" \
+    zsh scripts/package-app.sh
+
+# Build DMGs sequentially because create-dmg drives Finder AppleScript windows.
+FANBAR_DMG_OUTPUT="${dmg_path}" zsh scripts/build-dmg.sh "${universal_app}"
+FANBAR_DMG_OUTPUT="${arm64_dmg}" zsh scripts/build-dmg.sh "${arm64_app}"
+FANBAR_DMG_OUTPUT="${x86_dmg}" zsh scripts/build-dmg.sh "${x86_app}"
+
+# Submit, staple, and assess all three DMGs concurrently so Apple's notarization
+# wait overlaps across architectures.
+zsh scripts/notarize-dmg.sh "${dmg_path}" "${arm64_dmg}" "${x86_dmg}"
+
+zsh scripts/test-dmg.sh "${dmg_path}"
+write_checksum "${dmg_path}"
+FANBAR_EXPECTED_ARCHS="arm64" zsh scripts/test-dmg.sh "${arm64_dmg}"
+write_checksum "${arm64_dmg}"
+FANBAR_EXPECTED_ARCHS="x86_64" zsh scripts/test-dmg.sh "${x86_dmg}"
+write_checksum "${x86_dmg}"
 
 updates_root="$(mktemp -d)"
 cleanup() { rm -rf "${updates_root}" }

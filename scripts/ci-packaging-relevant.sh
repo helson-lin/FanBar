@@ -25,7 +25,7 @@ if [[ -z "$base" || -z "$head" ]]; then
   exit 1
 fi
 
-packaging_pattern='^(Package\.(swift|resolved)|App/|WidgetExtension/|Sources/FanBarWidget/|Sources/FanBarShared/|Sources/FanBarUI/|Sources/FanBar/Resources/|Sources/AppleSMC/|Assets/|integrations/raycast/|scripts/(package-app|build-dmg|notarize-dmg|ci-packaging-relevant)\.sh$|scripts/export-diagnostics\.command$|scripts/(localize-appcast|add-arm64-update)\.py$|Tests/test_(localize_appcast|add_arm64_update)\.py$|THIRD_PARTY_NOTICES\.md$|ThirdParty/|\.github/workflows/macos-release\.yml$)'
+packaging_pattern='^(Package\.(swift|resolved)|App/|WidgetExtension/|Sources/FanBarWidget/|Sources/FanBarShared/|Sources/FanBarUI/|Sources/FanBar/Resources/|Sources/AppleSMC/|Assets/|integrations/raycast/|scripts/(package-app|build-dmg|notarize-dmg|release-local|ci-packaging-relevant)\.sh$|scripts/export-diagnostics\.command$|scripts/(localize-appcast|add-arm64-update)\.py$|Tests/test_(localize_appcast|add_arm64_update|packaging_scripts)\.py$|THIRD_PARTY_NOTICES\.md$|ThirdParty/|\.github/workflows/macos-release\.yml$)'
 changed=$(git diff --name-only "$base...$head")
 relevant=$(printf '%s\n' "$changed" | grep -E "$packaging_pattern" || true)
 if [[ -n "$relevant" ]]; then
