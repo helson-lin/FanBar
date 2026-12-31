@@ -211,6 +211,8 @@ fanbar mode fixed 3000 --hold  # 変更するまで維持
 fanbar mode auto               # macOS に制御を返す
 ```
 
+ファンの制御元を確認できない場合、`status` と `temps` は終了コード 1 を返します。パネルを確認するか、`fanbar mode auto` で macOS への制御の返却を再試行してください。
+
 `--hold` を付けない場合、設定の自動復帰時間が過ぎると macOS の制御に戻ります。`--json` を付けると機械可読な出力になります。FanBar が起動していなければコマンドがバックグラウンドで起動します。モードの切り替えには、承認済みのファン制御サービスが必要です。
 
 Raycast では、Raycast Store から [FanBar 拡張機能](https://www.raycast.com/JarinHe/fanbar) をインストールできます。プリセット（カスタムを含む）の切り替え、固定回転数、自動制御への復帰、ファンの状態表示ができ、メニューバーに CPU 温度を常に表示することもできます。上記の `fanbar` ツールが必要です。

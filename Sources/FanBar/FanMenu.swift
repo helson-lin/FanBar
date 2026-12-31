@@ -70,7 +70,7 @@ struct FanMenu: View {
     }
 
     private var isManual: Bool {
-        controller.mode != .automatic
+        controller.isFanOwnerKnown && controller.mode != .automatic
     }
 
     private var isFixed: Bool {
@@ -379,7 +379,8 @@ struct FanMenu: View {
         let parts = isAlert
             ? focus.map { Self.alertStatusParts($0, mode: controller.mode, isOwnerKnown: controller.isFanOwnerKnown) } ?? []
             : Self.calmStatusParts(
-                isManual: isManual, isOwnerKnown: controller.isFanOwnerKnown, focus: focus, unit: temperatureUnit
+                isManual: isManual, isOwnerKnown: controller.isFanOwnerKnown, focus: focus, unit: temperatureUnit,
+                issue: controller.fanControlIssue
             )
         let indicatorWidth: CGFloat = level == .hot ? Self.hotIndicatorWidth : Self.calmIndicatorWidth
         let weight: NSFont.Weight = isAlert ? .semibold : .regular
@@ -397,7 +398,7 @@ struct FanMenu: View {
                         .foregroundColor(palette.hot)
                 } else {
                     Circle()
-                        .fill(palette.color(for: level))
+                        .fill(controller.isFanOwnerKnown ? palette.color(for: level) : palette.warmInk)
                         .frame(width: Self.calmIndicatorWidth, height: Self.calmIndicatorWidth)
                 }
             }
@@ -444,12 +445,13 @@ struct FanMenu: View {
         isManual: Bool,
         isOwnerKnown: Bool = true,
         focus: ThermalFocus?,
-        unit: FanBarTemperatureUnit = .current
+        unit: FanBarTemperatureUnit = .current,
+        issue: UnconfirmedHandBack.Issue? = nil
     ) -> [String] {
         let owner = isManual ? fanBarText("FanBar 控制", "FanBar in control") : fanBarText("macOS 控制", "macOS in control")
-        var parts = isManual || isOwnerKnown
+        var parts = isOwnerKnown
             ? [fanBarText("风扇正常", "Fans normal"), owner]
-            : [FanController.unreachableServiceTitle.text]
+            : [(issue ?? .serviceUnavailable).title.text]
         if !isManual, let focus {
             parts.append("\(focus.part.headerName) \(unit.formatCompact(celsius: focus.celsius))")
         }
@@ -524,8 +526,9 @@ struct FanMenu: View {
             + [(ModeOption.fixed, ControlNoticeText.fixedModeName)]
     }
 
-    private var selectedMode: ModeOption {
-        switch controller.mode {
+    private var selectedMode: ModeOption? {
+        guard controller.isFanOwnerKnown else { return nil }
+        return switch controller.mode {
         case .automatic: .automatic
         case .temperatureCurve: .preset(controller.curveCoolingPreset)
         case .fixed: .fixed
@@ -591,7 +594,7 @@ struct FanMenu: View {
     private func select(_ option: ModeOption) {
         switch option {
         case .automatic:
-            if controller.mode != .automatic { controller.setAutomatic() }
+            if controller.mode != .automatic || !controller.isFanOwnerKnown { controller.setAutomatic() }
         case .preset(let id):
             controller.setCoolingPreset(id)
         case .fixed:
@@ -723,6 +726,7 @@ struct FanMenu: View {
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(feedback.title)
+                    .lineLimit(feedback.safety == nil && !controller.isFanOwnerKnown ? 2 : 1)
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundColor(.primary)
                 if let safety = feedback.safety {

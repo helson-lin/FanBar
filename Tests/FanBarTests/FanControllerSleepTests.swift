@@ -20,6 +20,9 @@ final class FakeFanControlClient: FanControlClient, @unchecked Sendable {
     var writeError: Error?
     var manualWriteError: Error?
     var beforeFixedWrite: (() -> Void)?
+    var restoreAttempts = 0
+    var connectedRestoreCount = 0
+    var beforeRestore: (@MainActor () async -> Void)?
     var beforeFractionWrite: (() async -> Void)?
 
     nonisolated func setExpectedFanCount(_ count: Int) {}
@@ -46,7 +49,15 @@ final class FakeFanControlClient: FanControlClient, @unchecked Sendable {
     }
 
     @MainActor
+    func restoreAutomaticIfConnected() async throws {
+        connectedRestoreCount += 1
+        try await restoreAutomatic()
+    }
+
+    @MainActor
     func restoreAutomatic() async throws {
+        restoreAttempts += 1
+        await beforeRestore?()
         if let writeError { throw writeError }
         restoreCount += 1
     }

@@ -630,6 +630,7 @@ enum FrenchCatalog {
         "Can't read the %@ temperature, so %@ can't start": "Température %@ illisible : impossible de démarrer %@",
         "The fans didn't respond; %@ didn't start": "Les ventilateurs n’ont pas répondu ; %@ n’a pas démarré",
         "Couldn't hand back to macOS": "Impossible de rendre la main à macOS",
+        "Fan control unconfirmed": "Contrôle non confirmé",
         "Can't reach the control service": "Service de contrôle injoignable",
         "macOS is still controlling the fans": "macOS gère toujours les ventilateurs",
         "Fans are still held at %@ RPM": "Les ventilateurs restent à %@ tr/min",

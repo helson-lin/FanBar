@@ -29,7 +29,7 @@ enum CLICommandHandler {
         }
         switch request.action {
         case .status:
-            return FanBarCLIResponse(ok: true, message: summary(of: controller), status: status(of: controller))
+            return statusResponse(for: controller)
         case .listPresets:
             return FanBarCLIResponse(ok: true, message: "", presets: presets(of: controller))
         case .setPreset:
@@ -89,6 +89,9 @@ enum CLICommandHandler {
         if let feedback = controller.modeActionFeedback, feedback.kind == .failure {
             return FanBarCLIResponse(ok: false, message: feedback.message, status: status(of: controller))
         }
+        if let issue = controller.fanControlIssue {
+            return FanBarCLIResponse(ok: false, message: issue.cliMessage)
+        }
         guard succeeded() else {
             return FanBarCLIResponse(ok: false, message: controller.message, status: status(of: controller))
         }
@@ -98,6 +101,13 @@ enum CLICommandHandler {
             controller.setAutomaticRestoreDuration(
                 request.hold ? .never : controller.defaultAutomaticRestoreDuration
             )
+        }
+        return statusResponse(for: controller)
+    }
+
+    private static func statusResponse(for controller: FanController) -> FanBarCLIResponse {
+        if let issue = controller.fanControlIssue {
+            return FanBarCLIResponse(ok: false, message: issue.cliMessage)
         }
         return FanBarCLIResponse(ok: true, message: summary(of: controller), status: status(of: controller))
     }
@@ -144,7 +154,8 @@ enum CLICommandHandler {
         }
     }
 
-    static func status(of controller: FanController) -> FanBarCLIStatus {
+    private static func status(of controller: FanController) -> FanBarCLIStatus? {
+        guard controller.isFanOwnerKnown else { return nil }
         let mode: FanBarCLIStatus.Mode
         var fixedRPM: Int?
         switch controller.mode {

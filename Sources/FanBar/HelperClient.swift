@@ -217,6 +217,12 @@ final class HelperClient: @unchecked Sendable {
         }
     }
 
+    func restoreAutomaticIfConnected() async throws {
+        try await trace(.restoreAutomatic) {
+            try await callVoid(allowReconnect: false) { proxy, reply in proxy.restoreAutomatic(reply: reply) }
+        }
+    }
+
     private func fanCount() async throws -> Int {
         try await withCheckedThrowingContinuation {
             (continuation: CheckedContinuation<Int, Error>) in
@@ -288,6 +294,7 @@ final class HelperClient: @unchecked Sendable {
     }
 
     private func callVoid(
+        allowReconnect: Bool = true,
         _ body: @escaping (
             FanBarHelperProtocol,
             @escaping @Sendable (Bool, String?) -> Void
@@ -297,7 +304,7 @@ final class HelperClient: @unchecked Sendable {
             (continuation: CheckedContinuation<Void, Error>) in
             let gate = ReplyGate()
             scheduleTimeout(for: gate, continuation: continuation, after: writeTimeout)
-            guard let proxy = proxy(error: { error in
+            guard let proxy = proxy(allowReconnect: allowReconnect, error: { error in
                 gate.once { continuation.resume(throwing: error) }
             }) else {
                 gate.once {
@@ -346,9 +353,10 @@ final class HelperClient: @unchecked Sendable {
     }
 
     private func proxy(
+        allowReconnect: Bool = true,
         error handler: @escaping @Sendable (Error) -> Void
     ) -> FanBarHelperProtocol? {
-        let connection = activeConnection()
+        guard let connection = activeConnection(allowReconnect: allowReconnect) else { return nil }
         let requestID = DiagnosticRequestContext.id
         return connection.remoteObjectProxyWithErrorHandler { error in
             RuntimeDiagnostics.shared.record(.xpc, .connect, .failed, requestID: requestID, code: (error as NSError).code)
@@ -359,8 +367,12 @@ final class HelperClient: @unchecked Sendable {
         } as? FanBarHelperProtocol
     }
 
-    private func activeConnection() -> NSXPCConnection {
+    private func activeConnection(allowReconnect: Bool) -> NSXPCConnection? {
         lock.lock()
+        if !allowReconnect {
+            defer { lock.unlock() }
+            return connectionHasAnswered ? connection : nil
+        }
         if let connection {
             lock.unlock()
             return connection

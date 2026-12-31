@@ -10,9 +10,11 @@ final class FakeFanReadingSource: FanReadingSource, FanModeReading {
     var systemWatts: Double?
     var error: Error?
     var modes: [UInt8]?
+    var onModeRead: (() -> Void)?
 
     func fanModes(count: Int) -> [UInt8]? {
-        modes ?? Array(repeating: 1, count: count)
+        onModeRead?()
+        return modes ?? Array(repeating: 1, count: count)
     }
 
     init(

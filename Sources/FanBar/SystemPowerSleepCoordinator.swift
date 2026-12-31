@@ -8,6 +8,8 @@ protocol FanControlClient: CompatibilityControlClient, AnyObject {
     nonisolated var onConnectionReset: (@Sendable () -> Void)? { get set }
     nonisolated var isConnectionLost: Bool { get }
     nonisolated func setExpectedFanCount(_ count: Int)
+    /// A safety release after registration changes must never open a new connection.
+    func restoreAutomaticIfConnected() async throws
 }
 
 extension HelperClient: FanControlClient {}

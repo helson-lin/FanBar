@@ -53,6 +53,19 @@ final class FanControlMonitorTests: XCTestCase {
         XCTAssertEqual(monitor.observe([], count: 0, now: start.addingTimeInterval(10)), .handBack)
     }
 
+    func testLongGapCannotConfirmLossOrRearmTheMonitor() {
+        var monitor = FanControlMonitor()
+        XCTAssertEqual(monitor.observe([3], count: 1, now: start), .wait)
+        XCTAssertEqual(monitor.observe([3], count: 1, now: start.addingTimeInterval(9)), .handBack)
+        monitor = FanControlMonitor()
+        XCTAssertEqual(monitor.observe([3], count: 1, now: start), .wait)
+        XCTAssertEqual(monitor.observe([3], count: 1, now: start.addingTimeInterval(2)), .reapply)
+        XCTAssertEqual(monitor.observe([1], count: 1, now: start.addingTimeInterval(4)), .normal)
+        XCTAssertEqual(monitor.observe([1], count: 1, now: start.addingTimeInterval(70)), .normal)
+        XCTAssertEqual(monitor.observe([3], count: 1, now: start.addingTimeInterval(72)), .wait)
+        XCTAssertEqual(monitor.observe([3], count: 1, now: start.addingTimeInterval(74)), .handBack)
+    }
+
     func testDisconnectClearsStreakButCannotGrantAnotherRetry() {
         var monitor = FanControlMonitor()
         XCTAssertEqual(monitor.observe([3], count: 1, now: start), .wait)

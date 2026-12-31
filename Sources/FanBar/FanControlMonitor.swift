@@ -52,6 +52,13 @@ struct FanControlMonitor {
         lastSample = nil
     }
 
+    /// Regulation can write often while the verified state stays healthy.
+    /// Forget evidence of loss from before the write, preserving healthy time.
+    mutating func noteCurveWrite() {
+        firstLoss = nil
+        unverifiedSince = nil
+    }
+
     /// Only for a queued correction superseded before it sent any command.
     mutating func discardUnsentRecovery() {
         interrupt()
@@ -59,8 +66,15 @@ struct FanControlMonitor {
     }
 
     mutating func observe(_ modes: [UInt8]?, count: Int, now: Date) -> Action {
-        if let lastSample, !(0...8).contains(now.timeIntervalSince(lastSample)) {
-            interrupt()
+        if let lastSample {
+            let gap = now.timeIntervalSince(lastSample)
+            if gap < 0 { interrupt() }
+            if gap > 8 {
+                // A long gap cannot confirm a loss or rearm a retry. It still
+                // counts towards the time spent without verified control.
+                firstLoss = nil
+                verifiedSince = nil
+            }
         }
         lastSample = now
         guard let modes, count > 0, modes.count == count,

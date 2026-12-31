@@ -14,3 +14,5 @@
 "widget.mode.automatic" = "自動";
 "widget.mode.smart" = "スマート";
 "widget.mode.manual" = "手動";
+"widget.mode.unconfirmed" = "未確認";
+"widget.mode.serviceUnavailable" = "接続なし";

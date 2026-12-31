@@ -641,6 +641,7 @@ enum JapaneseCatalog {
         "Can't read the %@ temperature, so %@ can't start": "%@ の温度を読み取れないため、%@を開始できません",
         "The fans didn't respond; %@ didn't start": "ファンが応答せず、%@を開始できませんでした",
         "Couldn't hand back to macOS": "macOS に戻せませんでした",
+        "Fan control unconfirmed": "ファン制御未確認",
         "Can't reach the control service": "制御サービスに接続できません",
         "macOS is still controlling the fans": "ファンは引き続き macOS が制御しています",
         "Fans are still held at %@ RPM": "ファンは %@ RPM のままです",

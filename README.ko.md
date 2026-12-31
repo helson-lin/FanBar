@@ -218,6 +218,8 @@ fanbar mode fixed 3000 --hold  # 직접 변경할 때까지 유지
 fanbar mode auto               # macOS에 팬 제어권 반환
 ```
 
+FanBar가 팬 제어 주체를 확인할 수 없으면 `status`와 `temps`가 종료 코드 1을 반환합니다. 패널을 확인하거나 `fanbar mode auto`로 macOS에 제어권을 다시 넘겨보세요.
+
 `--hold`가 없으면 설정의 복원 타이머가 끝난 뒤 macOS 제어로 돌아갑니다. 기계가 읽기 쉬운 출력은 `--json`을 추가하세요. FanBar가 실행 중이 아니면 백그라운드에서 앱을 엽니다. 모드 전환에는 승인된 제어 서비스가 필요합니다.
 
 Raycast Store에서 [FanBar 확장](https://www.raycast.com/JarinHe/fanbar)을 설치하면 사용자 설정 프리셋을 포함한 프리셋 전환, 고정 RPM 설정, 자동 모드 복원, 팬 상태 확인, 메뉴 막대 CPU 온도 표시가 가능합니다. 위의 `fanbar` 도구가 필요합니다.

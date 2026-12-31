@@ -194,6 +194,32 @@ final class HelperConnectionLossTests: XCTestCase {
         XCTAssertEqual(helper.fixedWrites, [3_000])
     }
 
+    func testReleaseOnlyUsesAnExistingAnsweredConnection() async throws {
+        let helper = FakeHelper()
+        let client = makeClient(helper)
+        do {
+            try await client.restoreAutomaticIfConnected()
+            XCTFail("No authorized connection yet")
+        } catch {
+            XCTAssertTrue((error as? HelperClientError)?.isConnectionFailure == true)
+        }
+        XCTAssertEqual(helper.connections, 0)
+        try await client.setAllFans(rpm: 2_400)
+        try await client.restoreAutomaticIfConnected()
+        XCTAssertEqual(helper.handBacks, 1)
+        XCTAssertEqual(helper.connections, 1)
+        helper.exit()
+        await wait("the connection was closed") { client.isConnectionLost }
+        do {
+            try await client.restoreAutomaticIfConnected()
+            XCTFail("A release must not create another connection")
+        } catch {
+            XCTAssertTrue((error as? HelperClientError)?.isConnectionFailure == true)
+        }
+        XCTAssertEqual(helper.connections, 1)
+        XCTAssertEqual(helper.handBacks, 1)
+    }
+
     // MARK: Controller
 
     func testFixedSpeedIsWrittenAgainAfterTheHelperExits() async {

@@ -14,3 +14,5 @@
 "widget.mode.automatic" = "Авто";
 "widget.mode.smart" = "Умный";
 "widget.mode.manual" = "Ручной";
+"widget.mode.unconfirmed" = "Неясно";
+"widget.mode.serviceUnavailable" = "Нет связи";

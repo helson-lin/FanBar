@@ -14,3 +14,5 @@
 "widget.mode.automatic" = "自动";
 "widget.mode.smart" = "智能";
 "widget.mode.manual" = "手动";
+"widget.mode.unconfirmed" = "未确认";
+"widget.mode.serviceUnavailable" = "未连接";

@@ -238,6 +238,8 @@ fanbar mode fixed 3000 --hold  # keep it until you change it
 fanbar mode auto               # hand the fans back to macOS
 ```
 
+If FanBar cannot confirm who controls the fans, `status` and `temps` exit with code 1. Check the panel or retry with `fanbar mode auto`.
+
 Without `--hold`, macOS control comes back after the restore timer set in Settings. Add `--json` for machine-readable output. If FanBar isn't running, the command opens it in the background; switching modes needs the approved control service.
 
 For Raycast, install the [FanBar extension](https://www.raycast.com/JarinHe/fanbar) from the Raycast Store. It switches presets (custom ones included), sets a fixed RPM, returns to Automatic, shows fan status, and can keep the CPU temperature in the menu bar. It needs the `fanbar` tool above.

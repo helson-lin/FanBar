@@ -227,6 +227,8 @@ fanbar mode fixed 3000 --hold  # 保持到你手动更改
 fanbar mode auto               # 把风扇交还给 macOS
 ```
 
+若 FanBar 无法确认谁在控制风扇，`status` 和 `temps` 会返回退出码 1。请查看面板或用 `fanbar mode auto` 重试交回系统控制。
+
 不加 `--hold` 时，会按设置里的自动恢复时间交还 macOS 控制。加 `--json` 可输出机器可读结果。FanBar 未运行时，命令会在后台打开它；切换模式需要已批准风扇控制服务。
 
 Raycast：从 Raycast Store 安装 [FanBar 扩展](https://www.raycast.com/JarinHe/fanbar)，可以切换预设（包括自定义预设）、设置固定转速、交还自动控制、查看风扇状态，并能在菜单栏常驻 CPU 温度。扩展需要先安装上面的 `fanbar` 工具。

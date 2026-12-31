@@ -14,3 +14,5 @@
 "widget.mode.automatic" = "Automatique";
 "widget.mode.smart" = "Intelligent";
 "widget.mode.manual" = "Manuel";
+"widget.mode.unconfirmed" = "Inconnu";
+"widget.mode.serviceUnavailable" = "Hors ligne";

@@ -36,6 +36,14 @@ warning on stderr, so `--json` output stays parseable.
 Exit codes: `0` success · `1` FanBar refused or failed the command ·
 `2` usage error · `3` FanBar could not be reached.
 
+If a hand-back has not been confirmed, `fanbar status` and `fanbar temps`
+return code `1`. The app uses the existing JSON failure response with
+`ok: false`, an explanatory `message` and no `status` object. A connected
+service that refused a restore and an unreachable service have different
+messages. Discard any previously displayed mode. Run `fanbar mode auto`
+to retry, or check the service in FanBar if it is unreachable. The next
+successful status request reports the confirmed mode.
+
 Built-in presets always answer to their English keys (`silent`, `balanced`,
 `performance`, `extreme`) whatever the interface language, so scripts keep
 working after a language change. CLI messages are English for the same reason.

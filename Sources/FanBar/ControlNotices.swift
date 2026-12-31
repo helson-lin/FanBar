@@ -2,6 +2,32 @@ import FanBarShared
 import Foundation
 import UserNotifications
 
+/// A restore request is not evidence that macOS has taken control.
+struct UnconfirmedHandBack {
+    enum Issue {
+        case unconfirmed, serviceUnavailable
+
+        @MainActor var title: LocalizedControlText {
+            switch self {
+            case .unconfirmed:
+                LocalizedControlText { fanBarText("风扇控制权未确认", "Fan control unconfirmed") }
+            case .serviceUnavailable:
+                FanController.unreachableServiceTitle
+            }
+        }
+
+        var cliMessage: String {
+            switch self {
+            case .unconfirmed: "Fan control unconfirmed. Retry restoring automatic control."
+            case .serviceUnavailable: "Cannot reach the control service. Fan control unconfirmed."
+            }
+        }
+    }
+
+    var lastAttempt: Date
+    let issue: Issue
+}
+
 /// A manual mode FanBar can turn back on after handing the fans to macOS.
 enum ResumableMode: Equatable {
     case preset(CoolingPresetID)
@@ -123,6 +149,14 @@ enum ControlNoticeText {
         )
     }
 
+    static func unconfirmedNotification(_ issue: UnconfirmedHandBack.Issue) -> UNMutableNotificationContent {
+        let content = UNMutableNotificationContent()
+        content.threadIdentifier = HandBackNotification.threadIdentifier
+        content.title = issue.title.text
+        content.body = fanBarText("没能交回 macOS", "Couldn't hand back to macOS")
+        return content
+    }
+
     static func notificationContent(
         for notice: ControlNotice,
         controller: FanController
@@ -175,7 +209,7 @@ enum ControlNoticeText {
             content.categoryIdentifier = HandBackNotification.smcRejectingWritesCategory
         case .handedBack(let mode, .serviceStopped, _, _):
             content.title = serviceStoppedMessage(mode, controller: controller)
-            content.body = controlLostMessage
+            content.body = UnconfirmedHandBack.Issue.unconfirmed.title.text
             content.categoryIdentifier = HandBackNotification.serviceStoppedCategory
         case .handedBack(_, .controlLost, _, _):
             content.title = controlLostMessage

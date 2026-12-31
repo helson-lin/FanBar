@@ -48,12 +48,9 @@ final class FanControlRecoveryTests: XCTestCase {
     private func settle(_ controller: FanController) async {
         for _ in 0..<100 {
             await Task.yield()
-            if !controller.isBusy {
-                await Task.yield()
-                if !controller.isBusy { break }
-            }
+            if !controller.isBusy, !controller.isCurveWritePending { break }
         }
-        XCTAssertFalse(controller.isBusy)
+        XCTAssertFalse(controller.isBusy || controller.isCurveWritePending)
     }
 
     func testFlatCurveRecoversBothFansAfterConfirmedModeLoss() async {
@@ -343,8 +340,9 @@ extension FanControlRecoveryTests {
         await tick(controller, modes: [3, 3])
         XCTAssertEqual(helper.fractionWrites.count, 2)
         XCTAssertEqual(controller.mode, .automatic)
-        XCTAssertFalse(controller.isFanOwnerKnown)
-        XCTAssertEqual(helper.restoreCount, 0)
+        XCTAssertTrue(controller.isFanOwnerKnown)
+        XCTAssertEqual(helper.connectedRestoreCount, 1)
+        XCTAssertEqual(helper.restoreCount, 1)
         serviceStatus = .enabled
         controller.refreshServiceStatus()
         await tick(controller, modes: [3, 3])
@@ -365,9 +363,10 @@ extension FanControlRecoveryTests {
         await settle(controller)
         XCTAssertEqual(controller.helperState, .requiresApproval)
         XCTAssertEqual(helper.fixedWrites, [2_400])
-        XCTAssertEqual(helper.restoreCount, 0)
+        XCTAssertEqual(helper.restoreCount, 1)
+        XCTAssertEqual(helper.connectedRestoreCount, 1)
         XCTAssertEqual(controller.mode, .automatic)
-        XCTAssertFalse(controller.isFanOwnerKnown)
+        XCTAssertTrue(controller.isFanOwnerKnown)
     }
 
     func testRecoveryRechecksSupersededSampleBeforeWriting() async {

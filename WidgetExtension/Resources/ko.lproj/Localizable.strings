@@ -14,3 +14,5 @@
 "widget.mode.automatic" = "자동";
 "widget.mode.smart" = "스마트";
 "widget.mode.manual" = "수동";
+"widget.mode.unconfirmed" = "미확인";
+"widget.mode.serviceUnavailable" = "연결 끊김";

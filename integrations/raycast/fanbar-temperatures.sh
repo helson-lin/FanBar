@@ -27,9 +27,13 @@ if [[ -z "${fanbar}" ]]; then
 fi
 
 # --no-launch: a background refresh must not reopen a FanBar you quit.
-if ! output="$("${fanbar}" temps --no-launch 2>/dev/null)"; then
-    echo "FanBar is not running"
+output="$("${fanbar}" temps --no-launch 2>/dev/null)" || {
+    if [[ $? -eq 1 ]]; then
+        echo "Check fan control in FanBar"
+    else
+        echo "FanBar is not running"
+    fi
     exit 0
-fi
+}
 # "CPU:     58.8 °C" (or "137.8 °F") lines become one inline line: "CPU 59° · GPU 52° · SSD 41°".
 echo "${output}" | awk '/°[CF]/ { sub(":", "", $1); printf "%s%s %d°", sep, $1, $2 + 0.5; sep = " · " } END { print "" }'
