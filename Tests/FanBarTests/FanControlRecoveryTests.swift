@@ -441,6 +441,7 @@ extension FanControlRecoveryTests {
         controller.setAutomaticRestoreDuration(.oneHour)
         let deadline = controller.automaticRestoreDeadline
         XCTAssertNotNil(deadline)
+        time.addTimeInterval(30)
         // The helper has replaced the displayed readings with its shorter list.
         controller.selectCoolingCurvePreset(.builtIn(.balanced), enableControl: true)
         await settle(controller)
@@ -450,6 +451,42 @@ extension FanControlRecoveryTests {
             await tick(controller, modes: [3])
         }
         XCTAssertEqual(helper.fractionWrites.count, 1)
+        XCTAssertEqual(helper.restoreCount, 1)
+    }
+
+    func testDiscoveringAnotherFanRequiresTwoCompleteLossSamples() async {
+        let both = source.readings
+        source.readings = Array(both.prefix(1))
+        helper.fanReadings = source.readings
+        let controller = makeController()
+        controller.setFixedRPM(2_400)
+        await settle(controller)
+        await tick(controller, modes: [3])
+        source.readings = both
+        await tick(controller, modes: [1, 3])
+        XCTAssertEqual(helper.fixedWrites, [2_400])
+        await tick(controller, modes: [1, 3])
+        XCTAssertEqual(helper.fixedWrites, [2_400, 2_400])
+    }
+
+    func testDiscoveringAnotherFanCannotGrantASecondCorrection() async {
+        let both = source.readings
+        source.readings = Array(both.prefix(1))
+        helper.fanReadings = source.readings
+        let controller = makeController()
+        controller.setFixedRPM(2_400)
+        await settle(controller)
+        await tick(controller, modes: [3])
+        await tick(controller, modes: [3])
+        for _ in 0..<29 {
+            await tick(controller, modes: [1])
+        }
+        source.readings = both
+        await tick(controller, modes: [1, 1])
+        await tick(controller, modes: [1, 1])
+        await tick(controller, modes: [3, 3])
+        await tick(controller, modes: [3, 3])
+        XCTAssertEqual(helper.fixedWrites, [2_400, 2_400])
         XCTAssertEqual(helper.restoreCount, 1)
     }
 

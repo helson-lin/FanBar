@@ -182,7 +182,12 @@ final class FanController: ObservableObject {
     // or local response can replace the display, never the expected topology.
     private var knownFanCount = 0
     @Published private(set) var fans: [FanReading] = [] {
-        didSet { knownFanCount = max(knownFanCount, fans.count) }
+        didSet {
+            guard fans.count > knownFanCount else { return }
+            knownFanCount = fans.count
+            // Earlier samples did not cover every fan. Keep the retry budget.
+            controlMonitor.interrupt()
+        }
     }
 
     @Published private(set) var mode: Mode = .automatic
