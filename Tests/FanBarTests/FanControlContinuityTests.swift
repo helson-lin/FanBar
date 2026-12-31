@@ -260,6 +260,47 @@ final class FanControlContinuityTests: XCTestCase {
         XCTAssertEqual(helper.restoreCount, 1)
     }
 
+    func testSlowMixedReadDoesNotDelayReleaseAfterApprovalChanges() async {
+        let controller = makeController()
+        await startCurve(controller)
+        service = .requiresApproval
+        source.onModeRead = { [weak self] in self?.now.addTimeInterval(3) }
+        sample(controller, [1, 3])
+        sample(controller, [1, 3])
+        await settle(controller)
+        XCTAssertEqual(helper.connectedRestoreCount, 1)
+        XCTAssertEqual(helper.restoreCount, 1)
+        XCTAssertEqual(controller.mode, .automatic)
+        XCTAssertEqual(helper.fractionWrites.count, 1)
+    }
+
+    func testContinuousSlowMixedReadsCannotPostponeReleaseIndefinitely() async {
+        let controller = makeController()
+        await startCurve(controller)
+        source.onModeRead = { [weak self] in self?.now.addTimeInterval(3) }
+        for _ in 0..<18 {
+            sample(controller, [1, 3])
+            await settle(controller)
+        }
+        XCTAssertEqual(controller.mode, .automatic)
+        XCTAssertEqual(helper.restoreCount, 1)
+        XCTAssertEqual(helper.fractionWrites.count, 1)
+    }
+
+    func testConsecutiveStalePairsReleaseEvenWhenEveryFirstSampleIsFast() async {
+        let controller = makeController()
+        await startCurve(controller)
+        for _ in 0..<2 {
+            source.onModeRead = nil
+            sample(controller, [1, 3])
+            source.onModeRead = { [weak self] in self?.now.addTimeInterval(3) }
+            sample(controller, [1, 3])
+            await settle(controller)
+        }
+        XCTAssertEqual(helper.restoreCount, 1)
+        XCTAssertEqual(helper.fractionWrites.count, 1)
+    }
+
     func testSlowReadDiscardsOldTemperatureWithoutSpendingRetry() async {
         let controller = makeController()
         await startCurve(controller)

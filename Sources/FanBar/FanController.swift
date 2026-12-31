@@ -1043,14 +1043,17 @@ final class FanController: ObservableObject {
             // Recheck at the write boundary, including changes while queued.
             self.refreshHelperStatus()
             guard self.canRefreshControl, !self.helperClient.isConnectionLost else { return }
-            let age = self.systemPowerRuntime.now().timeIntervalSince(observedAt)
-            guard sampleID == self.controlSampleID, (0...2).contains(age) else {
-                self.controlMonitor.discardUnsentRecovery()
-                return
-            }
+            // Stale telemetry rules out a manual correction, never a safety release.
             guard self.helperState == .enabled, !self.isMigratingHelper,
                   [.nominal, .fair].contains(self.systemPowerRuntime.thermalState()) else {
                 self.restoreAutomatic(trigger: .controlLost)
+                return
+            }
+            let now = self.systemPowerRuntime.now()
+            guard sampleID == self.controlSampleID, (0...2).contains(now.timeIntervalSince(observedAt)) else {
+                if self.controlMonitor.discardUnsentRecovery(at: now) == .handBack {
+                    self.restoreAutomatic(trigger: .controlLost)
+                }
                 return
             }
             do {
@@ -2144,7 +2147,7 @@ final class FanController: ObservableObject {
             do {
                 try await self.helperClient.setCoolingFraction(fraction)
                 guard self.mode == .temperatureCurve else { return }
-                self.controlMonitor.noteCurveWrite()
+                self.controlMonitor.clearLossEvidence()
                 self.curveLockoutBreaker.reset()
                 self.curveOutputFraction = fraction
                 self.needsForcedCurveApply = false

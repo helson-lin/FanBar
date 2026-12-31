@@ -66,6 +66,17 @@ final class FanControlMonitorTests: XCTestCase {
         XCTAssertEqual(monitor.observe([3], count: 1, now: start.addingTimeInterval(74)), .handBack)
     }
 
+    func testHealthySampleSeparatesDiscardedTargets() {
+        var monitor = FanControlMonitor()
+        for offset in [0.0, 10.0] {
+            let time = start.addingTimeInterval(offset)
+            XCTAssertEqual(monitor.observe([1, 3], count: 2, now: time), .wait)
+            XCTAssertEqual(monitor.observe([1, 3], count: 2, now: time.addingTimeInterval(3)), .reapply)
+            XCTAssertEqual(monitor.discardUnsentRecovery(at: time.addingTimeInterval(3)), .wait)
+            XCTAssertEqual(monitor.observe([1, 1], count: 2, now: time.addingTimeInterval(5)), .normal)
+        }
+    }
+
     func testDisconnectClearsStreakButCannotGrantAnotherRetry() {
         var monitor = FanControlMonitor()
         XCTAssertEqual(monitor.observe([3], count: 1, now: start), .wait)

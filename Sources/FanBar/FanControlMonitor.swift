@@ -42,27 +42,32 @@ struct FanControlMonitor {
     private var verifiedSince: Date?
     private var unverifiedSince: Date?
     private var attemptedRecovery = false
+    private var waitingForFreshPair = false
     private var lastSample: Date?
 
     /// An interrupted observation clears evidence, never the retry budget.
     mutating func interrupt() {
-        firstLoss = nil
+        clearLossEvidence()
         verifiedSince = nil
-        unverifiedSince = nil
         lastSample = nil
     }
 
-    /// Regulation can write often while the verified state stays healthy.
-    /// Forget evidence of loss from before the write, preserving healthy time.
-    mutating func noteCurveWrite() {
+    /// A healthy sample or successful curve edit starts a new observation
+    /// window without granting another corrective write.
+    mutating func clearLossEvidence() {
         firstLoss = nil
         unverifiedSince = nil
+        waitingForFreshPair = false
     }
 
-    /// Only for a queued correction superseded before it sent any command.
-    mutating func discardUnsentRecovery() {
-        interrupt()
+    /// One discarded target may be replaced by a fresh pair. Another discard
+    /// without verification must not extend uncertainty indefinitely.
+    mutating func discardUnsentRecovery(at now: Date) -> Action {
+        guard !waitingForFreshPair else { return .handBack }
         attemptedRecovery = false
+        waitingForFreshPair = true
+        unverifiedSince = now
+        return .wait
     }
 
     mutating func observe(_ modes: [UInt8]?, count: Int, now: Date) -> Action {
@@ -83,8 +88,7 @@ struct FanControlMonitor {
             return waitForVerification(now)
         }
         if modes.allSatisfy({ $0 == 1 }) {
-            firstLoss = nil
-            unverifiedSince = nil
+            clearLossEvidence()
             if let verifiedSince {
                 if now.timeIntervalSince(verifiedSince) >= 60 { attemptedRecovery = false }
             } else {
@@ -93,7 +97,8 @@ struct FanControlMonitor {
             return .normal
         }
         if let firstLoss, now.timeIntervalSince(firstLoss) >= 2 {
-            interrupt()
+            self.firstLoss = nil
+            unverifiedSince = nil
             guard !attemptedRecovery else { return .handBack }
             attemptedRecovery = true
             return .reapply
