@@ -912,6 +912,7 @@ struct FanMenu: View {
     private static func noticeSymbol(_ notice: ControlNotice) -> String {
         if case .handedBack(_, .missingTemperature, _, _) = notice { return "thermometer" }
         if case .handedBack(_, .smcRejectingWrites, _, _) = notice { return "exclamationmark.triangle" }
+        if case .handedBack(_, .controlLost, _, _) = notice { return "exclamationmark.triangle" }
         if case .handedBack(_, .serviceStopped, _, _) = notice { return "exclamationmark.triangle" }
         return "arrow.uturn.backward"
     }
@@ -939,6 +940,7 @@ struct FanMenu: View {
             ) { controller.turnOnAgain(mode, for: $0) }
         case .handedBack(let mode, .missingTemperature, let duration, _),
              .handedBack(let mode, .smcRejectingWrites, let duration, _),
+             .handedBack(let mode, .controlLost, let duration, _),
              .handedBack(let mode, .serviceStopped, let duration, _):
             PanelTextButton {
                 controller.turnOnAgain(mode, for: duration)

@@ -1,0 +1,183 @@
+import FanBarShared
+import XCTest
+@testable import FanBar
+
+@MainActor
+final class FanControlRecoveryTests: XCTestCase {
+    private var savedDefaults: [String: Any] = [:]
+    private var time = Date()
+    private let source = FakeFanReadingSource(cpuCelsius: 58)
+    private let helper = FakeFanControlClient()
+
+    override func setUp() async throws {
+        savedDefaults = StartupPresetTestFixture.saveAndClearStandardDefaults()
+    }
+
+    override func tearDown() async throws {
+        StartupPresetTestFixture.restoreStandardDefaults(savedDefaults)
+    }
+
+    private func makeController(thermal: ProcessInfo.ThermalState = .nominal) -> FanController {
+        let clock = { [weak self] in self?.time ?? .distantPast }
+        return FanController(
+            fixedRPMDefaults: nil,
+            notificationCenter: nil,
+            widgetSnapshotDestination: .disabled,
+            makeReadingSource: { [source] in source },
+            readUsage: { SystemUsage() },
+            refreshInterval: nil,
+            startupPresetRuntime: StartupPresetRuntime(
+                defaults: nil, readHelperStatus: { .enabled }, skipHelperMigration: true, now: clock
+            ),
+            helperClient: helper,
+            systemPowerRuntime: SystemPowerRuntime(
+                startObserver: { _ in nil }, now: clock, reapplyDelay: 0.01, thermalState: { thermal }
+            )
+        )
+    }
+
+    private func tick(_ controller: FanController, modes: [UInt8]) async {
+        time.addTimeInterval(2)
+        source.modes = modes
+        controller.refresh()
+        await settle(controller)
+    }
+
+    private func settle(_ controller: FanController) async {
+        for _ in 0..<100 {
+            await Task.yield()
+            if !controller.isBusy { break }
+        }
+        XCTAssertFalse(controller.isBusy)
+    }
+
+    func testFlatCurveRecoversBothFansAfterConfirmedModeLoss() async {
+        let controller = makeController()
+        controller.setCoolingPreset(.builtIn(.balanced))
+        await settle(controller)
+        controller.setAutomaticRestoreDuration(.oneHour)
+        let deadline = controller.automaticRestoreDeadline
+        XCTAssertNotNil(deadline)
+        let first = helper.fractionWrites
+        XCTAssertEqual(first.count, 1)
+        await tick(controller, modes: [1, 1])
+        time.addTimeInterval(20)
+        await tick(controller, modes: [1, 3])
+        XCTAssertEqual(helper.fractionWrites, first)
+        await tick(controller, modes: [1, 3])
+        XCTAssertEqual(helper.fractionWrites, first + first)
+        XCTAssertEqual(controller.automaticRestoreDeadline, deadline)
+        for _ in 0..<4 {
+            await tick(controller, modes: [1, 1])
+        }
+        XCTAssertEqual(helper.fractionWrites, first + first)
+        XCTAssertEqual(helper.restoreCount, 0)
+    }
+
+    func testReapplyUsesCurrentCurveTemperatureAndPersistentLossHandsBack() async {
+        let controller = makeController()
+        controller.setCoolingPreset(.builtIn(.balanced))
+        await settle(controller)
+        await tick(controller, modes: [0, 0])
+        source.cpuCelsius = 82
+        await tick(controller, modes: [0, 0])
+        XCTAssertEqual(helper.fractionWrites.last, controller.curveProfile.fraction(at: 82))
+        await tick(controller, modes: [3, 3])
+        await tick(controller, modes: [3, 3])
+        XCTAssertEqual(controller.mode, .automatic)
+        XCTAssertEqual(helper.restoreCount, 1)
+        XCTAssertNil(controller.automaticRestoreDeadline)
+        guard case .handedBack(_, .controlLost, _, _) = controller.controlNotice else {
+            return XCTFail("Expected a visible hand-back notice")
+        }
+        await tick(controller, modes: [3, 3])
+        XCTAssertEqual(helper.fractionWrites.count, 2)
+        controller.handleNotificationResponse(action: HandBackNotification.turnOnAgainAction, request: HandBackNotification.endedIdentifier)
+        await settle(controller)
+        XCTAssertEqual(controller.mode, .temperatureCurve)
+        XCTAssertEqual(helper.fractionWrites.count, 3)
+    }
+
+    func testFixedRecoveryPreservesDeadlineAndStopsWhenUserSelectsAutomatic() async {
+        let controller = makeController()
+        controller.setFixedRPM(2_400)
+        await settle(controller)
+        controller.setAutomaticRestoreDuration(.oneHour)
+        let deadline = controller.automaticRestoreDeadline
+        await tick(controller, modes: [0, 1])
+        await tick(controller, modes: [0, 1])
+        XCTAssertEqual(helper.fixedWrites, [2_400, 2_400])
+        XCTAssertEqual(controller.automaticRestoreDeadline, deadline)
+        controller.setAutomatic()
+        await settle(controller)
+        for _ in 0..<3 {
+            await tick(controller, modes: [0, 0])
+        }
+        XCTAssertEqual(helper.fixedWrites.count, 2)
+        XCTAssertEqual(helper.restoreCount, 1)
+    }
+
+    func testSeriousThermalPressureDoesNotForceControl() async {
+        let controller = makeController(thermal: .serious)
+        controller.setFixedRPM(2_400)
+        await settle(controller)
+        await tick(controller, modes: [0, 0])
+        await tick(controller, modes: [0, 0])
+        XCTAssertEqual(helper.fixedWrites, [2_400])
+        XCTAssertEqual(helper.restoreCount, 1)
+    }
+
+    func testZeroOutputNeverTriggersForcedZeroOnLoss() async {
+        source.cpuCelsius = 30
+        let controller = makeController()
+        controller.setCoolingPreset(.builtIn(.balanced))
+        await settle(controller)
+        XCTAssertEqual(helper.fractionWrites, [0])
+        await tick(controller, modes: [1, 1])
+        XCTAssertEqual(helper.restoreCount, 0)
+        await tick(controller, modes: [3, 3])
+        await tick(controller, modes: [3, 3])
+        XCTAssertEqual(helper.fractionWrites, [0])
+        XCTAssertEqual(helper.restoreCount, 1)
+    }
+
+    func testMissingTemperatureDoesNotReplayOldTarget() async {
+        let controller = makeController()
+        controller.setCoolingPreset(.builtIn(.balanced))
+        await settle(controller)
+        await tick(controller, modes: [0, 0])
+        source.cpuCelsius = nil
+        await tick(controller, modes: [0, 0])
+        XCTAssertEqual(helper.fractionWrites.count, 1)
+        XCTAssertEqual(helper.restoreCount, 1)
+    }
+
+    func testSleepAndTimerExpirySuppressReacquisition() async {
+        let controller = makeController()
+        controller.setFixedRPM(2_400)
+        await settle(controller)
+        controller.setAutomaticRestoreDuration(.fifteenMinutes)
+        await tick(controller, modes: [0, 0])
+        time.addTimeInterval(901)
+        await tick(controller, modes: [0, 0])
+        controller.handleSystemPowerEvent(.willSleep)
+        await tick(controller, modes: [0, 0])
+        await tick(controller, modes: [0, 0])
+        XCTAssertEqual(helper.fixedWrites, [2_400])
+    }
+
+    func testFailedHandBackStopsReapplyingAndLeavesOwnershipUnconfirmed() async {
+        let controller = makeController()
+        controller.setCoolingPreset(.builtIn(.balanced))
+        await settle(controller)
+        for _ in 0..<3 {
+            await tick(controller, modes: [0, 0])
+        }
+        helper.writeError = SMCError.unavailable(-1)
+        await tick(controller, modes: [0, 0])
+        XCTAssertEqual(controller.mode, .automatic)
+        XCTAssertFalse(controller.isFanOwnerKnown)
+        XCTAssertEqual(helper.fractionWrites.count, 2)
+        XCTAssertEqual(controller.modeActionFeedback?.kind, .failure)
+    }
+}

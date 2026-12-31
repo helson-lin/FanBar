@@ -327,6 +327,7 @@ final class FanController: ObservableObject {
     private var externalDriveTemperatureObservation: AnyCancellable?
     private var sleepCoordinator = SystemPowerSleepCoordinator()
     var isPausedForSleep: Bool { sleepCoordinator.isPausedForSleep }
+    private var controlMonitor = FanControlMonitor()
     private var reapplyTask: Task<Void, Never>?
     private var failedReapplies = 0
     /// Preserves a pending mode reapplication while a user switch or curve write is in flight.
@@ -591,6 +592,7 @@ final class FanController: ObservableObject {
     func handleSystemPowerEvent(_ event: SystemPowerEvent) {
         externalDriveTemperature.handlePower(event)
         if case .willSleep = event {
+            controlMonitor = FanControlMonitor()
             resetMemoryPressureMonitorForSleep()
         }
         let effect = sleepCoordinator.handle(
@@ -732,11 +734,20 @@ final class FanController: ObservableObject {
     /// The service went away before it could hand back. Keeping the session would repeat the
     /// old mode over this request, so end it and repeat only the hand-back.
     private func endSessionAfterFailedRestore(_ error: Error, trigger: RestoreTrigger, serviceWasLost: Bool) {
+        if trigger == .controlLost {
+            endSessionAfterServiceLoss(trigger: .controlLost)
+            return
+        }
         guard mode != .automatic, serviceWasLost || helperSettingsActionNeeded(for: error) else { return }
         endSessionAfterServiceLoss(trigger: trigger == .user ? .user : .serviceStopped)
     }
 
     private func completeControlSwitch(resetsAutomaticRestore: Bool) {
+        if resetsAutomaticRestore {
+            controlMonitor = FanControlMonitor()
+        } else {
+            controlMonitor.interrupt()
+        }
         unconfirmedHandBackAt = nil
         needsPendingReapply = false
         reapplyTask?.cancel()
@@ -900,9 +911,7 @@ final class FanController: ObservableObject {
             helperClient.setExpectedFanCount(fans.count)
             evaluateThermalAlerts(using: thermal)
             publishWidgetSnapshot(thermal: thermal)
-            if mode == .temperatureCurve, !isPausedForSleep {
-                updateTemperatureCurve(using: thermal)
-            }
+            refreshControl(source: localClient, thermal: thermal)
             isAvailable = true
             if mode == .automatic {
                 // Permission state has its own actionable row; keep the header focused on fan mode.
@@ -919,11 +928,52 @@ final class FanController: ObservableObject {
             compatibilityObservation = CompatibilityObservation(
                 sampledAt: thermal.sampledAt, thermal: thermal, fanCount: nil, connectionFailed: false
             )
+            controlMonitor.interrupt()
             // The IOKit connection can go stale across sleep; reopen next tick.
             self.localClient = nil
             isAvailable = false
             publishUnavailableWidgetSnapshot()
             messageText = LocalizedControlText { error.localizedDescription }
+        }
+    }
+
+    private func refreshControl(source: FanReadingSource, thermal: ThermalReading) {
+        guard mode != .automatic, !isBusy, !isPausedForSleep, curveUpdateTask == nil,
+              !needsPendingReapply, reapplyTask == nil else { return }
+        let now = systemPowerRuntime.now()
+        if let deadline = automaticRestoreDeadline, deadline <= now { return }
+        // The helper reconnect path may still need a forced write when
+        // temperatures return. Let that write establish the connection first.
+        if !needsForcedCurveApply, helperState == .enabled, !helperClient.isConnectionLost,
+           let reader = source as? FanModeReading {
+            let modes = reader.fanModes(count: fans.count)
+            switch controlMonitor.observe(modes, count: fans.count, now: now) {
+            case .normal: break
+            case .wait: return
+            case .handBack:
+                restoreAutomatic(trigger: .controlLost)
+                return
+            case .reapply:
+                recoverFanControl(thermal: thermal)
+                return
+            }
+        }
+        if mode == .temperatureCurve { updateTemperatureCurve(using: thermal) }
+    }
+
+    private func recoverFanControl(thermal: ThermalReading) {
+        guard [.nominal, .fair].contains(systemPowerRuntime.thermalState()) else {
+            restoreAutomatic(trigger: .controlLost)
+            return
+        }
+        if mode == .temperatureCurve {
+            guard let temperature = controlTemperature(from: thermal), curveProfile.fraction(at: temperature) > 0 else {
+                restoreAutomatic(trigger: .controlLost)
+                return
+            }
+            updateTemperatureCurve(using: thermal, force: true)
+        } else {
+            reapplyCurrentMode()
         }
     }
 
@@ -2178,6 +2228,7 @@ final class FanController: ObservableObject {
         case missingTemperature(FanCurveSensor)
         case smcRejectingWrites
         case serviceStopped
+        case controlLost
 
         var handBackReason: HandBackReason? {
             switch self {
@@ -2186,6 +2237,7 @@ final class FanController: ObservableObject {
             case .missingTemperature(let sensor): .missingTemperature(sensor)
             case .smcRejectingWrites: .smcRejectingWrites
             case .serviceStopped: .serviceStopped
+            case .controlLost: .controlLost
             }
         }
     }

@@ -20,6 +20,7 @@ struct SystemPowerRuntime {
     var startObserver: (@escaping @MainActor @Sendable (SystemPowerEvent) -> Void) -> AnyObject?
     var now: () -> Date
     var reapplyDelay: TimeInterval
+    var thermalState: () -> ProcessInfo.ThermalState = { ProcessInfo.processInfo.thermalState }
 
     static var live: Self {
         Self(

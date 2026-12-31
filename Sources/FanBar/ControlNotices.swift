@@ -16,6 +16,7 @@ enum HandBackReason: Equatable {
     case smcRejectingWrites
     /// The helper exited and could not be reached again.
     case serviceStopped
+    case controlLost
 }
 
 /// Something FanBar did, or is about to do, on its own. The panel shows it
@@ -100,9 +101,18 @@ enum ControlNoticeText {
                 "The SMC is refusing fan writes for now; %@ handed back to macOS and FanBar will keep retrying",
                 modeName(mode, controller: controller)
             )
+        case .handedBack(_, .controlLost, _, _):
+            return fanBarText("风扇控制失败", "Fan control failed")
         case .handedBack(let mode, .serviceStopped, _, _):
             return serviceStoppedMessage(mode, controller: controller)
         }
+    }
+
+    private static var controlLostMessage: String {
+        fanBarText(
+            "FanBar 不再控制风扇。打开面板可以重试。",
+            "FanBar no longer controls the fans. Open the panel to try again."
+        )
     }
 
     private static func serviceStoppedMessage(_ mode: ResumableMode, controller: FanController) -> String {
@@ -165,10 +175,10 @@ enum ControlNoticeText {
             content.categoryIdentifier = HandBackNotification.smcRejectingWritesCategory
         case .handedBack(let mode, .serviceStopped, _, _):
             content.title = serviceStoppedMessage(mode, controller: controller)
-            content.body = fanBarText(
-                "FanBar 不再控制风扇。打开面板可以重试。",
-                "FanBar no longer controls the fans. Open the panel to try again."
-            )
+            content.body = controlLostMessage
+            content.categoryIdentifier = HandBackNotification.serviceStoppedCategory
+        case .handedBack(_, .controlLost, _, _):
+            content.title = controlLostMessage
             content.categoryIdentifier = HandBackNotification.serviceStoppedCategory
         }
         return content

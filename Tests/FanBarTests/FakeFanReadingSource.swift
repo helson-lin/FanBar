@@ -3,12 +3,17 @@ import Foundation
 
 /// Fixed fan and temperature readings, so FanController and the menu can run
 /// on CI runners (VMs) that expose no SMC fans.
-final class FakeFanReadingSource: FanReadingSource {
+final class FakeFanReadingSource: FanReadingSource, FanModeReading {
     var readings: [FanReading]
     var cpuCelsius: Double?
     var cpuHottestCelsius: Double?
     var systemWatts: Double?
     var error: Error?
+    var modes: [UInt8]?
+
+    func fanModes(count: Int) -> [UInt8]? {
+        modes ?? Array(repeating: 1, count: count)
+    }
 
     init(
         readings: [FanReading] = [
