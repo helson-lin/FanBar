@@ -7,6 +7,7 @@ final class FakeFanReadingSource: FanReadingSource, FanModeReading {
     var readings: [FanReading]
     var cpuCelsius: Double?
     var cpuHottestCelsius: Double?
+    var ssdCelsius: Double?
     var systemWatts: Double?
     var error: Error?
     var modes: [UInt8]?
@@ -40,6 +41,7 @@ final class FakeFanReadingSource: FanReadingSource, FanModeReading {
             sampledAt: date,
             cpuCelsius: cpuCelsius,
             gpuCelsius: cpuCelsius.map { $0 - 4 },
+            ssdCelsius: ssdCelsius,
             cpuHottestCelsius: cpuHottestCelsius,
             systemWatts: systemWatts
         )

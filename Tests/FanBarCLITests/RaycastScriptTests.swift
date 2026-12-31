@@ -114,6 +114,12 @@ struct RaycastScriptTests {
         #expect(response.status == 0)
     }
 
+    @Test func usageErrorDoesNotImplyTheAppStopped() throws {
+        let response = try run("fanbar-temperatures.sh", fakeOutput: "Usage error", fakeStatus: 2)
+        #expect(response.output == "Check the fanbar command")
+        #expect(response.status == 0)
+    }
+
     @Test func temperaturesFitOnOneInlineLineWithoutLaunching() throws {
         let readings = "CPU:     58.8 °C\nGPU:     52.3 °C\nSSD:     41.0 °C"
         let result = try run("fanbar-temperatures.sh", fakeOutput: readings)

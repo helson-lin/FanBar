@@ -22,9 +22,13 @@ final class FanControlContinuityTests: XCTestCase {
         StartupPresetTestFixture.restoreStandardDefaults(savedDefaults)
     }
 
-    private func makeController(widget: FanController.WidgetSnapshotDestination = .disabled) -> FanController {
+    private func makeController(
+        widget: FanController.WidgetSnapshotDestination = .disabled,
+        restoreAfter: TimeInterval? = nil
+    ) -> FanController {
         let clock = { [weak self] in self?.now ?? .distantPast }
         return FanController(
+            automaticRestoreTestInterval: restoreAfter,
             fixedRPMDefaults: nil, notificationCenter: nil, widgetSnapshotDestination: widget,
             makeReadingSource: { [source] in source }, readUsage: { SystemUsage() }, refreshInterval: nil,
             startupPresetRuntime: StartupPresetRuntime(
@@ -318,5 +322,234 @@ final class FanControlContinuityTests: XCTestCase {
         await settle(controller)
         XCTAssertEqual(helper.fractionWrites.count, 2)
         XCTAssertEqual(helper.fractionWrites.last, controller.curveProfile.fraction(at: 87))
+    }
+}
+
+// MARK: - Timer, curve-edit and approval regressions from PR #270
+
+extension FanControlContinuityTests {
+    private func assertUnconfirmedRelease(_ controller: FanController) async {
+        XCTAssertEqual(controller.mode, .automatic)
+        XCTAssertFalse(controller.isFanOwnerKnown)
+        XCTAssertEqual(controller.fanControlIssue, .unconfirmed)
+        XCTAssertNil(controller.automaticRestoreDeadline)
+        XCTAssertNil(controller.controlNotice)
+        XCTAssertEqual(controller.modeActionFeedback?.recovery, .retry(.restore))
+        XCTAssertNil(controller.modeActionFeedback?.safety)
+        let reply = await CLICommandHandler.handle(FanBarCLIRequest(action: .status), controller: controller)
+        XCTAssertFalse(reply.ok)
+        XCTAssertNil(reply.status)
+        XCTAssertEqual(helper.restoreAttempts, 1)
+    }
+
+    func testTimerRefusalEndsCurveAndRetriesOnlyTheRelease() async {
+        let controller = makeController(restoreAfter: 0.03)
+        await startCurve(controller)
+        helper.writeError = SMCError.unavailable(-1)
+        controller.setAutomaticRestoreDuration(.fifteenMinutes)
+        await waitUntil { self.helper.restoreAttempts > 0 && !controller.isBusy }
+        source.cpuCelsius = 95
+        for _ in 0..<4 {
+            sample(controller, [1, 3])
+            await settle(controller)
+        }
+        await assertUnconfirmedRelease(controller)
+        XCTAssertEqual(helper.fractionAttempts, 1)
+        helper.writeError = nil
+        sample(controller, [1, 3], after: 23)
+        await waitUntil { controller.isFanOwnerKnown && self.helper.restoreCount == 1 }
+        XCTAssertEqual(helper.restoreAttempts, 2)
+        XCTAssertEqual(helper.fractionAttempts, 1)
+        XCTAssertNil(controller.modeActionFeedback)
+    }
+
+    func testMissingTemperatureRefusalCannotReviveCurveWhenSensorsReturn() async {
+        let controller = makeController()
+        await startCurve(controller)
+        helper.writeError = SMCError.unavailable(-1)
+        source.cpuCelsius = nil
+        for _ in 0..<15 {
+            sample(controller, [1, 1])
+            await settle(controller)
+        }
+        await assertUnconfirmedRelease(controller)
+        source.cpuCelsius = 95
+        helper.writeError = nil
+        sample(controller, [1, 1])
+        await settle(controller)
+        XCTAssertEqual(helper.fractionAttempts, 1)
+        controller.setAutomatic()
+        await settle(controller)
+        XCTAssertTrue(controller.isFanOwnerKnown)
+        XCTAssertEqual(helper.restoreCount, 1)
+    }
+
+    func testForwardClockJumpReleasesEvenWhenFanReadFails() async {
+        let controller = makeController()
+        await startCurve(controller)
+        controller.setAutomaticRestoreDuration(.fifteenMinutes)
+        source.error = SMCError.unavailable(-1)
+        sample(controller, [1, 3], after: 901)
+        await settle(controller)
+        XCTAssertEqual(controller.mode, .automatic)
+        XCTAssertNil(controller.automaticRestoreDeadline)
+        XCTAssertEqual(helper.restoreCount, 1)
+        XCTAssertEqual(helper.fractionAttempts, 1)
+        source.error = nil
+        sample(controller, [1, 3])
+        await settle(controller)
+        XCTAssertEqual(helper.restoreAttempts, 1)
+    }
+
+    func testRejectedEditAfterCorrectionCannotBypassTheRetryLimit() async {
+        let controller = makeController()
+        await startCurve(controller)
+        sample(controller, [1, 3])
+        sample(controller, [1, 3])
+        await settle(controller)
+        XCTAssertEqual(helper.fractionAttempts, 2)
+        helper.manualWriteError = SMCError.unavailable(-1)
+        controller.setCurveHysteresisCelsius(4)
+        await settle(controller)
+        XCTAssertEqual(helper.fractionAttempts, 3)
+        for _ in 0..<5 {
+            sample(controller, [1, 3])
+            await settle(controller)
+        }
+        XCTAssertEqual(helper.fractionAttempts, 3)
+        XCTAssertEqual(helper.restoreCount, 1)
+        XCTAssertEqual(controller.mode, .automatic)
+    }
+
+    func testFirstFailedEditWaitsForTwoLossSamplesThenUsesFreshTemperature() async {
+        let controller = makeController()
+        await startCurve(controller)
+        helper.manualWriteError = SMCError.unavailable(-1)
+        controller.setCurveHysteresisCelsius(4)
+        await settle(controller)
+        helper.manualWriteError = nil
+        sample(controller, [1, 3])
+        await settle(controller)
+        XCTAssertEqual(helper.fractionAttempts, 2)
+        source.cpuCelsius = 81
+        sample(controller, [1, 3])
+        await settle(controller)
+        XCTAssertEqual(helper.fractionAttempts, 3)
+        XCTAssertEqual(helper.fractionWrites.last, controller.curveProfile.fraction(at: 81))
+        XCTAssertEqual(helper.restoreCount, 0)
+    }
+
+    func testRecoveryConsumesAnEditWaitingForTemperature() async {
+        let controller = makeController()
+        await startCurve(controller)
+        source.cpuCelsius = nil
+        source.ssdCelsius = 35
+        sample(controller, [1, 1])
+        controller.setCurveHysteresisCelsius(4)
+        await settle(controller)
+        XCTAssertEqual(helper.fractionAttempts, 1)
+        source.cpuCelsius = 75
+        sample(controller, [1, 3])
+        sample(controller, [1, 3])
+        await settle(controller)
+        XCTAssertEqual(helper.fractionAttempts, 2)
+        sample(controller, [1, 1])
+        await settle(controller)
+        XCTAssertEqual(helper.fractionAttempts, 2)
+    }
+
+    func testClockJumpWhileCorrectionIsQueuedReleasesInsteadOfWriting() async {
+        let controller = makeController()
+        await startCurve(controller)
+        controller.setAutomaticRestoreDuration(.fifteenMinutes)
+        sample(controller, [1, 3])
+        sample(controller, [1, 3])
+        now.addTimeInterval(901)
+        await settle(controller)
+        XCTAssertEqual(helper.fractionAttempts, 1)
+        XCTAssertEqual(helper.restoreCount, 1)
+        XCTAssertNil(controller.automaticRestoreDeadline)
+    }
+
+    func testSleepingSessionDoesNotConsumeItsDeadlineOnRefresh() async {
+        let controller = makeController()
+        controller.setFixedRPM(2_400)
+        await settle(controller)
+        controller.setAutomaticRestoreDuration(.fifteenMinutes)
+        now.addTimeInterval(60)
+        controller.handleSystemPowerEvent(.willSleep)
+        controller.handleSystemPowerEvent(.didWake(.dark))
+        sample(controller, [1, 3], after: 3_600)
+        await settle(controller)
+        XCTAssertEqual(helper.restoreAttempts, 0)
+        controller.handleSystemPowerEvent(.didWake(.full))
+        await waitUntil { self.helper.fixedWrites.count == 2 }
+        XCTAssertEqual(controller.automaticRestoreDeadline, now.addingTimeInterval(840))
+        XCTAssertEqual(helper.restoreAttempts, 0)
+    }
+
+    func testBackgroundRetryDoesNotReconnectAfterApprovalIsRevoked() async {
+        let controller = makeController()
+        await startCurve(controller)
+        helper.writeError = SMCError.unavailable(-1)
+        controller.setAutomatic()
+        await settle(controller)
+        XCTAssertFalse(controller.isFanOwnerKnown)
+        controller.refreshServiceStatus()
+        helper.writeError = nil
+        service = .requiresApproval
+        sample(controller, [1, 3], after: 31)
+        await waitUntil { controller.helperState == .requiresApproval }
+        XCTAssertEqual(helper.restoreAttempts, 1)
+        XCTAssertFalse(controller.isFanOwnerKnown)
+        service = .enabled
+        sample(controller, [1, 3])
+        await waitUntil { controller.isFanOwnerKnown }
+        XCTAssertEqual(helper.restoreCount, 1)
+    }
+
+    func testDirectReleaseAfterSpentCorrectionRechecksCachedApproval() async {
+        let controller = makeController()
+        await startCurve(controller)
+        sample(controller, [1, 3])
+        sample(controller, [1, 3])
+        await settle(controller)
+        controller.refreshServiceStatus()
+        let reads = helper.fanReadCount
+        service = .requiresApproval
+        sample(controller, [1, 3])
+        sample(controller, [1, 3])
+        await settle(controller)
+        XCTAssertEqual(helper.fractionAttempts, 2)
+        XCTAssertEqual(helper.connectedRestoreCount, 1)
+        XCTAssertEqual(helper.restoreCount, 1)
+        XCTAssertEqual(helper.fanReadCount, reads)
+        XCTAssertEqual(controller.helperState, .requiresApproval)
+    }
+
+    func testUnverifiedReleaseChecksApprovalAgainWhenQueued() async {
+        let controller = makeController()
+        await startCurve(controller)
+        let reads = helper.fanReadCount
+        for _ in 0..<3 {
+            sample(controller, [1])
+        }
+        service = .requiresApproval
+        await settle(controller)
+        XCTAssertEqual(helper.connectedRestoreCount, 1)
+        XCTAssertEqual(helper.restoreCount, 1)
+        XCTAssertEqual(helper.fanReadCount, reads)
+    }
+
+    func testApprovalChangeDuringRestoreSkipsReconnectingReadback() async {
+        let controller = makeController()
+        await startCurve(controller)
+        let reads = helper.fanReadCount
+        helper.beforeRestore = { [weak self] in self?.service = .requiresApproval }
+        controller.setAutomatic()
+        await settle(controller)
+        XCTAssertEqual(helper.restoreCount, 1)
+        XCTAssertEqual(helper.fanReadCount, reads)
+        XCTAssertEqual(controller.helperState, .requiresApproval)
     }
 }

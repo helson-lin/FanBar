@@ -28,11 +28,12 @@ fi
 
 # --no-launch: a background refresh must not reopen a FanBar you quit.
 output="$("${fanbar}" temps --no-launch 2>/dev/null)" || {
-    if [[ $? -eq 1 ]]; then
-        echo "Check fan control in FanBar"
-    else
-        echo "FanBar is not running"
-    fi
+    case $? in
+        1) echo "Check fan control in FanBar" ;;
+        2) echo "Check the fanbar command" ;;
+        3) echo "FanBar is not running" ;;
+        *) echo "Unable to read temperatures" ;;
+    esac
     exit 0
 }
 # "CPU:     58.8 °C" (or "137.8 °F") lines become one inline line: "CPU 59° · GPU 52° · SSD 41°".

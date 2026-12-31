@@ -20,6 +20,8 @@ final class FakeFanControlClient: FanControlClient, @unchecked Sendable {
     var writeError: Error?
     var manualWriteError: Error?
     var beforeFixedWrite: (() -> Void)?
+    var fanReadCount = 0
+    var fractionAttempts = 0
     var restoreAttempts = 0
     var connectedRestoreCount = 0
     var beforeRestore: (@MainActor () async -> Void)?
@@ -29,7 +31,8 @@ final class FakeFanControlClient: FanControlClient, @unchecked Sendable {
 
     @MainActor
     func fans() async throws -> [FanReading] {
-        fanReadings
+        fanReadCount += 1
+        return fanReadings
     }
 
     @MainActor
@@ -41,6 +44,7 @@ final class FakeFanControlClient: FanControlClient, @unchecked Sendable {
 
     @MainActor
     func setCoolingFraction(_ fraction: Float) async throws {
+        fractionAttempts += 1
         if let beforeFractionWrite {
             await beforeFractionWrite()
         }
