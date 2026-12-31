@@ -943,7 +943,7 @@ final class FanController: ObservableObject {
     }
 
     private var canRefreshControl: Bool {
-        guard mode != .automatic, !isBusy, !isPausedForSleep, helperState == .enabled,
+        guard mode != .automatic, !isBusy, !isPausedForSleep,
               !needsPendingReapply, reapplyTask == nil else { return false }
         if let deadline = automaticRestoreDeadline, deadline <= systemPowerRuntime.now() { return false }
         return true
@@ -960,7 +960,10 @@ final class FanController: ObservableObject {
         guard canRefreshControl, curveUpdateTask == nil else { return }
         // The helper reconnect path may still need a forced write when
         // temperatures return. Let that write establish the connection first.
-        if !needsForcedCurveApply, !helperClient.isConnectionLost, let reader = source as? FanModeReading {
+        // Registration status alone does not invalidate a live connection.
+        // Keep regulating a verified manual session even if approval changed.
+        if !needsForcedCurveApply || helperState != .enabled,
+           !helperClient.isConnectionLost, let reader = source as? FanModeReading {
             let modes = reader.fanModes(count: fans.count)
             switch controlMonitor.observe(modes, count: fans.count, now: systemPowerRuntime.now()) {
             case .normal: break
@@ -983,7 +986,8 @@ final class FanController: ObservableObject {
             guard let self else { return }
             defer { self.finishHardwareWrite() }
             guard !Task.isCancelled, self.canRefreshControl, !self.helperClient.isConnectionLost else { return }
-            guard [.nominal, .fair].contains(self.systemPowerRuntime.thermalState()) else {
+            guard self.helperState == .enabled,
+                  [.nominal, .fair].contains(self.systemPowerRuntime.thermalState()) else {
                 self.restoreAutomatic(trigger: .controlLost)
                 return
             }
@@ -1294,6 +1298,7 @@ final class FanController: ObservableObject {
                 completeControlSwitch(resetsAutomaticRestore: resetsAutomaticRestore)
                 messageText = LocalizedControlText { fanBarFormat("固定目标：%d RPM", "Fixed target: %d RPM", rpm) }
                 if let readings = try? await helperClient.fans() {
+                    controlMonitor.includeHelperFanCount(readings.count)
                     fans = readings
                 }
                 clearModeActionFeedback()
@@ -1988,6 +1993,7 @@ final class FanController: ObservableObject {
                 completeControlSwitch(resetsAutomaticRestore: resetsAutomaticRestore)
                 updateCurveMessage()
                 if let readings = try? await helperClient.fans() {
+                    controlMonitor.includeHelperFanCount(readings.count)
                     fans = readings
                 }
                 clearModeActionFeedback()
@@ -2303,6 +2309,12 @@ final class FanController: ObservableObject {
         let resumable = currentResumableMode
         let sessionDuration = automaticRestoreDuration
         guard helperState == .enabled else {
+            // Without a confirmed restore, keep the owner unknown and queue
+            // only a hand-back for when the service is available again.
+            if trigger == .controlLost {
+                endSessionAfterServiceLoss(trigger: .controlLost)
+                return
+            }
             if helperClient.isConnectionLost, mode != .automatic {
                 endSessionAfterServiceLoss(trigger: trigger == .user ? .user : .serviceStopped)
                 completeAutomaticRestoreSwitch(trigger: trigger)

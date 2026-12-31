@@ -6,6 +6,7 @@ import XCTest
 final class FanControlRecoveryTests: XCTestCase {
     private var savedDefaults: [String: Any] = [:]
     private var time = Date()
+    private var serviceStatus = FanBarServiceStatus.enabled
     private let source = FakeFanReadingSource(cpuCelsius: 58)
     private let helper = FakeFanControlClient()
 
@@ -27,7 +28,8 @@ final class FanControlRecoveryTests: XCTestCase {
             readUsage: { SystemUsage() },
             refreshInterval: nil,
             startupPresetRuntime: StartupPresetRuntime(
-                defaults: nil, readHelperStatus: { .enabled }, skipHelperMigration: true, now: clock
+                defaults: nil, readHelperStatus: { [weak self] in self?.serviceStatus ?? .unavailable },
+                skipHelperMigration: true, now: clock
             ),
             helperClient: helper,
             systemPowerRuntime: SystemPowerRuntime(
@@ -320,6 +322,55 @@ final class FanControlRecoveryTests: XCTestCase {
         await tick(controller, modes: [3])
         await tick(controller, modes: [3])
         XCTAssertEqual(helper.fixedWrites, [2_400, 2_400])
+    }
+
+    func testApprovalStatusAloneDoesNotFreezeACurveOrAllowCorrectiveTakeover() async {
+        let controller = makeController()
+        controller.setCoolingPreset(.builtIn(.balanced))
+        await settle(controller)
+        serviceStatus = .requiresApproval
+        controller.refreshServiceStatus()
+        source.cpuCelsius = 92
+        await tick(controller, modes: [1, 1])
+        XCTAssertEqual(controller.helperState, .requiresApproval)
+        XCTAssertEqual(helper.fractionWrites.count, 2)
+        XCTAssertGreaterThan(helper.fractionWrites.last ?? 0, helper.fractionWrites.first ?? 0)
+        await tick(controller, modes: [3, 3])
+        await tick(controller, modes: [3, 3])
+        XCTAssertEqual(helper.fractionWrites.count, 2)
+        XCTAssertEqual(controller.mode, .automatic)
+        XCTAssertFalse(controller.isFanOwnerKnown)
+        XCTAssertEqual(helper.restoreCount, 0)
+        serviceStatus = .enabled
+        controller.refreshServiceStatus()
+        await tick(controller, modes: [3, 3])
+        XCTAssertEqual(helper.restoreCount, 1)
+        XCTAssertTrue(controller.isFanOwnerKnown)
+    }
+
+    func testHelperSeesASecondFanThatWasMissingAtCurveActivation() async {
+        source.readings = Array(source.readings.prefix(1))
+        let controller = makeController()
+        controller.setCoolingPreset(.builtIn(.balanced))
+        await settle(controller)
+        for _ in 0..<3 {
+            await tick(controller, modes: [3])
+        }
+        XCTAssertEqual(helper.fractionWrites.count, 1)
+        XCTAssertEqual(helper.restoreCount, 1)
+    }
+
+    func testHelperFillsAnEmptyFanCountAtActivation() async {
+        source.readings = []
+        let controller = makeController()
+        controller.setFixedRPM(2_400)
+        await settle(controller)
+        source.readings = helper.fanReadings
+        for _ in 0..<3 {
+            await tick(controller, modes: [1, 1])
+        }
+        XCTAssertEqual(controller.mode, .fixed(2_400))
+        XCTAssertEqual(helper.restoreCount, 0)
     }
 
     func testFailedHandBackStopsReapplyingAndLeavesOwnershipUnconfirmed() async {
