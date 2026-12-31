@@ -1,6 +1,6 @@
 {
   "source": "https://report.getfanbar.com/api/compatibility",
-  "generatedAt": "2026-10-15T03:54:41.511Z",
+  "generatedAt": "2026-12-23T11:43:56.837Z",
   "modelNames": {
     "Mac13,1": "Mac Studio · M1 Max",
     "Mac13,2": "Mac Studio · M1 Ultra",
@@ -146,6 +146,1358 @@
     "iMacPro1,1": "iMac Pro (2017)"
   },
   "groups": [
+    {
+      "modelIdentifier": "Mac15,9",
+      "macOSVersion": "27.2.1",
+      "appVersion": "0.11.2",
+      "helperVersion": "43",
+      "updatedOn": "2026-12-03",
+      "community": [
+        {
+          "capability": "batteryTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "cpuTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "fanReadings",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "gpuTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "manualControl",
+          "status": "requestSucceeded",
+          "count": 1,
+          "userConfirmedWorking": 1
+        },
+        {
+          "capability": "smartCooling",
+          "status": "requestSucceeded",
+          "count": 1,
+          "userConfirmedWorking": 1
+        },
+        {
+          "capability": "ssdTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        }
+      ],
+      "developerVerifications": []
+    },
+    {
+      "modelIdentifier": "Mac17,9",
+      "macOSVersion": "27.2.1",
+      "appVersion": "0.11.1",
+      "helperVersion": "42",
+      "updatedOn": "2026-11-29",
+      "community": [
+        {
+          "capability": "batteryTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "cpuTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "fanReadings",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "gpuTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "manualControl",
+          "status": "requestSucceeded",
+          "count": 1,
+          "userConfirmedWorking": 1
+        },
+        {
+          "capability": "smartCooling",
+          "status": "requestSucceeded",
+          "count": 1,
+          "userConfirmedWorking": 1
+        },
+        {
+          "capability": "ssdTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        }
+      ],
+      "developerVerifications": []
+    },
+    {
+      "modelIdentifier": "Mac18,5",
+      "macOSVersion": "27.2.1",
+      "appVersion": "0.11.1",
+      "helperVersion": "42",
+      "updatedOn": "2026-11-27",
+      "community": [
+        {
+          "capability": "batteryTemperature",
+          "status": "notApplicable",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "cpuTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "fanReadings",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "gpuTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "manualControl",
+          "status": "requestSucceeded",
+          "count": 1,
+          "userConfirmedWorking": 1
+        },
+        {
+          "capability": "smartCooling",
+          "status": "requestSucceeded",
+          "count": 1,
+          "userConfirmedWorking": 1
+        },
+        {
+          "capability": "ssdTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        }
+      ],
+      "developerVerifications": []
+    },
+    {
+      "modelIdentifier": "Mac15,7",
+      "macOSVersion": "27.2.1",
+      "appVersion": "0.11.1",
+      "helperVersion": "42",
+      "updatedOn": "2026-11-24",
+      "community": [
+        {
+          "capability": "batteryTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "cpuTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "fanReadings",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "gpuTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "manualControl",
+          "status": "requestSucceeded",
+          "count": 1,
+          "userConfirmedWorking": 1
+        },
+        {
+          "capability": "smartCooling",
+          "status": "requestSucceeded",
+          "count": 1,
+          "userConfirmedWorking": 1
+        },
+        {
+          "capability": "ssdTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        }
+      ],
+      "developerVerifications": []
+    },
+    {
+      "modelIdentifier": "MacBookPro18,3",
+      "macOSVersion": "27.2.1",
+      "appVersion": "0.11.0",
+      "helperVersion": "41",
+      "updatedOn": "2026-11-23",
+      "community": [
+        {
+          "capability": "batteryTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "cpuTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "fanReadings",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "gpuTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "manualControl",
+          "status": "requestSucceeded",
+          "count": 1,
+          "userConfirmedWorking": 1
+        },
+        {
+          "capability": "smartCooling",
+          "status": "requestSucceeded",
+          "count": 1,
+          "userConfirmedWorking": 1
+        },
+        {
+          "capability": "ssdTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        }
+      ],
+      "developerVerifications": []
+    },
+    {
+      "modelIdentifier": "Mac16,10",
+      "macOSVersion": "27.2.1",
+      "appVersion": "0.10.0",
+      "helperVersion": "40",
+      "updatedOn": "2026-11-22",
+      "community": [
+        {
+          "capability": "batteryTemperature",
+          "status": "notApplicable",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "cpuTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "fanReadings",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "gpuTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "manualControl",
+          "status": "unverified",
+          "count": 1,
+          "userConfirmedWorking": 1
+        },
+        {
+          "capability": "smartCooling",
+          "status": "requestFailed",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "ssdTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        }
+      ],
+      "developerVerifications": []
+    },
+    {
+      "modelIdentifier": "Mac18,5",
+      "macOSVersion": "27.2.0",
+      "appVersion": "0.10.0",
+      "helperVersion": "40",
+      "updatedOn": "2026-11-21",
+      "community": [
+        {
+          "capability": "batteryTemperature",
+          "status": "notApplicable",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "cpuTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "fanReadings",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "gpuTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "manualControl",
+          "status": "requestSucceeded",
+          "count": 1,
+          "userConfirmedWorking": 1
+        },
+        {
+          "capability": "smartCooling",
+          "status": "requestSucceeded",
+          "count": 1,
+          "userConfirmedWorking": 1
+        },
+        {
+          "capability": "ssdTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        }
+      ],
+      "developerVerifications": []
+    },
+    {
+      "modelIdentifier": "Mac17,13",
+      "macOSVersion": "27.2.1",
+      "appVersion": "0.10.0",
+      "helperVersion": "40",
+      "updatedOn": "2026-11-20",
+      "community": [
+        {
+          "capability": "batteryTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "cpuTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "fanReadings",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "gpuTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "manualControl",
+          "status": "requestSucceeded",
+          "count": 1,
+          "userConfirmedWorking": 1
+        },
+        {
+          "capability": "smartCooling",
+          "status": "requestSucceeded",
+          "count": 1,
+          "userConfirmedWorking": 1
+        },
+        {
+          "capability": "ssdTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        }
+      ],
+      "developerVerifications": []
+    },
+    {
+      "modelIdentifier": "Mac18,5",
+      "macOSVersion": "27.2.1",
+      "appVersion": "0.10.0",
+      "helperVersion": "40",
+      "updatedOn": "2026-11-20",
+      "community": [
+        {
+          "capability": "batteryTemperature",
+          "status": "notApplicable",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "cpuTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "fanReadings",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "gpuTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "manualControl",
+          "status": "requestSucceeded",
+          "count": 1,
+          "userConfirmedWorking": 1
+        },
+        {
+          "capability": "smartCooling",
+          "status": "unverified",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "ssdTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        }
+      ],
+      "developerVerifications": []
+    },
+    {
+      "modelIdentifier": "Mac16,10",
+      "macOSVersion": "26.7.2",
+      "appVersion": "0.8.2",
+      "helperVersion": "38",
+      "updatedOn": "2026-11-09",
+      "community": [
+        {
+          "capability": "batteryTemperature",
+          "status": "notApplicable",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "cpuTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "fanReadings",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "gpuTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "manualControl",
+          "status": "unverified",
+          "count": 1,
+          "userConfirmedWorking": 1
+        },
+        {
+          "capability": "smartCooling",
+          "status": "requestSucceeded",
+          "count": 1,
+          "userConfirmedWorking": 1
+        },
+        {
+          "capability": "ssdTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        }
+      ],
+      "developerVerifications": []
+    },
+    {
+      "modelIdentifier": "Mac14,13",
+      "macOSVersion": "27.3.0",
+      "appVersion": "0.9.0",
+      "helperVersion": "39",
+      "updatedOn": "2026-11-09",
+      "community": [
+        {
+          "capability": "batteryTemperature",
+          "status": "notApplicable",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "cpuTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "fanReadings",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "gpuTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "manualControl",
+          "status": "requestSucceeded",
+          "count": 1,
+          "userConfirmedWorking": 1
+        },
+        {
+          "capability": "smartCooling",
+          "status": "requestSucceeded",
+          "count": 1,
+          "userConfirmedWorking": 1
+        },
+        {
+          "capability": "ssdTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        }
+      ],
+      "developerVerifications": []
+    },
+    {
+      "modelIdentifier": "Mac16,7",
+      "macOSVersion": "27.0.1",
+      "appVersion": "0.9.0",
+      "helperVersion": "39",
+      "updatedOn": "2026-11-09",
+      "community": [
+        {
+          "capability": "batteryTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "cpuTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "fanReadings",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "gpuTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "manualControl",
+          "status": "requestSucceeded",
+          "count": 1,
+          "userConfirmedWorking": 1
+        },
+        {
+          "capability": "smartCooling",
+          "status": "requestSucceeded",
+          "count": 1,
+          "userConfirmedWorking": 1
+        },
+        {
+          "capability": "ssdTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        }
+      ],
+      "developerVerifications": []
+    },
+    {
+      "modelIdentifier": "Mac15,11",
+      "macOSVersion": "27.2.0",
+      "appVersion": "0.8.2",
+      "helperVersion": "38",
+      "updatedOn": "2026-11-08",
+      "community": [
+        {
+          "capability": "batteryTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "cpuTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "fanReadings",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "gpuTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "manualControl",
+          "status": "requestSucceeded",
+          "count": 1,
+          "userConfirmedWorking": 1
+        },
+        {
+          "capability": "smartCooling",
+          "status": "requestSucceeded",
+          "count": 1,
+          "userConfirmedWorking": 1
+        },
+        {
+          "capability": "ssdTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        }
+      ],
+      "developerVerifications": []
+    },
+    {
+      "modelIdentifier": "Macmini9,1",
+      "macOSVersion": "27.2.0",
+      "appVersion": "0.8.2",
+      "helperVersion": "38",
+      "updatedOn": "2026-11-08",
+      "community": [
+        {
+          "capability": "batteryTemperature",
+          "status": "notApplicable",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "cpuTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "fanReadings",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "gpuTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "manualControl",
+          "status": "requestSucceeded",
+          "count": 1,
+          "userConfirmedWorking": 1
+        },
+        {
+          "capability": "smartCooling",
+          "status": "requestSucceeded",
+          "count": 1,
+          "userConfirmedWorking": 1
+        },
+        {
+          "capability": "ssdTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        }
+      ],
+      "developerVerifications": []
+    },
+    {
+      "modelIdentifier": "Mac17,6",
+      "macOSVersion": "27.2.0",
+      "appVersion": "0.8.2",
+      "helperVersion": "38",
+      "updatedOn": "2026-11-08",
+      "community": [
+        {
+          "capability": "batteryTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "cpuTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "fanReadings",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "gpuTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "manualControl",
+          "status": "requestSucceeded",
+          "count": 1,
+          "userConfirmedWorking": 1
+        },
+        {
+          "capability": "smartCooling",
+          "status": "requestSucceeded",
+          "count": 1,
+          "userConfirmedWorking": 1
+        },
+        {
+          "capability": "ssdTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        }
+      ],
+      "developerVerifications": []
+    },
+    {
+      "modelIdentifier": "MacBookPro18,3",
+      "macOSVersion": "26.5.0",
+      "appVersion": "0.8.0",
+      "helperVersion": "36",
+      "updatedOn": "2026-11-07",
+      "community": [
+        {
+          "capability": "batteryTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "cpuTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "fanReadings",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "gpuTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "manualControl",
+          "status": "requestSucceeded",
+          "count": 1,
+          "userConfirmedWorking": 1
+        },
+        {
+          "capability": "smartCooling",
+          "status": "requestSucceeded",
+          "count": 1,
+          "userConfirmedWorking": 1
+        },
+        {
+          "capability": "ssdTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        }
+      ],
+      "developerVerifications": []
+    },
+    {
+      "modelIdentifier": "MacBookPro15,2",
+      "macOSVersion": "15.8.1",
+      "appVersion": "0.8.0",
+      "helperVersion": "36",
+      "updatedOn": "2026-11-07",
+      "community": [
+        {
+          "capability": "batteryTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "cpuTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "fanReadings",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "gpuTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "manualControl",
+          "status": "requestSucceeded",
+          "count": 1,
+          "userConfirmedWorking": 1
+        },
+        {
+          "capability": "smartCooling",
+          "status": "requestSucceeded",
+          "count": 1,
+          "userConfirmedWorking": 1
+        },
+        {
+          "capability": "ssdTemperature",
+          "status": "notDetected",
+          "count": 1,
+          "userConfirmedWorking": 0
+        }
+      ],
+      "developerVerifications": []
+    },
+    {
+      "modelIdentifier": "Mac18,5",
+      "macOSVersion": "27.2.0",
+      "appVersion": "0.8.2",
+      "helperVersion": "38",
+      "updatedOn": "2026-11-06",
+      "community": [
+        {
+          "capability": "batteryTemperature",
+          "status": "notApplicable",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "cpuTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "fanReadings",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "gpuTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "manualControl",
+          "status": "requestSucceeded",
+          "count": 1,
+          "userConfirmedWorking": 1
+        },
+        {
+          "capability": "smartCooling",
+          "status": "requestSucceeded",
+          "count": 1,
+          "userConfirmedWorking": 1
+        },
+        {
+          "capability": "ssdTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        }
+      ],
+      "developerVerifications": []
+    },
+    {
+      "modelIdentifier": "Mac18,5",
+      "macOSVersion": "27.2.0",
+      "appVersion": "0.6.1",
+      "helperVersion": "28",
+      "updatedOn": "2026-11-05",
+      "community": [
+        {
+          "capability": "batteryTemperature",
+          "status": "notApplicable",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "cpuTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "fanReadings",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "gpuTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "manualControl",
+          "status": "requestSucceeded",
+          "count": 1,
+          "userConfirmedWorking": 1
+        },
+        {
+          "capability": "smartCooling",
+          "status": "requestSucceeded",
+          "count": 1,
+          "userConfirmedWorking": 1
+        },
+        {
+          "capability": "ssdTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        }
+      ],
+      "developerVerifications": []
+    },
+    {
+      "modelIdentifier": "Mac16,10",
+      "macOSVersion": "27.2.0",
+      "appVersion": "0.8.2",
+      "helperVersion": "38",
+      "updatedOn": "2026-11-04",
+      "community": [
+        {
+          "capability": "batteryTemperature",
+          "status": "notApplicable",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "cpuTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "fanReadings",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "gpuTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "manualControl",
+          "status": "requestSucceeded",
+          "count": 1,
+          "userConfirmedWorking": 1
+        },
+        {
+          "capability": "smartCooling",
+          "status": "requestSucceeded",
+          "count": 1,
+          "userConfirmedWorking": 1
+        },
+        {
+          "capability": "ssdTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        }
+      ],
+      "developerVerifications": []
+    },
+    {
+      "modelIdentifier": "Mac17,9",
+      "macOSVersion": "27.2.0",
+      "appVersion": "0.7.3",
+      "helperVersion": "35",
+      "updatedOn": "2026-11-04",
+      "community": [
+        {
+          "capability": "batteryTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "cpuTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "fanReadings",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "gpuTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "manualControl",
+          "status": "requestSucceeded",
+          "count": 1,
+          "userConfirmedWorking": 1
+        },
+        {
+          "capability": "smartCooling",
+          "status": "requestSucceeded",
+          "count": 1,
+          "userConfirmedWorking": 1
+        },
+        {
+          "capability": "ssdTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        }
+      ],
+      "developerVerifications": []
+    },
+    {
+      "modelIdentifier": "MacBookPro18,3",
+      "macOSVersion": "27.2.0",
+      "appVersion": "0.8.0",
+      "helperVersion": "36",
+      "updatedOn": "2026-11-03",
+      "community": [
+        {
+          "capability": "batteryTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "cpuTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "fanReadings",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "gpuTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "manualControl",
+          "status": "requestSucceeded",
+          "count": 1,
+          "userConfirmedWorking": 1
+        },
+        {
+          "capability": "smartCooling",
+          "status": "requestSucceeded",
+          "count": 1,
+          "userConfirmedWorking": 1
+        },
+        {
+          "capability": "ssdTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        }
+      ],
+      "developerVerifications": []
+    },
+    {
+      "modelIdentifier": "MacBookPro18,3",
+      "macOSVersion": "27.2.0",
+      "appVersion": "0.7.1",
+      "helperVersion": "33",
+      "updatedOn": "2026-10-25",
+      "community": [
+        {
+          "capability": "batteryTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "cpuTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "fanReadings",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "gpuTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "manualControl",
+          "status": "requestSucceeded",
+          "count": 1,
+          "userConfirmedWorking": 1
+        },
+        {
+          "capability": "smartCooling",
+          "status": "requestSucceeded",
+          "count": 1,
+          "userConfirmedWorking": 1
+        },
+        {
+          "capability": "ssdTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        }
+      ],
+      "developerVerifications": []
+    },
+    {
+      "modelIdentifier": "Mac14,6",
+      "macOSVersion": "27.0.1",
+      "appVersion": "0.7.0",
+      "helperVersion": "33",
+      "updatedOn": "2026-10-23",
+      "community": [
+        {
+          "capability": "batteryTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "cpuTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "fanReadings",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "gpuTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "manualControl",
+          "status": "requestSucceeded",
+          "count": 1,
+          "userConfirmedWorking": 1
+        },
+        {
+          "capability": "smartCooling",
+          "status": "requestSucceeded",
+          "count": 1,
+          "userConfirmedWorking": 1
+        },
+        {
+          "capability": "ssdTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        }
+      ],
+      "developerVerifications": []
+    },
+    {
+      "modelIdentifier": "Mac16,10",
+      "macOSVersion": "27.0.0",
+      "appVersion": "0.6.0",
+      "helperVersion": "27",
+      "updatedOn": "2026-10-16",
+      "community": [
+        {
+          "capability": "batteryTemperature",
+          "status": "notApplicable",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "cpuTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "fanReadings",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "gpuTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "manualControl",
+          "status": "requestSucceeded",
+          "count": 1,
+          "userConfirmedWorking": 1
+        },
+        {
+          "capability": "smartCooling",
+          "status": "requestSucceeded",
+          "count": 1,
+          "userConfirmedWorking": 1
+        },
+        {
+          "capability": "ssdTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        }
+      ],
+      "developerVerifications": []
+    },
+    {
+      "modelIdentifier": "Mac16,10",
+      "macOSVersion": "27.0.0",
+      "appVersion": "0.5.1",
+      "helperVersion": "27",
+      "updatedOn": "2026-10-16",
+      "community": [
+        {
+          "capability": "batteryTemperature",
+          "status": "notApplicable",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "cpuTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "fanReadings",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "gpuTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        },
+        {
+          "capability": "manualControl",
+          "status": "requestSucceeded",
+          "count": 1,
+          "userConfirmedWorking": 1
+        },
+        {
+          "capability": "smartCooling",
+          "status": "requestSucceeded",
+          "count": 1,
+          "userConfirmedWorking": 1
+        },
+        {
+          "capability": "ssdTemperature",
+          "status": "available",
+          "count": 1,
+          "userConfirmedWorking": 0
+        }
+      ],
+      "developerVerifications": []
+    },
     {
       "modelIdentifier": "Mac14,6",
       "macOSVersion": "27.0.1",

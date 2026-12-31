@@ -70,6 +70,20 @@ export const downloadCopy = {
     universal: "ユニバーサル",
     universalNote: "既定では Apple シリコンと Intel の両方に対応するユニバーサル DMG をダウンロードします。チップを選ぶとより小さいファイルになります。",
   },
+  ko: {
+    choose: "Mac 칩 선택",
+    arm64: "Apple Silicon",
+    x86_64: "Intel",
+    universal: "유니버설",
+    universalNote: "기본으로 Apple Silicon과 Intel Mac을 모두 지원하는 유니버설 DMG를 다운로드합니다. 사용 중인 칩을 선택하면 더 작은 파일을 받을 수 있습니다.",
+  },
+  de: {
+    choose: "Mac-Chip wählen",
+    arm64: "Apple Silicon",
+    x86_64: "Intel",
+    universal: "Universal",
+    universalNote: "Standardmäßig erhalten Sie das Universal-DMG für Apple Silicon und Intel. Wählen Sie Ihren Chip für einen kleineren Download.",
+  },
   fr: {
     choose: "Choisir la puce du Mac",
     arm64: "Apple Silicon",

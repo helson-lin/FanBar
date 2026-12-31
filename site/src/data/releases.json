@@ -2,6 +2,156 @@
   "repository": "helson-lin/FanBar",
   "releases": [
     {
+      "tag": "v0.17.0",
+      "version": "0.17.0",
+      "name": "FanBar 0.17.0",
+      "publishedAt": "2026-12-30T15:04:49Z",
+      "url": "https://github.com/helson-lin/FanBar/releases/tag/v0.17.0",
+      "body": "### 岁末寄语 / Year-End Note\n\n2026 年的最后一次更新（v0.17.0）已经发完，FanBar 今年就先告一段落了。回头看这一年，从小小的菜单栏工具走到现在，离不开发起 issue 的用户、在真机上帮忙验证的朋友、补齐多语言翻译的贡献者，以及每一位默默支持 FanBar 的人。提前祝大家 2027 新年快乐，身体健康、工作顺利、少遇 Bug，Mac 冷静不吵，日子从容有光。咱们明年继续慢慢打磨！\n\n`v0.17.0` wraps up FanBar's releases for 2026, bringing this year's updates to a close. Looking back on the year, growing from a tiny menu-bar utility into what FanBar is today would not have been possible without everyone who opened issues, tested builds on real Macs, contributed translations across languages, and quietly supported the project along the way. Wishing you an early Happy New Year 2027—good health, smooth work, fewer bugs, a cool and quiet Mac, and calm, bright days ahead. We'll keep polishing FanBar together next year!\n\n### 致谢 / Thanks\n\n- 🙏 感谢 **@pincetgore** 修复控制服务退出感知与恢复、弹窗期间温控曲线运行、温度日志与 Raycast 脚本可靠性，以及 Apple Silicon arm64 自动更新 (#249, #251, #252, #253)！\n\n  🙏 Thanks to **@pincetgore** for control service exit detection and recovery, keeping fan curves running during dialogs, temperature log and Raycast script reliability, and prioritizing arm64 updates on Apple Silicon (#249, #251, #252, #253)!\n\n- 🙏 感谢 **@mixsad** 贡献菜单栏总开关与系统隐藏排查提示 (#246)！\n\n  🙏 Thanks to **@mixsad** for contributing the menu bar master switch and system visibility hint (#246)!\n\n- 🙏 感谢 **@duc-mt** 完善 Homebrew 官方 Cask 安装文档 (#256)！\n\n  🙏 Thanks to **@duc-mt** for refining the official Homebrew Cask installation docs (#256)!\n\n### 新功能 / New Features\n\n- **德语界面与文档支持** — 新增德语（Deutsch）界面支持：当 macOS 系统语言为德语（`de` / `de-DE` / `de-AT` / `de-CH`）时自动匹配，也可在「设置 → 通用 → 界面语言」中实时切换无需重启，覆盖菜单面板、设置、引导、通知、控制服务提示、兼容性检测与桌面小组件；新增 `README.de.md` 并为 Sparkle 应用内更新说明加入德语支持 (#261)。\n\n  **German localization and documentation** — added German (`Deutsch`) interface support: selected automatically when macOS uses German (`de` / `de-DE` / `de-AT` / `de-CH`) and switchable live without restarting in Settings → General → Interface language across the menu panel, settings, onboarding, notifications, control service notices, compatibility checks, and desktop widget; added `README.de.md` and German Sparkle update notes (#261).\n\n- **菜单栏「纯数值」显示样式** — 在「设置 → 菜单栏 → 系统资源」中新增第 5 种显示样式 **纯数值（Value）**，隐藏前置图标与文字标签以呈现最紧凑读数，完整兼容独立显示、紧凑合并、单项样式覆盖及双行上下叠放 (#259)。\n\n  **Value-only menu bar resource style** — added a fifth **Value** display style in Settings → Menu Bar → System resources that omits leading icons and text labels for the most compact readout, working across Separate and Merged arrangements, per-item style overrides, and two-row stacked pairs (#259).\n\n- **菜单栏总开关与系统隐藏排查提示** — 在「设置 → 菜单栏」顶部新增「在菜单栏显示 FanBar」总开关，可一键隐藏全部 FanBar 菜单栏项（关闭后重新打开 FanBar 或触发面板快捷键会直接打开设置窗口以便恢复）；在 macOS 26+ 上新增排查提示并直达「系统设置 → 菜单栏控制」，方便恢复被 ⌘-拖拽或系统隐藏的图标 (#246)。\n\n  **Menu bar master switch & visibility hint** — added a **Show FanBar in the menu bar** toggle at the top of Settings → Menu Bar to hide all FanBar menu bar items at once (reopening FanBar or triggering panel actions opens Settings so it can be restored); on macOS 26+, added a caption link straight to System Settings → Menu Bar Controls to recover items hidden by macOS or ⌘-drag (#246).\n\n### 修复 / Fixes\n\n- **控制服务（Helper）退出感知与自动恢复** — 固定转速或稳态温控曲线运行期间，后台控制服务意外退出或被关闭后不再静默停留在旧手动状态：立即检测服务状态并在约 1 秒后重新应用当前模式；连续 3 次不可达或服务已关闭时自动结束固定转速会话并提示「重试」；在用户切回自动或计时到期且服务不可达时不再重复写入旧转速，持续重试交回并在确认前如实提示服务不可达而非「macOS 自动控制」 (#253)。\n\n  **Control service exit detection & recovery** — FanBar no longer stays silently in a manual mode when the privileged control service exits or is disabled during a fixed speed or steady curve: it checks service status immediately and re-applies the active mode after about a second; after three unreachable attempts or when disabled, a fixed-speed session ends in Automatic with a notice offering Try again; when Automatic is chosen or a restore timer expires while unreachable, the old speed is never written again and hand-back retries until confirmed while reporting the service as unreachable instead of claiming macOS is in control (#253).\n\n- **修正已用内存统计并单列「联动内存」** — 按物理内存减去空闲页与文件缓存页计算已用内存，使菜单栏、面板、历史与内存压力提示读数与活动监视器对齐；面板内存条将**联动内存（Wired）**从「应用」中单独拆出显示，并消除可清除页在灰色缓存中的重复计入 (#250)。\n\n  **Corrected used memory accounting & separate Wired segment** — computes used RAM from installed memory minus free and file-backed pages so the menu bar, panel, history, and pressure alerts align with Activity Monitor; separates **Wired** memory from App in the panel bar and stops counting purgeable pages twice in the gray cache segment (#250).\n\n- **弹窗期间保持温控曲线运行，以及小组件、计时器与预设删除修复** — 刷新计时器在打开弹窗、菜单或拖动滑块期间继续运行，不再暂停温度采样与曲线控制；删除预设确认改为设置窗口表单并防护模式切换期间的并发删除竞态。桌面小组件在无法读取主应用数据时按系统语言如实提示不可用（仅图库预览展示示例值）；修复 2 秒刷新重置倒计时与日志统计计时器、旋转风扇图标未随转速变化更新速度等问题 (#251, #257)。\n\n  **Keep fan curve running during dialogs & widget, timer, and preset deletion fixes** — the refresh timer continues while dialogs, menus, or sliders are open so temperature sampling and curve control never pause; preset deletion now uses a settings-window sheet guarded against concurrent mode-change races. Placed widgets report unavailable fan data in the system language when app data cannot be read (sample values appear only in the gallery); fixed 2-second redraws resetting countdown and log-usage timers and the spinning fan glyph failing to follow speed changes (#251, #257).\n\n- **温度日志与 Raycast 脚本文件写入可靠性** — 记录期间温度日志 CSV 被删除、移动或替换时自动重建或续写至目标路径，不再静默写入旧文件句柄；「温度历史」日志目录容量统计移至后台队列避免阻塞主线程与温控曲线；Raycast 脚本更新改为原子替换，写入中断时保留旧脚本并在下次启动自动重试 (#252)。\n\n  **Reliable temperature log & Raycast script writes** — recreates or resumes writing the temperature log CSV at its expected path when deleted, moved, or replaced during recording instead of writing to a detached handle; moves log-folder size scans off the main actor so slow disks cannot stall the fan curve loop; updates Raycast scripts atomically so interrupted writes preserve the previous working script and retry on next launch (#252).\n\n- **Apple Silicon 自动更新优先下载 arm64 构建** — Sparkle appcast 同时提供带硬件要求的 `arm64` DMG 与 `universal` 回退条目，Apple Silicon Mac 在线更新时直接获取更小的 `arm64` 安装包而不再变回 universal 版本；Intel Mac 继续自动更新到 universal 版本 (#249)。\n\n  **Apple Silicon Sparkle updates prefer the arm64 build** — the Sparkle appcast now lists the `arm64` DMG (with `arm64` hardware requirements) before the `universal` fallback so Apple Silicon Macs stay on the smaller `arm64` build across online updates while Intel Macs continue updating to the universal build (#249).\n\n### 安装 / Install\n\n- Apple Silicon → `FanBar-v0.17.0-arm64.dmg`\n- Intel → `FanBar-v0.17.0-x86_64.dmg`\n- Universal → `FanBar-0.17.0.dmg`\n- 校验和见对应的 `.sha256` 文件 / SHA256 checksums in corresponding `.sha256` files\n\n**Full Changelog**: https://github.com/helson-lin/FanBar/compare/v0.16.0...v0.17.0",
+      "assets": [
+        {
+          "name": "FanBar-0.17.0.dmg",
+          "size": 21176602,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.17.0/FanBar-0.17.0.dmg"
+        },
+        {
+          "name": "FanBar-v0.17.0-arm64.dmg",
+          "size": 16657554,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.17.0/FanBar-v0.17.0-arm64.dmg"
+        },
+        {
+          "name": "FanBar-v0.17.0-x86_64.dmg",
+          "size": 16777545,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.17.0/FanBar-v0.17.0-x86_64.dmg"
+        }
+      ]
+    },
+    {
+      "tag": "v0.16.0",
+      "version": "0.16.0",
+      "name": "FanBar 0.16.0",
+      "publishedAt": "2026-12-22T01:25:32Z",
+      "url": "https://github.com/helson-lin/FanBar/releases/tag/v0.16.0",
+      "body": "### 新功能 / New Features\n\n- **外接 NVMe 硬盘温度监控** — 在「设置 → 菜单栏」中新增独立的「外接盘温度」监控项：可选择支持原生 SMART 的物理外接 NVMe 硬盘，独立展示在菜单栏及菜单面板对应磁盘行，不与内置 SSD 回退值混淆，也不影响现有温控曲线与温度历史；支持基于机型与序列号摘要的稳定设备识别与后台节流采样（稳态每 30 秒最多一次），断开、休眠或读取失败时如实显示「暂不可用」/「—」而不用 0 或其他设备温度替代 (#197, #241)。\n\n  **External NVMe drive temperature monitoring** — added an independent **External drive temperature** resource in Settings → Menu Bar: pick a specific physical external NVMe drive with native SMART support and show its temperature in the menu bar and the matching panel disk row without mixing it with internal SSD fallbacks, fan curves, or temperature history; uses model + serial digest identity recovery and throttled background polling (at most once every 30 s when steady), reporting `Unavailable` / `—` on disconnect, sleep, or read failure instead of `0` or another drive's reading (#197, #241).\n\n- **菜单栏拖拽排序、双行上下叠放与设置界面就近交互重设计** — 「设置 → 菜单栏」新增实时可交互预览条，支持拖拽重排，或将任意两项指标（如 CPU 最高温度与风扇转速、功耗、内存、外接盘温度等）拖至上/下半区叠放为同一列两行，同时支持合并/独立布局与单项自定义样式（折线趋势、双行紧凑、图标数值、单行文字）；预览下方紧邻紧凑的未显示模块托盘与上下文属性面板（选中外接盘温度时就地选盘）。「面板」页改为可拖拽微型卡片预览与下方隐藏模块托盘；「风速」页新增曲线「运行中 / 设为活动」状态并集中收纳启动预设、手动时长与交回提醒；「通用」与「历史」页采用渐进展开与默认折叠低频项。完整支持三指拖拽、键盘移动、VoiceOver 与全部界面语言实时切换 (#240, #241)。\n\n  **Menu bar drag-and-drop ordering, 2-row stacking & proximity settings redesign** — added an interactive live preview strip in Settings → Menu Bar where you can drag to reorder items or drop any two metrics (such as CPU highest temperature and fan speed, power, memory, or external drive temperature) onto the top/bottom half to stack them into a two-row column, supporting both Merged and Separate arrangements and per-item style overrides (Sparkline, Stacked, Icon, Label); the compact offscreen module tray and context-aware inspector sit directly beneath the preview (owning external drive selection in place). Panels switches to draggable miniature tiles with an inline hidden-module tray; Fan Speed adds `Running` / `Set Active` next to the curve header and groups startup preset, manual duration, and hand-back reminders; General and History use progressive disclosure with low-frequency sections collapsed by default. Full support for three-finger drag, keyboard reordering, VoiceOver, and live switching across all interface languages (#240, #241).\n\n### 修复 / Fixes\n\n- **修复部分 NVMe 硬盘首次读温后无法持续刷新的问题** — 在每次 NVMe SMART 采样退出路径（成功、查询失败或读取失败）统一通过 `IODestroyPlugInInterface` 停止并释放独占 SMART 客户端，修复如 Predator SSD GM7 等外接 NVMe 硬盘及 SMART 回退路径在首读成功后后续采样返回 `kIOReturnNoResources`（`0xe00002be`）的问题；外部进程解除占用后，同一进程下一次采样即可自动恢复。\n\n  **Fixed NVMe drives stopping temperature updates after the first sample** — now stops and releases the exclusive SMART client with `IODestroyPlugInInterface` on every exit path (success, query failure, and read failure), fixing external NVMe drives such as the Predator SSD GM7 and the SMART fallback path returning `kIOReturnNoResources` (`0xe00002be`) after the first successful sample; once another process releases the interface, the next sample recovers automatically without restarting.\n\n### 安装 / Install\n\n- Apple Silicon → `FanBar-v0.16.0-arm64.dmg`\n- Intel → `FanBar-v0.16.0-x86_64.dmg`\n- Universal → `FanBar-0.16.0.dmg`\n- 校验和见对应的 `.sha256` 文件 / SHA256 checksums in corresponding `.sha256` files\n\n**Full Changelog**: https://github.com/helson-lin/FanBar/compare/v0.15.0...v0.16.0",
+      "assets": [
+        {
+          "name": "FanBar-0.16.0.dmg",
+          "size": 20921013,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.16.0/FanBar-0.16.0.dmg"
+        },
+        {
+          "name": "FanBar-v0.16.0-arm64.dmg",
+          "size": 16712230,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.16.0/FanBar-v0.16.0-arm64.dmg"
+        },
+        {
+          "name": "FanBar-v0.16.0-x86_64.dmg",
+          "size": 16826173,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.16.0/FanBar-v0.16.0-x86_64.dmg"
+        }
+      ]
+    },
+    {
+      "tag": "v0.15.0",
+      "version": "0.15.0",
+      "name": "FanBar 0.15.0",
+      "publishedAt": "2026-12-16T07:39:58Z",
+      "url": "https://github.com/helson-lin/FanBar/releases/tag/v0.15.0",
+      "body": "### 新功能 / New Features\n\n- **菜单栏系统资源全新外观与整机功耗监控** — 在“设置 → 菜单栏 → 系统资源”中新增“排列方式”（新安装默认“独立显示”，按住 ⌘ 直接拖动排序；可选“紧凑合并”，消除多项系统栏之间的多余间距）与四种统一“显示样式”（**折线趋势**、**双行紧凑**、**图标数值**、**单行文字**），按两位数与三位数分级预留槽位宽度避免抖动；新增可选的 SMC **整机功耗**（`PSTR`）实时监测与最近 60 秒趋势折线，不支持整机功耗的机型会自动隐藏而不显示虚假的 `0 W` (#223, #232, #234)。\n\n  **Redesigned menu bar System resources & whole-system power** — added **Arrangement** (**Separate** by default on fresh installs with direct ⌘-drag reordering, or **Merged** into one tight group without extra padding) and four unified **Styles** (**Sparkline** with 60 s live trends, **Stacked**, **Icon**, and **Label**) in Settings → Menu Bar → System resources, using tiered two-digit/three-digit slot budgets to prevent width jitter; added optional SMC **Power** (`PSTR`) readout and 60 s trend, hiding automatically when unsupported instead of reporting `0 W` (#223, #232, #234).\n\n- **CPU 最高温度与风扇转速并入“系统资源”统一管理** — 将原菜单栏“显示内容”中的 CPU 最高温度与平均风扇转速拆分为“系统资源”下的独立开关，与其他资源共享“紧凑合并 / 独立显示”及四种显示样式（含 60 秒历史折线、精简标签与读屏完整单位），每行预览胶囊按自身宽度紧贴排版；升级后自动迁移原有显示开关并保留现有样式，不再反复覆盖手动关闭的项目 (#236)。\n\n  **Unified CPU temperature & fan speed under System resources** — moved CPU highest temperature and average fan speed from the legacy Display content menu into independent System resources switches sharing the same Merged/Separate arrangement and four styles (including 60 s trends, compact labels, and full units in VoiceOver) with tight per-row preview capsules; existing display modes migrate seamlessly without altering existing arrangement/style or re-enabling switches you turned off (#236).\n\n### 修复 / Fixes\n\n- **修复快速连续开关菜单面板时偶尔无法重新打开的问题** — 在面板退场动画尚未结束的约 0.5 秒内再次按下全局快捷键或点击菜单栏图标时，立即分离正在关闭的旧弹窗并打开新面板，同时在异常路径下可靠清理状态，不再误判为“已打开”而忽略操作 (#235)。\n\n  **Fixed rapid menu panel reopen during close animation** — pressing the global shortcut or clicking a menu bar item while the ~0.5 s popover close animation is still in flight now detaches the closing popover and immediately presents a fresh panel with clean fallback cleanup instead of ignoring the reopen (#235).\n\n### 安装 / Install\n\n- Apple Silicon → `FanBar-v0.15.0-arm64.dmg`\n- Intel → `FanBar-v0.15.0-x86_64.dmg`\n- Universal → `FanBar-0.15.0.dmg`\n- 校验和见对应的 `.sha256` 文件 / SHA256 checksums in corresponding `.sha256` files\n\n**Full Changelog**: https://github.com/helson-lin/FanBar/compare/v0.14.0...v0.15.0",
+      "assets": [
+        {
+          "name": "FanBar-0.15.0.dmg",
+          "size": 20372684,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.15.0/FanBar-0.15.0.dmg"
+        },
+        {
+          "name": "FanBar-v0.15.0-arm64.dmg",
+          "size": 16441989,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.15.0/FanBar-v0.15.0-arm64.dmg"
+        },
+        {
+          "name": "FanBar-v0.15.0-x86_64.dmg",
+          "size": 16546162,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.15.0/FanBar-v0.15.0-x86_64.dmg"
+        }
+      ]
+    },
+    {
+      "tag": "v0.14.0",
+      "version": "0.14.0",
+      "name": "FanBar 0.14.0",
+      "publishedAt": "2026-12-14T03:09:03Z",
+      "url": "https://github.com/helson-lin/FanBar/releases/tag/v0.14.0",
+      "body": "### 致谢 / Thanks\n\n- 🙏 感谢 **@DingWeizhe** 贡献「繁體中文（台灣）」语言选项并全面校对台湾用词与繁体字形转换 (#226)！\n\n  🙏 Thanks to **@DingWeizhe** for contributing the Traditional Chinese (Taiwan) language option and auditing Taiwan terminology and Traditional character conversion (#226)!\n\n### 新功能 / New Features\n\n- **内存压力提醒** — 在“设置 → 通用”中新增可选的“内存压力提醒”（默认关闭），支持选择“偏高与严重”或“仅严重”提醒时机并单独设置提示音。当内核内存压力持续偏高 12 秒，或交换空间（Swap）已使用且启动盘剩余空间偏低时发出通知（过滤短暂峰值，严重级别立即提醒，恢复正常 30 秒后才重置），通知附带“打开活动监视器”和（已知高占用应用时）“在访达中显示”快捷操作；严重状态下即使未开启通知，菜单面板顶部也会显示提示横幅 (#224)。\n\n  **Memory pressure alerts** — added opt-in **Memory pressure alerts** in Settings → General (off by default) with **High & critical** or **Critical only** alert levels and an independent alert sound. Notifies when kernel memory pressure stays high for 12 s or swap is in use with low free space on the startup disk (ignoring brief spikes, alerting immediately on critical, and resetting after 30 s back to normal), with **Open Activity Monitor** and—when the top memory user is known—**Show in Finder** actions. A critical banner also appears at the top of the menu panel even when notifications are off (#224).\n\n- **菜单面板全局快捷键** — 在“设置 → 菜单栏”的“快捷键”分组中新增“打开菜单栏面板”，可录制或清除包含 Command、Option 或 Control 的全局组合键，在任意应用中快速打开或关闭 FanBar 面板。快捷键在重启后持久化保存，支持检测并提示注册冲突（含其他应用的独占快捷键），按 Esc 或窗口失焦时自动取消并恢复原快捷键，并提供清晰的按键名称与旁白（VoiceOver）朗读标签 (#196, #225)。\n\n  **Global keyboard shortcut for the menu panel** — added **Open menu bar panel** under **Keyboard shortcut** in Settings → Menu Bar to record or clear a global shortcut (with Command, Option, or Control) that toggles the menu panel from any app. The shortcut persists across restarts, detects and reports registration conflicts (including exclusive registrations held by other apps), cancels cleanly on Esc or focus loss while restoring the previous shortcut, and exposes readable key names and VoiceOver accessibility labels (#196, #225).\n\n- **新增「繁體中文（台灣）」语言选项并优化繁体转换** — 将繁体中文拆分为采用台湾 macOS 惯用术语（如記憶體、磁碟、模組、使用者名稱、資料夾、處理程序、快速鍵等）的 **繁體中文（台灣）** 与通用 **繁體中文** 两个选项，同时修正两个繁体变体中的 ICU 转换错字（如 `欄里 → 裡`、`錄制 → 錄製`、`啓 → 啟`）。界面语言设为“跟随系统”时，除香港与澳门外默认解析为「繁體中文（台灣）」；此前手动选择过「繁體中文」的用户可在“设置 → 通用”中按需切换 (#226)。\n\n  **Traditional Chinese (Taiwan) language option & conversion fixes** — split Traditional Chinese into **繁體中文（台灣）** (using macOS `zh-Hant-TW` terminology such as 記憶體, 磁碟, 模組, 使用者名稱, 資料夾, 處理程序, 快速鍵) and generic **繁體中文**, while fixing ICU character conversion slips across both variants. **System** language resolves Traditional Chinese to the Taiwan option unless the preferred language or system region is Hong Kong or Macau; users who previously chose **繁體中文** manually now receive the generic variant and can switch in Settings → General (#226).\n\n### 安装 / Install\n\n- Apple Silicon → `FanBar-v0.14.0-arm64.dmg`\n- Intel → `FanBar-v0.14.0-x86_64.dmg`\n- Universal → `FanBar-0.14.0.dmg`\n- 校验和见对应的 `.sha256` 文件 / SHA256 checksums in corresponding `.sha256` files\n\n**Full Changelog**: https://github.com/helson-lin/FanBar/compare/v0.13.0...v0.14.0",
+      "assets": [
+        {
+          "name": "FanBar-0.14.0.dmg",
+          "size": 20181916,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.14.0/FanBar-0.14.0.dmg"
+        },
+        {
+          "name": "FanBar-v0.14.0-arm64.dmg",
+          "size": 16337044,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.14.0/FanBar-v0.14.0-arm64.dmg"
+        },
+        {
+          "name": "FanBar-v0.14.0-x86_64.dmg",
+          "size": 16455794,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.14.0/FanBar-v0.14.0-x86_64.dmg"
+        }
+      ]
+    },
+    {
+      "tag": "v0.13.0",
+      "version": "0.13.0",
+      "name": "FanBar 0.13.0",
+      "publishedAt": "2026-12-09T04:39:09Z",
+      "url": "https://github.com/helson-lin/FanBar/releases/tag/v0.13.0",
+      "body": "### 致谢 / Thanks\n\n- 🙏 感谢 **Aiden Wong** 的捐赠支持！💛\n\n  🙏 Thanks to **Aiden Wong** for the generous donation! 💛\n\n### 新功能 / New Features\n\n- **华氏度 (°F) 温度单位选项** — 在“设置 → 通用”中新增“温度单位”（默认“自动”，跟随 macOS 系统设置，可手动选择“摄氏度 (°C)”或“华氏度 (°F)”）。内部传感器读数、温控曲线与高温告警阈值仍统一按摄氏度保存；切换后菜单栏、菜单面板、温度趋势图、温控曲线编辑器（含温差换算的降温缓冲与华氏刻度）、高温通知、桌面小组件、`fanbar` CLI 及 Raycast 扩展均实时生效 (#201, #218)。\n\n  **Fahrenheit (°F) temperature unit option** — added **Temperature unit** in Settings → General (defaults to **Automatic**, following macOS System Settings, with manual **Celsius (°C)** and **Fahrenheit (°F)** choices). Internal sensor readings, fan curves, and alert thresholds remain stored in Celsius, while the menu bar, menu panel, temperature chart, curve editor (including delta-converted cooling buffer and round Fahrenheit axis ticks), high-temperature alerts, desktop widget, `fanbar` CLI, and Raycast integrations all update live (#201, #218).\n\n### 修复 / Fixes\n\n- **修复无头运行与息屏保活（DarkWake）被误判为系统休眠** — 改用 macOS `IOPMConnection` 能力位区分真正的系统休眠（CPU 断电）与仅关闭显示器的 DarkWake（如无头 Mac 或 `caffeinate -s` 保活场景），在 `IOPMConnection` 不可用时自动回退至旧版电源通知。无头与息屏保活期间不再误交还风扇或以 `SYSTEM_SLEEPING` 拒绝模式切换；真正休眠前仍同步交还 macOS 自动控制，并在休眠后的后台 DarkWake 期间保持暂停、跨 `Sleep → DarkWake → Sleep` 保留自动交还倒计时 (#205, #217)。\n\n  **Fixed headless and display-off DarkWake being mistaken for system sleep** — switched power observation to macOS `IOPMConnection` capability bits (with automatic fallback to legacy power notifications) so display-off or headless `caffeinate -s` DarkWake keeps CPU-active fan control running and accepts mode switches instead of handing fans back or rejecting writes with `SYSTEM_SLEEPING`. True system sleep still hands fans back to macOS Automatic control synchronously before sleeping, stays paused across post-sleep background DarkWake until full wake or an explicit switch, and preserves the automatic-restore countdown across `Sleep → DarkWake → Sleep` cycles (#205, #217).\n\n### 安装 / Install\n\n- Apple Silicon → `FanBar-v0.13.0-arm64.dmg`\n- Intel → `FanBar-v0.13.0-x86_64.dmg`\n- Universal → `FanBar-0.13.0.dmg`\n- 校验和见对应的 `.sha256` 文件 / SHA256 checksums in corresponding `.sha256` files\n\n**Full Changelog**: https://github.com/helson-lin/FanBar/compare/v0.12.0...v0.13.0",
+      "assets": [
+        {
+          "name": "FanBar-0.13.0.dmg",
+          "size": 19899813,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.13.0/FanBar-0.13.0.dmg"
+        },
+        {
+          "name": "FanBar-v0.13.0-arm64.dmg",
+          "size": 16205473,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.13.0/FanBar-v0.13.0-arm64.dmg"
+        },
+        {
+          "name": "FanBar-v0.13.0-x86_64.dmg",
+          "size": 16290446,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.13.0/FanBar-v0.13.0-x86_64.dmg"
+        }
+      ]
+    },
+    {
+      "tag": "v0.12.0",
+      "version": "0.12.0",
+      "name": "FanBar 0.12.0",
+      "publishedAt": "2026-12-07T03:34:05Z",
+      "url": "https://github.com/helson-lin/FanBar/releases/tag/v0.12.0",
+      "body": "### 新功能 / New Features\n\n- **可选启动预设** — 在“设置 → 通用”中新增“启动预设”（默认“无（自动）”）。可选择任意内置或自定义温控预设，在每次启动 FanBar 且控制服务与实时温度传感器就绪后自动应用一次；之后日常切换其他模式不会改写该选项，删除对应自定义预设时会自动重置为“无（自动）” (#208, #212, #214)。\n\n  **Optional startup cooling preset** — added **Startup preset** in Settings → General (defaults to **None (Automatic)**). Choose any built-in or custom preset to apply automatically once each time FanBar launches after the control service and live temperature sensors are ready. Switching modes later does not alter this setting, and deleting the selected custom preset resets it to None (Automatic) (#208, #212, #214).\n\n### 修复 / Fixes\n\n- **修复温控曲线 2% 最小步进与端点卡死** — 修复“每步最大变化”设为 2% 时因单精度浮点死区舍入导致转速在中间区间（如 66%）卡死、实时圆点脱离曲线的问题，同时确保曲线能够平滑收尾到达 0% 怠速、100% 满转以及 65%/85%/95% 等预设峰值端点，并保留非端点的小幅抖动抑制 (#209, #211)。\n\n  **Fixed curve stall at minimum 2% step and curve endpoints** — resolved a 32-bit floating-point deadband rounding bug that could stall fan speed (for example at 66%) when **Max change per step** was set to 2%, and ensured curves cleanly finish reaching 0% idle, 100% max, and preset peaks (65%/85%/95%) while keeping interior jitter suppressed (#209, #211).\n\n- **菜单栏旋转风扇图标改为顺时针旋转** — Apple Silicon 转子动画与 Intel 帧切换路径现均按屏幕顺时针方向旋转，与真实风扇叶片及菜单面板内的风扇图标一致 (#194, #213)。\n\n  **Menu bar fan icon rotates clockwise** — both the Apple silicon rotor and Intel frame-swapped animation paths now turn visually clockwise on screen, matching real fan blades and the menu panel icon (#194, #213).\n\n- **非活跃显示器菜单栏同步变暗** — 在多显示器环境下，非活跃屏幕的旋转风扇图标和上下叠放读数现在会随系统菜单栏项一起变暗，并在切换外观或色彩空间时正常刷新 (#204, #210)。\n\n  **Dim spinning icon and stacked readout on inactive menu bars** — on multi-display setups, the spinning fan icon and stacked temperature/RPM readout now dim alongside native menu bar items when their display is inactive, and refresh cleanly across appearance and color-space changes (#204, #210).\n\n### 安装 / Install\n\n- Apple Silicon → `FanBar-v0.12.0-arm64.dmg`\n- Intel → `FanBar-v0.12.0-x86_64.dmg`\n- Universal → `FanBar-0.12.0.dmg`\n- 校验和见对应的 `.sha256` 文件 / SHA256 checksums in corresponding `.sha256` files\n\n**Full Changelog**: https://github.com/helson-lin/FanBar/compare/v0.11.2...v0.12.0",
+      "assets": [
+        {
+          "name": "FanBar-0.12.0.dmg",
+          "size": 19642663,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.12.0/FanBar-0.12.0.dmg"
+        },
+        {
+          "name": "FanBar-v0.12.0-arm64.dmg",
+          "size": 16083493,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.12.0/FanBar-v0.12.0-arm64.dmg"
+        },
+        {
+          "name": "FanBar-v0.12.0-x86_64.dmg",
+          "size": 16169594,
+          "url": "https://github.com/helson-lin/FanBar/releases/download/v0.12.0/FanBar-v0.12.0-x86_64.dmg"
+        }
+      ]
+    },
+    {
       "tag": "v0.11.2",
       "version": "0.11.2",
       "name": "FanBar 0.11.2",

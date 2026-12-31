@@ -5,6 +5,21 @@ import screenshotWidths from "../data/screenshot-widths.json";
 
 export const github = "https://github.com/helson-lin/FanBar";
 export const releases = "https://github.com/helson-lin/FanBar/releases/latest";
+const readmeFiles: Record<Locale, string> = {
+  en: "README.md",
+  zh: "README.zh-CN.md",
+  "zh-tw": "README.zh-TW.md",
+  ja: "README.ja.md",
+  ru: "README.ru.md",
+  fr: "README.fr.md",
+  ko: "README.ko.md",
+  de: "README.de.md",
+};
+
+export function readmeUrl(locale: Locale): string {
+  return `${github}/blob/main/${readmeFiles[locale]}`;
+}
+
 export const contactEmail = "feedback@jarin.me";
 export const authorName = "JarinHe";
 export const authorSite = "https://jarin.me";
@@ -21,6 +36,8 @@ const framechoLocalePaths: Record<Locale, string> = {
   ja: "/ja/",
   ru: "/ru/",
   fr: "/en/",
+  ko: "/en/",
+  de: "/en/",
 };
 
 export function framechoUrl(locale: Locale, placement: "footer" | "download-toast"): string {
@@ -107,5 +124,6 @@ export interface ScreenshotAsset {
 }
 
 export function getScreenshotAssets(locale: Locale): Record<ScreenshotKey, ScreenshotAsset> {
-  return screenshotSnapshot.images[locale];
+  // The German README also uses the English captures.
+  return screenshotSnapshot.images[locale === "de" ? "en" : locale];
 }

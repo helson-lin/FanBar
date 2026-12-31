@@ -41,7 +41,7 @@ const keywords = seo?.keywords ?? dict.meta.keywords;
 const canonical = seo?.canonical ?? LOCALE_URLS[locale];
 const markdownUrl = seo?.markdownUrl ?? `${siteUrl}${locale === "en" ? "" : `/${locale}`}/index.md`;
 const ogImage = `${siteUrl}/social/fanbar-og.png`;
-const ogAlt = "FanBar — a macOS menu-bar app for reading temperatures and controlling fan speed";
+const ogAlt = dict.meta.title;
 const alternateLinks = seo
   ? (seo.alternates ?? [])
   : locales.map((other) => ({ lang: HTML_LANG[other], href: LOCALE_URLS[other] }));

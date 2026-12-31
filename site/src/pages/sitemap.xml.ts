@@ -4,6 +4,7 @@ import { alternativesUpdated } from "@/lib/alternatives";
 import { getReleases } from "@/lib/releases";
 import { modelPages } from "@/lib/compatibilityModels";
 import { locales } from "@/lib/i18n";
+import { guidePath } from "@/lib/routes";
 import { HTML_LANG, LOCALE_URLS, siteUrl } from "@/lib/seo";
 
 export const prerender = true;
@@ -26,10 +27,16 @@ export const GET: APIRoute = async () => {
   const alternates = `${locales.map((locale) => `
       <xhtml:link rel="alternate" hreflang="${HTML_LANG[locale]}" href="${LOCALE_URLS[locale]}" />`).join("")}
       <xhtml:link rel="alternate" hreflang="x-default" href="${LOCALE_URLS.en}" />`;
+  const guideAlternates = `${locales.map((locale) => `
+      <xhtml:link rel="alternate" hreflang="${HTML_LANG[locale]}" href="${siteUrl}${guidePath(locale)}" />`).join("")}
+      <xhtml:link rel="alternate" hreflang="x-default" href="${siteUrl}${guidePath("en")}" />`;
   const body = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 ${locales.map((locale) => `  <url>
     <loc>${LOCALE_URLS[locale]}</loc>${alternates}
+  </url>
+`).join("")}${locales.map((locale) => `  <url>
+    <loc>${siteUrl}${guidePath(locale)}</loc>${guideAlternates}
   </url>
 `).join("")}  <url>
     <loc>${siteUrl}/is-fanbar-safe</loc>

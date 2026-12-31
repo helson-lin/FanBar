@@ -1,0 +1,168 @@
+---
+import { ArrowUpRight, Pause, Play } from "lucide-astro";
+import type { Dictionary, Locale } from "@/lib/i18n";
+import { getTestimonials } from "@/lib/testimonials";
+
+interface Props {
+  locale: Locale;
+  dict: Dictionary;
+}
+
+const { locale, dict } = Astro.props;
+const items = getTestimonials(locale);
+const formatQuote = (quote: string, lang: "en" | "zh-Hans") =>
+  lang === "zh-Hans" ? `「${quote}」` : `“${quote}”`;
+---
+
+<section data-testimonials class="pt-14 pb-2 md:pt-16 md:pb-4">
+  <div class="mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-4 px-6 sm:px-8">
+    <div class="max-w-2xl">
+      <h2 class="font-display text-[1.5rem] leading-[1.2] tracking-[-0.01em] text-balance md:text-[1.85rem]">
+        {dict.testimonials.heading}
+      </h2>
+      <p class="mt-1.5 text-sm leading-relaxed text-muted-foreground text-pretty">
+        {dict.testimonials.note}
+      </p>
+    </div>
+
+    <button
+      type="button"
+      data-marquee-toggle
+      data-label-pause={dict.a11y.pauseAnimation}
+      data-label-play={dict.a11y.playAnimation}
+      hidden
+      class="inline-flex min-h-9 shrink-0 items-center gap-2 rounded-full border border-border bg-card px-3.5 text-[13px] font-medium text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground"
+    >
+      <Pause class="marquee-icon-pause h-3.5 w-3.5" aria-hidden="true" />
+      <Play class="marquee-icon-play hidden h-3.5 w-3.5" aria-hidden="true" />
+      <span data-marquee-label>{dict.a11y.pauseAnimation}</span>
+    </button>
+  </div>
+
+  <div class="marquee-viewport mt-6 py-2">
+    <div class="marquee-track">
+      <ul role="list" class="marquee-group flex shrink-0 list-none gap-4 pr-4">
+        {items.map((item) => (
+          <li class="w-[290px] shrink-0 sm:w-[330px]">
+            <figure class="flex h-full flex-col justify-between rounded-2xl border border-border bg-card px-5 py-4 transition-colors hover:border-accent/40">
+              <blockquote lang={item.lang} class="text-[15px] leading-relaxed text-foreground text-pretty">
+                {formatQuote(item.quote, item.lang)}
+              </blockquote>
+              <figcaption class="mt-4 flex items-center justify-between gap-3 border-t border-border/70 pt-3 text-xs text-muted-foreground">
+                <span class="truncate font-medium text-foreground/85">{item.author}</span>
+                {item.href ? (
+                  <a
+                    href={item.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex min-h-6 shrink-0 items-center gap-1 whitespace-nowrap font-medium text-muted-foreground underline decoration-border underline-offset-4 transition-colors hover:text-accent hover:decoration-accent"
+                  >
+                    <span>{item.source}</span>
+                    <ArrowUpRight class="h-3 w-3 shrink-0" aria-hidden="true" />
+                  </a>
+                ) : (
+                  <span class="shrink-0 whitespace-nowrap">{item.source}</span>
+                )}
+              </figcaption>
+            </figure>
+          </li>
+        ))}
+      </ul>
+
+      <ul aria-hidden="true" inert class="marquee-group marquee-duplicate flex shrink-0 list-none gap-4 pr-4">
+        {items.map((item) => (
+          <li class="w-[290px] shrink-0 sm:w-[330px]">
+            <figure class="flex h-full flex-col justify-between rounded-2xl border border-border bg-card px-5 py-4 transition-colors hover:border-accent/40">
+              <blockquote lang={item.lang} class="text-[15px] leading-relaxed text-foreground text-pretty">
+                {formatQuote(item.quote, item.lang)}
+              </blockquote>
+              <figcaption class="mt-4 flex items-center justify-between gap-3 border-t border-border/70 pt-3 text-xs text-muted-foreground">
+                <span class="truncate font-medium text-foreground/85">{item.author}</span>
+                <span class="inline-flex min-h-6 shrink-0 items-center gap-1 whitespace-nowrap font-medium text-muted-foreground">
+                  <span>{item.source}</span>
+                  {item.href && <ArrowUpRight class="h-3 w-3 shrink-0" aria-hidden="true" />}
+                </span>
+              </figcaption>
+            </figure>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+</section>
+
+<style>
+  .marquee-viewport {
+    overflow: hidden;
+  }
+
+  .marquee-track {
+    display: flex;
+    width: max-content;
+  }
+
+  @media (min-width: 640px) and (prefers-reduced-motion: no-preference) {
+    .marquee-viewport {
+      -webkit-mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
+      mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .marquee-track {
+      animation: fanbar-marquee 56s linear infinite;
+      will-change: transform;
+    }
+
+    .marquee-viewport:hover .marquee-track,
+    .marquee-viewport:focus-within .marquee-track,
+    [data-testimonials].is-paused .marquee-track {
+      animation-play-state: paused;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .marquee-viewport {
+      overflow-x: auto;
+      padding-inline: 1.5rem;
+    }
+
+    .marquee-duplicate {
+      display: none;
+    }
+  }
+
+  @keyframes fanbar-marquee {
+    from {
+      transform: translate3d(0, 0, 0);
+    }
+    to {
+      transform: translate3d(-50%, 0, 0);
+    }
+  }
+</style>
+
+<script>
+  const section = document.querySelector<HTMLElement>("[data-testimonials]");
+
+  if (section) {
+    const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const toggle = section.querySelector<HTMLButtonElement>("[data-marquee-toggle]");
+
+    if (toggle && !reduceMotion) {
+      const label = toggle.querySelector<HTMLElement>("[data-marquee-label]");
+      const pauseIcon = toggle.querySelector(".marquee-icon-pause");
+      const playIcon = toggle.querySelector(".marquee-icon-play");
+      let paused = false;
+
+      toggle.hidden = false;
+      toggle.addEventListener("click", () => {
+        paused = !paused;
+        section.classList.toggle("is-paused", paused);
+        if (label) label.textContent = (paused ? toggle.dataset.labelPlay : toggle.dataset.labelPause) ?? "";
+        pauseIcon?.classList.toggle("hidden", paused);
+        playIcon?.classList.toggle("hidden", !paused);
+      });
+    }
+  }
+</script>

@@ -7,10 +7,27 @@ const homePaths: Record<Locale, string> = {
   ja: "/ja",
   ru: "/ru",
   fr: "/fr",
+  ko: "/ko",
+  de: "/de",
+};
+
+const guidePaths: Record<Locale, string> = {
+  en: "/guide",
+  zh: "/zh/guide",
+  "zh-tw": "/zh-tw/guide",
+  ja: "/ja/guide",
+  ru: "/ru/guide",
+  fr: "/fr/guide",
+  ko: "/ko/guide",
+  de: "/de/guide",
 };
 
 export function homePath(locale: Locale): string {
   return homePaths[locale];
+}
+
+export function guidePath(locale: Locale): string {
+  return guidePaths[locale];
 }
 
 // Pages that exist only in English and Simplified Chinese fall back to English for the other locales.
@@ -29,6 +46,7 @@ export function safetyPath(locale: Locale): string {
 // Each row lists one page in every locale that has it.
 const translatedPages: Partial<Record<Locale, string>>[] = [
   homePaths,
+  guidePaths,
   { en: "/compare/macs-fan-control", zh: "/zh/compare/macs-fan-control" },
   { en: "/compatibility", zh: "/zh/compatibility" },
   { en: "/is-fanbar-safe", zh: "/zh/is-fanbar-safe" },

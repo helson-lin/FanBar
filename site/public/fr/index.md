@@ -4,7 +4,7 @@ Page canonique : https://getfanbar.com/fr / English: https://getfanbar.com/
 
 FanBar est une app gratuite et open source (GPL-3.0) pour la barre des menus de macOS. Elle affiche les températures du CPU, du GPU, du SSD et de la batterie ainsi que la vitesse des ventilateurs, et permet de fixer une vitesse ou une courbe température → vitesse. Elle fonctionne sous macOS 11 Big Sur et ultérieur, sur les Mac Apple Silicon et Intel qui exposent les données des ventilateurs via AppleSMC.
 
-Langues de l’interface : English, 简体中文, 繁體中文, 日本語, Русский, Français. Changez-la dans Réglages → Général → Langue de l’interface, sans redémarrer.
+Langues de l’interface : English, 简体中文, 繁體中文, 日本語, Русский, Français, 한국어, Deutsch. Changez-la dans Réglages → Général → Langue de l’interface, sans redémarrer.
 
 ## Fonctions
 

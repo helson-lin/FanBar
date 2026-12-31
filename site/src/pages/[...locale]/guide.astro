@@ -1,0 +1,19 @@
+---
+import GuidePage from "@/components/GuidePage.astro";
+import { locales, type Locale } from "@/lib/i18n";
+
+export function getStaticPaths() {
+  return locales.map((locale) => ({
+    params: { locale: locale === "en" ? undefined : locale },
+    props: { locale },
+  }));
+}
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+---
+
+<GuidePage locale={locale} />

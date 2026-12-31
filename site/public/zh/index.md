@@ -7,7 +7,7 @@ FanBar 是一款免费开源的原生 macOS 菜单栏应用，用于查看 Mac �
 - 最新下载：https://github.com/helson-lin/FanBar/releases/latest
 - 许可证：GPL-3.0
 - 是否需要账号或订阅：不需要
-- 支持语言：英文、简体中文、繁体中文、日文、俄文、法文
+- 支持语言：英文、简体中文、繁体中文、日文、俄文、法文、韩文、德文
 - 安装方式：已公证 DMG 或官方 Homebrew tap
 - 兼容性证据：https://getfanbar.com/zh/compatibility
 - 产品对比：https://getfanbar.com/zh/compare/macs-fan-control
@@ -29,7 +29,7 @@ FanBar 是一款免费开源的原生 macOS 菜单栏应用，用于查看 Mac �
 
 FanBar 需要 macOS 11 Big Sur 或更高版本，支持能通过 AppleSMC 暴露可读风扇数据的 Apple Silicon 与 Intel Mac。不同机型可用的传感器和风扇数据并不相同，因此 FanBar 无法保证支持每一款 Mac 或每一种温度来源。
 
-桌面组件需要 macOS 14 或更高版本。界面可跟随系统语言，也可以固定为英文、简体中文、繁体中文、日文、俄文或法文，切换后无需重启应用。
+桌面组件需要 macOS 14 或更高版本。界面可跟随系统语言，也可以固定为英文、简体中文、繁体中文、日文、俄文、法文、韩文或德文，切换后无需重启应用。
 
 来源可追溯的兼容性矩阵位于 https://getfanbar.com/zh/compatibility。该页面明确区分维护者完整实测与不完整的社区报告；未列出的 Mac 代表尚未验证，不等于不支持。
 

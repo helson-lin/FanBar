@@ -2,7 +2,7 @@
 import { ExternalLink } from "lucide-astro";
 import Footer from "@/components/Footer.astro";
 import Nav from "@/components/Nav.astro";
-import SectionLabel from "@/components/SectionLabel.astro";
+import Eyebrow from "@/components/Eyebrow.astro";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { getDictionary, type Locale } from "@/lib/i18n";
 import { privacyUrl, statsCopy, statsUrl, statsZhUrl } from "@/lib/statsCopy";
@@ -43,7 +43,7 @@ const sections = ["checks", "retention", "dist"] as const;
         </ol>
       </nav>
       <div class="mt-10 max-w-4xl">
-        <SectionLabel>{c.label}</SectionLabel>
+        <Eyebrow>{c.label}</Eyebrow>
         <h1 class="mt-6 font-display text-[2.65rem] leading-[1.08] tracking-[-0.02em] sm:text-5xl md:text-[3.5rem]">
           {c.h1} <span class="gradient-text">{c.h1Accent}</span>
         </h1>
@@ -63,7 +63,7 @@ const sections = ["checks", "retention", "dist"] as const;
       {sections.map((key) => (
         <section class="border-t border-border bg-card first:border-t-0" aria-labelledby={`${key}-title`}>
           <div class="mx-auto max-w-5xl px-6 py-14 sm:px-8 md:py-16">
-            <SectionLabel>{c[key].label}</SectionLabel>
+            <Eyebrow>{c[key].label}</Eyebrow>
             <h2 id={`${key}-title`} class="mt-4 font-display text-3xl tracking-[-0.01em]">{c[key].title}</h2>
             <p class="mt-3 max-w-2xl text-[15px] leading-relaxed text-muted-foreground">
               {key === "dist" ? <span id="dist-lede"></span> : c[key].lede}
@@ -76,7 +76,7 @@ const sections = ["checks", "retention", "dist"] as const;
 
     <section class="border-t border-border" aria-labelledby="method-title">
       <div class="mx-auto max-w-5xl px-6 py-14 sm:px-8 md:py-16">
-        <SectionLabel>{c.method.label}</SectionLabel>
+        <Eyebrow>{c.method.label}</Eyebrow>
         <h2 id="method-title" class="mt-4 font-display text-3xl tracking-[-0.01em]">{c.method.title}</h2>
         <ul class="mt-6 max-w-3xl list-disc space-y-3 pl-5 text-[15px] leading-relaxed text-muted-foreground marker:text-accent">
           {c.method.items.map((item) => <li>{item}</li>)}

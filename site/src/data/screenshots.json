@@ -1,6 +1,6 @@
 {
   "repository": "helson-lin/FanBar",
-  "ref": "3e7d3a7525b429a30b957d7f690a245e8e61f651",
+  "ref": "204133d27293716bdd78baf12f3cf03c81c441c6",
   "images": {
     "en": {
       "popover": {
@@ -227,6 +227,44 @@
           "src": "/screenshots/fanbar-settings-appearance-dark-fr-main-3e7d3a7.webp",
           "sourcePath": "docs/screenshots/fanbar-settings-appearance-dark-fr.png",
           "sourceSha": "8c2d8420dd100728abc7ab1c81c8e43324e8a761"
+        }
+      }
+    },
+    "ko": {
+      "popover": {
+        "src": "/screenshots/fanbar-menu-light-ko-main-204133d.webp",
+        "width": 880,
+        "height": 1538,
+        "sourcePath": "docs/screenshots/fanbar-menu-light-ko.png",
+        "sourceSha": "71a6588d3dceef62759d6ee622dade451092b2d6",
+        "dark": {
+          "src": "/screenshots/fanbar-menu-dark-ko-main-204133d.webp",
+          "sourcePath": "docs/screenshots/fanbar-menu-dark-ko.png",
+          "sourceSha": "bcfee9d1dc3db4b5f725b883ed8078542e637b3a"
+        }
+      },
+      "cooling": {
+        "src": "/screenshots/fanbar-settings-cooling-light-ko-main-204133d.webp",
+        "width": 1120,
+        "height": 1360,
+        "sourcePath": "docs/screenshots/fanbar-settings-cooling-light-ko.png",
+        "sourceSha": "af762264192fc91ebb36d4355a8db4c4225ecf43",
+        "dark": {
+          "src": "/screenshots/fanbar-settings-cooling-dark-ko-main-204133d.webp",
+          "sourcePath": "docs/screenshots/fanbar-settings-cooling-dark-ko.png",
+          "sourceSha": "e6569677738fad3017dfcc0b66bdd9c93a96cbdb"
+        }
+      },
+      "menubar": {
+        "src": "/screenshots/fanbar-settings-appearance-light-ko-main-204133d.webp",
+        "width": 1120,
+        "height": 1320,
+        "sourcePath": "docs/screenshots/fanbar-settings-appearance-light-ko.png",
+        "sourceSha": "2dfbd5c11dbd79e6aa46c9b427422f6802d4edf8",
+        "dark": {
+          "src": "/screenshots/fanbar-settings-appearance-dark-ko-main-204133d.webp",
+          "sourcePath": "docs/screenshots/fanbar-settings-appearance-dark-ko.png",
+          "sourceSha": "5625c4cc7832248c063eea8e21047de96e6b0ffb"
         }
       }
     }

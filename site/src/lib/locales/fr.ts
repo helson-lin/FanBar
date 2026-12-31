@@ -26,6 +26,7 @@ export const fr: Dictionary = {
     howItWorks: "Fonctionnement",
     faq: "Questions",
     compare: "Comparer",
+    guide: "Guide",
     releases: "Notes de version",
     compatibility: "Compatibilité",
     safety: "Sécurité",
@@ -36,6 +37,7 @@ export const fr: Dictionary = {
     mainNav: "Navigation principale",
     footerNav: "Navigation du pied de page",
     facts: "FanBar en chiffres",
+    featuredOnFazier: "À la une sur Fazier",
     languageMenu: "Langue",
     skipToContent: "Aller au contenu",
     pauseAnimation: "Mettre l’animation en pause",
@@ -58,6 +60,10 @@ export const fr: Dictionary = {
     { value: "GPL-3.0", label: "Gratuit et open source, sans compte ni publicité" },
     { value: "100%", label: "Des versions notarisées par Apple" },
   ],
+  testimonials: {
+    heading: "Ce qu’en disent les utilisateurs Mac.",
+    note: "Citations originales issues de GitHub, Reddit, Bilibili et d’e-mails.",
+  },
   highlights: {
     heading: "Tout pour comprendre et maîtriser les ventilateurs de votre Mac.",
     items: {
@@ -111,8 +117,8 @@ export const fr: Dictionary = {
         description: "Vitesses limitées à la plage matérielle ; à la fermeture, à la déconnexion ou en cas d’échec, FanBar tente de rétablir le mode automatique.",
       },
       language: {
-        title: "Six langues d’interface",
-        description: "English, 简体中文, 繁體中文, 日本語, Русский ou Français, sans redémarrer.",
+        title: "Huit langues d’interface",
+        description: "English, 简体中文, 繁體中文, 日本語, Русский, Français, 한국어 ou Deutsch, sans redémarrer.",
       },
     },
   },
@@ -149,6 +155,7 @@ export const fr: Dictionary = {
   },
   howItWorks: {
     heading: "De l’installation au contrôle manuel en trois étapes.",
+    guideCta: "Lire le guide de configuration",
     homebrew: {
       heading: "Vous préférez Homebrew ?",
       description: "Ajoutez le tap officiel pour installer la version universelle signée et notarisée pour Apple Silicon et Intel.",
@@ -219,7 +226,7 @@ export const fr: Dictionary = {
       {
         question: "Quelles langues FanBar prend-il en charge ?",
         answer:
-          "Anglais, chinois simplifié, chinois traditionnel, japonais, russe et français. Choisissez Système ou une langue précise dans Réglages → Général → Langue de l’interface : le panneau de la barre des menus, les réglages, l’accueil et les messages d’état changent aussitôt, sans redémarrer.",
+          "Anglais, chinois simplifié, chinois traditionnel, japonais, russe, français, coréen et allemand. Choisissez Système ou une langue précise dans Réglages → Général → Langue de l’interface : le panneau de la barre des menus, les réglages, l’accueil et les messages d’état changent aussitôt, sans redémarrer.",
       },
     ],
   },

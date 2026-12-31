@@ -79,7 +79,7 @@ export const productFacts = {
     fallback:
       "FanBar attempts to restore macOS automatic fan control when manual control ends, the app quits, the connection is lost, or the helper fails.",
   },
-  languages: ["English", "Simplified Chinese", "Traditional Chinese", "Japanese", "Russian", "French"],
+  languages: ["English", "Simplified Chinese", "Traditional Chinese", "Japanese", "Russian", "French", "Korean", "German"],
   localizedPages: Object.fromEntries(locales.map((locale) => [HTML_LANG[locale], LOCALE_URLS[locale]])),
   updated: apiUpdated,
 } as const;

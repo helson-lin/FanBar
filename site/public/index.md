@@ -7,7 +7,7 @@ FanBar is a free, open-source native macOS menu-bar app for monitoring Mac tempe
 - Latest downloads: https://github.com/helson-lin/FanBar/releases/latest
 - License: GPL-3.0
 - Account or subscription required: No
-- Supported languages: English, Simplified Chinese, Traditional Chinese, Japanese, Russian, and French
+- Supported languages: English, Simplified Chinese, Traditional Chinese, Japanese, Russian, French, Korean, and German
 - Install methods: notarized DMG or the official Homebrew tap
 - Compatibility evidence: https://getfanbar.com/compatibility
 
@@ -28,7 +28,7 @@ FanBar is a free, open-source native macOS menu-bar app for monitoring Mac tempe
 
 FanBar requires macOS 11 Big Sur or later. It supports Apple Silicon and Intel Macs that expose readable fan data through AppleSMC. Sensor and fan availability varies by hardware, so FanBar cannot guarantee support for every Mac model or every temperature source.
 
-The desktop widget requires macOS 14 or later. The interface can follow the system language or be set to English, Simplified Chinese, Traditional Chinese, Japanese, Russian, or French without restarting the app.
+The desktop widget requires macOS 14 or later. The interface can follow the system language or be set to English, Simplified Chinese, Traditional Chinese, Japanese, Russian, French, Korean, or German without restarting the app.
 
 The source-linked compatibility matrix at https://getfanbar.com/compatibility separates maintainer verification from incomplete community reports. An unlisted Mac is unverified, not necessarily unsupported.
 
@@ -96,6 +96,8 @@ FanBar attempts to restore macOS automatic fan control when a timed preset expir
 - Japanese product page: https://getfanbar.com/ja
 - Russian product page: https://getfanbar.com/ru
 - French product page: https://getfanbar.com/fr
+- Korean product page: https://getfanbar.com/ko
+- German product page: https://getfanbar.com/de
 - Repository: https://github.com/helson-lin/FanBar
 - English documentation: https://github.com/helson-lin/FanBar/blob/main/README.md
 - Chinese documentation: https://github.com/helson-lin/FanBar/blob/main/README.zh-CN.md

@@ -2,7 +2,7 @@
 // JSON-LD graph. Copy lives in src/lib/i18n.ts; this file only shapes it.
 
 import { defaultLocale, locales, type Dictionary, type Locale } from "./i18n";
-import { github, getScreenshotAssets, releases } from "./links";
+import { github, getScreenshotAssets, readmeUrl, releases } from "./links";
 import releaseSnapshot from "../data/releases.json";
 
 export const siteUrl = "https://getfanbar.com";
@@ -16,6 +16,8 @@ export const HTML_LANG: Record<Locale, string> = {
   ja: "ja",
   ru: "ru",
   fr: "fr",
+  ko: "ko",
+  de: "de",
 };
 export const OG_LOCALE: Record<Locale, string> = {
   en: "en_US",
@@ -24,6 +26,8 @@ export const OG_LOCALE: Record<Locale, string> = {
   ja: "ja_JP",
   ru: "ru_RU",
   fr: "fr_FR",
+  ko: "ko_KR",
+  de: "de_DE",
 };
 
 // English lives at the bare domain; Vercel permanently redirects "/en" here.
@@ -34,6 +38,8 @@ export const LOCALE_PATHS: Record<Locale, string> = {
   ja: "/ja",
   ru: "/ru",
   fr: "/fr",
+  ko: "/ko",
+  de: "/de",
 };
 export const LOCALE_URLS: Record<Locale, string> = {
   en: siteUrl,
@@ -42,6 +48,8 @@ export const LOCALE_URLS: Record<Locale, string> = {
   ja: `${siteUrl}/ja`,
   ru: `${siteUrl}/ru`,
   fr: `${siteUrl}/fr`,
+  ko: `${siteUrl}/ko`,
+  de: `${siteUrl}/de`,
 };
 
 // Absolute hreflang map, plus the x-default the default locale answers to.
@@ -115,7 +123,7 @@ export function structuredData(locale: Locale, dict: Dictionary) {
           releaseNotes: `${siteUrl}/releases/${latestRelease.version}`,
         }),
         downloadUrl: releases,
-        softwareHelp: `${github}#readme`,
+        softwareHelp: readmeUrl(locale),
         license: gplLicense,
         isAccessibleForFree: true,
         offers: {

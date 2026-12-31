@@ -20,7 +20,7 @@ It also includes:
 
 - `latestRelease`: version, publish time, release notes page, and GitHub release URL of the current FanBar release.
 - `downloads`: the latest notarized DMGs keyed by architecture (`universal`, `arm64`, `x86_64`), each with file name, URL, and size in bytes.
-- `localizedPages`: the product page for each language tag (`en`, `zh-Hans`, `zh-Hant`, `ja`, `ru`, `fr`).
+- `localizedPages`: the product page for each language tag (`en`, `zh-Hans`, `zh-Hant`, `ja`, `ru`, `fr`, `ko`, `de`).
 
 Release and download fields are generated at build time from the same release snapshot as the website's download buttons.
 
