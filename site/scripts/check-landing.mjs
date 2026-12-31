@@ -163,3 +163,41 @@ for (const locale of ["en", "zh"]) {
   }
   console.log(`${locale}: release index and ${releases.length} standalone version pages passed.`);
 }
+
+// Review regressions for the Korean/German launch: counts, anchors, docs, and HTTP header rules.
+{
+  const stripTags = (html) => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
+  const compareEn = stripTags(await readFile(new URL("../dist/compare/macs-fan-control/index.html", import.meta.url), "utf8"));
+  const compareZh = stripTags(await readFile(new URL("../dist/zh/compare/macs-fan-control/index.html", import.meta.url), "utf8"));
+  assert(compareEn.includes("FanBar currently supports eight."), "English comparison page must say eight languages");
+  assert(compareZh.includes("FanBar 当前提供八种语言。"), "Chinese comparison page must say eight languages");
+  assert.equal(product.languages.length, 8);
+
+  const enHome = await readFile(new URL("../dist/index.html", import.meta.url), "utf8");
+  const enHomeHrefs = [...enHome.matchAll(/<a\b[^>]*>/g)].map(([tag]) => tag.match(/href="([^"]*)"/)?.[1]);
+  for (const id of ["highlights", "how", "faq"]) {
+    assert(enHomeHrefs.includes(`#${id}`), `English home nav must keep #${id} as an in-page anchor`);
+    assert(!enHomeHrefs.includes(`/#${id}`), `English home nav must not rewrite #${id} to /#${id}`);
+  }
+
+  const apiDoc = await readFile(new URL("../dist/api.md", import.meta.url), "utf8");
+  for (const tag of ["en", "zh-Hans", "zh-Hant", "ja", "ru", "fr", "ko", "de"]) {
+    assert(apiDoc.includes(`\`${tag}\``), `api.md must list the ${tag} language tag`);
+    assert.equal(typeof product.localizedPages[tag], "string", `product.json must list ${tag}`);
+  }
+
+  const koGuide = await readFile(new URL("../dist/ko/guide.md", import.meta.url), "utf8");
+  assert(koGuide.includes("설정 → 패널 → 메뉴 막대 패널"), "Korean guide must give the full Panels path");
+
+  const headerRules = JSON.parse(await readFile(new URL("../vercel.json", import.meta.url), "utf8")).headers;
+  for (const locale of ["ko", "de"]) {
+    const source = `/${locale}`;
+    const html = headerRules.find((rule) => rule.source === source && !rule.has && rule.headers.some((header) => header.key === "Vary"));
+    assert(html, `${source}: missing Vary/Link header rule for HTML`);
+    assert.equal(html.headers.find((header) => header.key === "Vary").value, "Accept");
+    assert(html.headers.find((header) => header.key === "Link").value.includes(`<${source}/index.md>; rel="alternate"; type="text/markdown"`));
+    const markdown = headerRules.find((rule) => rule.source === source && rule.has?.some((has) => has.key === "accept"));
+    assert(markdown?.headers.some((header) => header.key === "Content-Type" && header.value.startsWith("text/markdown")), `${source}: missing markdown Content-Type rule`);
+  }
+  console.log("Review regressions (language count, nav anchors, api.md, ko panel path, vercel headers) passed.");
+}

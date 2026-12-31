@@ -37,7 +37,6 @@ export interface GuidePageMeta {
   helpBody: string;
   reportLabel: string;
   emailLabel: string;
-  safetyNote?: string;
 }
 
 export const guideMeta: Record<Locale, GuidePageMeta> = {
@@ -46,7 +45,7 @@ export const guideMeta: Record<Locale, GuidePageMeta> = {
     description:
       "Step-by-step setup and troubleshooting guide for FanBar on macOS: launch at login, menu bar layout, cooling curves, auto-restore timers, alerts, CSV logs, and 0 RPM vs missing readings.",
     ogDescription:
-      "Configure FanBar 0.16.0 on macOS: launch at login, menu bar modules, presets, curves, auto-restore timers, alerts, CSV history, and troubleshooting.",
+      `Configure FanBar ${guideVersion} on macOS: launch at login, menu bar modules, presets, curves, auto-restore timers, alerts, CSV history, and troubleshooting.`,
     keywords: ["FanBar guide", "FanBar settings", "Mac fan control guide", "FanBar troubleshooting", "FanBar CSV log", "FanBar 0 RPM"],
     breadcrumb: "User Guide",
     heading: "FanBar user guide",
@@ -62,7 +61,7 @@ export const guideMeta: Record<Locale, GuidePageMeta> = {
     description:
       "FanBar 常规配置与排查指南：登录启动、语言与温度单位、菜单栏与面板布局、控制服务授权、预设与曲线、自动恢复、高温提醒、CSV 记录及 0 RPM 区分。",
     ogDescription:
-      "按 FanBar 0.16.0 实际设置路径整理的常见问题：从安装授权到曲线调速、自动恢复与读数排查。",
+      `按 FanBar ${guideVersion} 实际设置路径整理的常见问题：从安装授权到曲线调速、自动恢复与读数排查。`,
     keywords: ["FanBar 使用说明", "FanBar 教程", "FanBar 设置", "Mac 风扇控制教程", "FanBar 常见问题", "FanBar 0 RPM"],
     breadcrumb: "使用说明",
     heading: "使用说明与常见配置",
@@ -78,7 +77,7 @@ export const guideMeta: Record<Locale, GuidePageMeta> = {
     description:
       "FanBar 常見設定與疑難排解指南：登入啟動、語言與溫度單位、選單列與面板配置、控制服務授權、預設與曲線、自動恢復、高溫提醒、CSV 記錄及 0 RPM 差異。",
     ogDescription:
-      "依據 FanBar 0.16.0 實際設定路徑整理的常見問題與操作步驟。",
+      `依據 FanBar ${guideVersion} 實際設定路徑整理的常見問題與操作步驟。`,
     keywords: ["FanBar 使用說明", "FanBar 設定", "Mac 風扇控制教學", "FanBar 疑難排解"],
     breadcrumb: "使用說明",
     heading: "使用說明與常見設定",
@@ -94,7 +93,7 @@ export const guideMeta: Record<Locale, GuidePageMeta> = {
     description:
       "FanBar の基本設定とトラブルシューティングガイド：ログイン起動、言語と温度単位、メニューバー配置、制御サービス承認、プリセットと曲線、自動復帰、高温通知、CSV 履歴、0 RPM の見方。",
     ogDescription:
-      "FanBar 0.16.0 の実際の設定パスに沿った操作ガイドとよくある質問。",
+      `FanBar ${guideVersion} の実際の設定パスに沿った操作ガイドとよくある質問。`,
     keywords: ["FanBar 使い方", "FanBar 設定", "Mac ファン制御 ガイド", "FanBar トラブルシューティング"],
     breadcrumb: "ガイド",
     heading: "使い方と基本設定ガイド",
@@ -110,7 +109,7 @@ export const guideMeta: Record<Locale, GuidePageMeta> = {
     description:
       "Пошаговое руководство по FanBar для macOS: автозапуск, язык и единицы температуры, строка меню и панель, служба управления, пресеты и кривые, автовозврат, оповещения, CSV и 0 RPM.",
     ogDescription:
-      "Ответы по настройке FanBar 0.16.0 с точными путями в интерфейсе и советами по диагностике.",
+      `Ответы по настройке FanBar ${guideVersion} с точными путями в интерфейсе и советами по диагностике.`,
     keywords: ["FanBar руководство", "FanBar настройка", "управление вентиляторами Mac", "FanBar 0 RPM"],
     breadcrumb: "Руководство",
     heading: "Руководство по настройке FanBar",
@@ -126,7 +125,7 @@ export const guideMeta: Record<Locale, GuidePageMeta> = {
     description:
       "Guide de configuration et de dépannage pour FanBar sur macOS : lancement à la connexion, langue et unités, barre des menus, service de contrôle, profils, courbes, alertes, historique CSV et 0 RPM.",
     ogDescription:
-      "Les chemins de réglages vérifiés sur FanBar 0.16.0 pour configurer et dépanner votre Mac sereinement.",
+      `Les chemins de réglages vérifiés sur FanBar ${guideVersion} pour configurer et dépanner votre Mac sereinement.`,
     keywords: ["guide FanBar", "réglages FanBar", "contrôle ventilateur Mac", "dépannage FanBar"],
     breadcrumb: "Guide",
     heading: "Guide d’utilisation FanBar",
@@ -156,7 +155,7 @@ export const guideMeta: Record<Locale, GuidePageMeta> = {
     description:
       "macOS용 FanBar 설정 및 문제 해결 안내: 로그인 시 실행, 언어와 온도 단위, 메뉴 막대와 패널, 제어 서비스 승인, 프리셋과 곡선, 자동 복귀, 고온 알림, CSV 기록, 0 RPM 구분.",
     ogDescription:
-      "FanBar 0.16.0의 실제 설정 경로를 기준으로 정리한 기본 설정과 문제 해결 가이드입니다.",
+      `FanBar ${guideVersion}의 실제 설정 경로를 기준으로 정리한 기본 설정과 문제 해결 가이드입니다.`,
     keywords: ["FanBar 사용법", "FanBar 설정", "Mac 팬 제어 가이드", "FanBar 문제 해결"],
     breadcrumb: "사용 안내",
     heading: "사용 안내 및 기본 설정",
