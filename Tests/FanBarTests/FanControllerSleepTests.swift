@@ -18,6 +18,8 @@ final class FakeFanControlClient: FanControlClient, @unchecked Sendable {
     var fractionWrites: [Float] = []
     var restoreCount = 0
     var writeError: Error?
+    var manualWriteError: Error?
+    var beforeFixedWrite: (() -> Void)?
     var beforeFractionWrite: (() async -> Void)?
 
     nonisolated func setExpectedFanCount(_ count: Int) {}
@@ -29,7 +31,8 @@ final class FakeFanControlClient: FanControlClient, @unchecked Sendable {
 
     @MainActor
     func setAllFans(rpm: Int) async throws {
-        if let writeError { throw writeError }
+        beforeFixedWrite?()
+        if let error = manualWriteError ?? writeError { throw error }
         fixedWrites.append(rpm)
     }
 
@@ -38,7 +41,7 @@ final class FakeFanControlClient: FanControlClient, @unchecked Sendable {
         if let beforeFractionWrite {
             await beforeFractionWrite()
         }
-        if let writeError { throw writeError }
+        if let error = manualWriteError ?? writeError { throw error }
         fractionWrites.append(fraction)
     }
 

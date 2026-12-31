@@ -38,29 +38,38 @@ enum FanModeReadback {
 /// not rearm the monitor. Only sustained manual readback can do that.
 struct FanControlMonitor {
     enum Action { case normal, wait, reapply, handBack }
+    private let expectedCount: Int?
     private var firstLoss: Date?
     private var verifiedSince: Date?
+    private var unverifiedSince: Date?
     private var attemptedRecovery = false
-    private var unknownCount = 0
+    private var lastSample: Date?
 
-    /// An interrupted observation must not count towards either loss or recovery.
+    init(expectedCount: Int? = nil) {
+        self.expectedCount = expectedCount
+    }
+
+    /// An interrupted observation clears evidence, never the retry budget.
     mutating func interrupt() {
         firstLoss = nil
         verifiedSince = nil
-        unknownCount = 0
+        unverifiedSince = nil
+        lastSample = nil
     }
 
     mutating func observe(_ modes: [UInt8]?, count: Int, now: Date) -> Action {
-        guard let modes, count > 0, modes.count == count,
-              modes.allSatisfy({ $0 == 0 || $0 == 1 || $0 == 3 }) else {
-            verifiedSince = nil
-            firstLoss = nil
-            unknownCount += 1
-            return unknownCount >= 3 ? .handBack : .wait
+        if let lastSample, !(0...8).contains(now.timeIntervalSince(lastSample)) {
+            interrupt()
         }
-        unknownCount = 0
+        lastSample = now
+        guard let modes, count > 0, modes.count == count, expectedCount == nil || expectedCount == count,
+              modes.allSatisfy({ $0 == 0 || $0 == 1 || $0 == 3 }) else {
+            firstLoss = nil
+            return waitForVerification(now)
+        }
         if modes.allSatisfy({ $0 == 1 }) {
             firstLoss = nil
+            unverifiedSince = nil
             if let verifiedSince {
                 if now.timeIntervalSince(verifiedSince) >= 60 { attemptedRecovery = false }
             } else {
@@ -68,15 +77,23 @@ struct FanControlMonitor {
             }
             return .normal
         }
-        verifiedSince = nil
-        guard let firstLoss else {
-            firstLoss = now
-            return .wait
+        if let firstLoss, now.timeIntervalSince(firstLoss) >= 2 {
+            interrupt()
+            guard !attemptedRecovery else { return .handBack }
+            attemptedRecovery = true
+            return .reapply
         }
-        guard now.timeIntervalSince(firstLoss) >= 2 else { return .wait }
-        self.firstLoss = nil
-        guard !attemptedRecovery else { return .handBack }
-        attemptedRecovery = true
-        return .reapply
+        if firstLoss == nil { firstLoss = now }
+        return waitForVerification(now)
+    }
+
+    /// Mixed incomplete and nonmanual samples must not freeze a curve indefinitely.
+    private mutating func waitForVerification(_ now: Date) -> Action {
+        verifiedSince = nil
+        if let unverifiedSince {
+            return now.timeIntervalSince(unverifiedSince) >= 4 ? .handBack : .wait
+        }
+        unverifiedSince = now
+        return .wait
     }
 }

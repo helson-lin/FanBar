@@ -46,7 +46,10 @@ final class FanControlRecoveryTests: XCTestCase {
     private func settle(_ controller: FanController) async {
         for _ in 0..<100 {
             await Task.yield()
-            if !controller.isBusy { break }
+            if !controller.isBusy {
+                await Task.yield()
+                if !controller.isBusy { break }
+            }
         }
         XCTAssertFalse(controller.isBusy)
     }
@@ -152,7 +155,7 @@ final class FanControlRecoveryTests: XCTestCase {
         XCTAssertEqual(helper.restoreCount, 1)
     }
 
-    func testSleepAndTimerExpirySuppressReacquisition() async {
+    func testTimerExpirySuppressesReacquisition() async {
         let controller = makeController()
         controller.setFixedRPM(2_400)
         await settle(controller)
@@ -160,10 +163,163 @@ final class FanControlRecoveryTests: XCTestCase {
         await tick(controller, modes: [0, 0])
         time.addTimeInterval(901)
         await tick(controller, modes: [0, 0])
+        XCTAssertEqual(helper.fixedWrites, [2_400])
+    }
+
+    func testSleepBeforeScheduledRecoveryPreventsTheWrite() async {
+        let controller = makeController()
+        controller.setFixedRPM(2_400)
+        await settle(controller)
+        await tick(controller, modes: [0, 0])
+        time.addTimeInterval(2)
+        controller.refresh()
         controller.handleSystemPowerEvent(.willSleep)
         await tick(controller, modes: [0, 0])
         await tick(controller, modes: [0, 0])
         XCTAssertEqual(helper.fixedWrites, [2_400])
+    }
+
+    func testExplicitAutomaticCancelsQueuedRecovery() async {
+        let controller = makeController()
+        controller.setCoolingPreset(.builtIn(.balanced))
+        await settle(controller)
+        await tick(controller, modes: [3, 3])
+        time.addTimeInterval(2)
+        controller.refresh()
+        controller.setAutomatic()
+        await settle(controller)
+        XCTAssertEqual(helper.fractionWrites.count, 1)
+        XCTAssertEqual(helper.restoreCount, 1)
+        XCTAssertEqual(controller.mode, .automatic)
+    }
+
+    func testRefusedCurveRecoveryHandsBackWithoutForcingAnotherWrite() async {
+        let controller = makeController()
+        controller.setCoolingPreset(.builtIn(.balanced))
+        await settle(controller)
+        var attempts = 0
+        helper.beforeFractionWrite = { attempts += 1 }
+        await tick(controller, modes: [3, 3])
+        helper.manualWriteError = SMCError.unavailable(-1)
+        await tick(controller, modes: [3, 3])
+        helper.manualWriteError = nil
+        for _ in 0..<4 {
+            await tick(controller, modes: [2, 2])
+        }
+        XCTAssertEqual(attempts, 1)
+        XCTAssertEqual(helper.restoreCount, 1)
+        XCTAssertEqual(controller.mode, .automatic)
+        XCTAssertEqual(helper.fractionWrites.count, 1)
+    }
+
+    func testFixedRecoveryRefusalEndsSession() async {
+        let controller = makeController()
+        controller.setFixedRPM(2_400)
+        await settle(controller)
+        helper.manualWriteError = SMCError.unavailable(-1)
+        await tick(controller, modes: [0, 3])
+        await tick(controller, modes: [0, 3])
+        XCTAssertEqual(controller.mode, .automatic)
+        XCTAssertEqual(helper.restoreCount, 1)
+    }
+
+    func testSleepingDuringFixedCorrectionDoesNotLiftSleepPause() async {
+        let controller = makeController()
+        controller.setFixedRPM(2_400)
+        await settle(controller)
+        helper.beforeFixedWrite = { [weak controller] in controller?.handleSystemPowerEvent(.willSleep) }
+        await tick(controller, modes: [3, 3])
+        await tick(controller, modes: [3, 3])
+        controller.handleSystemPowerEvent(.didWake(.dark))
+        await tick(controller, modes: [3, 3])
+        await tick(controller, modes: [3, 3])
+        XCTAssertTrue(controller.isPausedForSleep)
+        XCTAssertEqual(helper.fixedWrites, [2_400, 2_400])
+        XCTAssertEqual(helper.restoreCount, 0)
+    }
+
+    func testFullWakeReappliesSessionButDoesNotRearmCorrectionBudget() async throws {
+        let controller = makeController()
+        controller.setFixedRPM(2_400)
+        await settle(controller)
+        await tick(controller, modes: [3, 3])
+        await tick(controller, modes: [3, 3])
+        controller.handleSystemPowerEvent(.willSleep)
+        controller.handleSystemPowerEvent(.didWake(.full))
+        for _ in 0..<100 where helper.fixedWrites.count < 3 {
+            try await Task.sleep(nanoseconds: 5_000_000)
+        }
+        await settle(controller)
+        XCTAssertEqual(helper.fixedWrites.count, 3)
+        await tick(controller, modes: [3, 3])
+        await tick(controller, modes: [3, 3])
+        XCTAssertEqual(helper.fixedWrites.count, 3)
+        XCTAssertEqual(helper.restoreCount, 1)
+    }
+
+    func testMixedFailuresDoNotFreezeCurveIndefinitely() async {
+        let controller = makeController()
+        controller.setCoolingPreset(.builtIn(.balanced))
+        await settle(controller)
+        for modes: [UInt8] in [[1, 3], [1, 2], [1, 3], [1]] {
+            await tick(controller, modes: modes)
+        }
+        XCTAssertEqual(controller.mode, .automatic)
+        XCTAssertEqual(helper.restoreCount, 1)
+        XCTAssertEqual(helper.fractionWrites.count, 1)
+    }
+
+    func testUnavailableFanSamplesHandBackWithoutARecoveryWrite() async {
+        let controller = makeController()
+        controller.setFixedRPM(2_400)
+        await settle(controller)
+        source.error = SMCError.unavailable(-1)
+        for _ in 0..<3 {
+            await tick(controller, modes: [3, 3])
+        }
+        XCTAssertEqual(helper.fixedWrites, [2_400])
+        XCTAssertEqual(helper.restoreCount, 1)
+    }
+
+    func testFailedAutomaticRequestCannotResurrectPreviousManualSpeed() async {
+        let controller = makeController()
+        controller.setFixedRPM(2_400)
+        await settle(controller)
+        await tick(controller, modes: [1, 3])
+        helper.writeError = SMCError.unavailable(-1)
+        controller.setAutomatic()
+        await settle(controller)
+        XCTAssertFalse(controller.isFanOwnerKnown)
+        helper.writeError = nil
+        for _ in 0..<3 {
+            await tick(controller, modes: [3, 3])
+        }
+        XCTAssertEqual(helper.fixedWrites, [2_400])
+        XCTAssertEqual(controller.mode, .automatic)
+    }
+
+    func testMissingFanCannotConfirmLossForADualFanSession() async {
+        let controller = makeController()
+        controller.setFixedRPM(2_400)
+        await settle(controller)
+        await tick(controller, modes: [1, 3])
+        source.readings = Array(source.readings.prefix(1))
+        for _ in 0..<3 {
+            await tick(controller, modes: [3])
+        }
+        XCTAssertEqual(helper.fixedWrites, [2_400])
+        XCTAssertEqual(helper.restoreCount, 1)
+    }
+
+    func testSingleFanSessionCanRecover() async {
+        source.readings = Array(source.readings.prefix(1))
+        helper.fanReadings = source.readings
+        let controller = makeController()
+        controller.setFixedRPM(2_400)
+        await settle(controller)
+        await tick(controller, modes: [3])
+        await tick(controller, modes: [3])
+        XCTAssertEqual(helper.fixedWrites, [2_400, 2_400])
     }
 
     func testFailedHandBackStopsReapplyingAndLeavesOwnershipUnconfirmed() async {
