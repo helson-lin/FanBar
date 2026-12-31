@@ -747,8 +747,10 @@ final class FanController: ObservableObject {
         endSessionAfterServiceLoss(trigger: trigger == .user ? .user : .serviceStopped)
     }
 
-    private func completeControlSwitch(resetsAutomaticRestore: Bool) {
-        if resetsAutomaticRestore {
+    private func completeControlSwitch(resetsAutomaticRestore: Bool, startsSession: Bool) {
+        // Set Active in the editor starts control without resetting the timer.
+        // Repeating a fixed target after sleep or reconnect keeps the retry budget.
+        if startsSession {
             controlMonitor = FanControlMonitor(expectedCount: fans.count)
         } else {
             controlMonitor.interrupt()
@@ -1308,7 +1310,7 @@ final class FanController: ObservableObject {
                 // Remember the accepted target, including values that match a preset.
                 customFixedRPM = rememberedRPM
                 clearTemperatureCurveState()
-                completeControlSwitch(resetsAutomaticRestore: resetsAutomaticRestore)
+                completeControlSwitch(resetsAutomaticRestore: resetsAutomaticRestore, startsSession: resetsAutomaticRestore)
                 messageText = LocalizedControlText { fanBarFormat("固定目标：%d RPM", "Fixed target: %d RPM", rpm) }
                 if let readings = try? await helperClient.fans() {
                     controlMonitor.includeHelperFanCount(readings.count)
@@ -1636,7 +1638,8 @@ final class FanController: ObservableObject {
             enableTemperatureCurve(
                 preset: preset,
                 profile: targetProfile,
-                resetsAutomaticRestore: resetsAutomaticRestore
+                resetsAutomaticRestore: resetsAutomaticRestore,
+                startsSession: enableControl || preset != curveCoolingPreset
             )
         } else {
             completeCurveActivation(
@@ -1966,7 +1969,8 @@ final class FanController: ObservableObject {
     private func enableTemperatureCurve(
         preset: CoolingPresetID,
         profile: FanCurveProfile,
-        resetsAutomaticRestore: Bool = true
+        resetsAutomaticRestore: Bool,
+        startsSession: Bool
     ) {
         guard helperState == .enabled, !isBusy else {
             rejectSwitchBeforeRequest()
@@ -2003,7 +2007,7 @@ final class FanController: ObservableObject {
                 curveTemperatureCelsius = temperature
                 curveOutputFraction = fraction
                 needsForcedCurveApply = false
-                completeControlSwitch(resetsAutomaticRestore: resetsAutomaticRestore)
+                completeControlSwitch(resetsAutomaticRestore: resetsAutomaticRestore, startsSession: startsSession)
                 updateCurveMessage()
                 if let readings = try? await helperClient.fans() {
                     controlMonitor.includeHelperFanCount(readings.count)

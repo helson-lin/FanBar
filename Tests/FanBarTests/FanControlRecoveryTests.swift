@@ -401,6 +401,53 @@ extension FanControlRecoveryTests {
         XCTAssertEqual(helper.fixedWrites, [2_400])
     }
 
+    func testEditorSetActiveStartsANewSessionAfterRecoveryWasSpent() async {
+        let controller = makeController()
+        controller.setFixedRPM(2_400)
+        await settle(controller)
+        await tick(controller, modes: [3, 3])
+        await tick(controller, modes: [3, 3])
+        controller.setAutomatic()
+        await settle(controller)
+        controller.selectCoolingCurvePreset(.builtIn(.balanced), enableControl: true)
+        await settle(controller)
+        let deadline = controller.automaticRestoreDeadline
+        await tick(controller, modes: [3, 3])
+        await tick(controller, modes: [3, 3])
+        XCTAssertEqual(controller.mode, .temperatureCurve)
+        XCTAssertEqual(helper.fractionWrites.count, 2)
+        XCTAssertEqual(helper.restoreCount, 1)
+        XCTAssertEqual(controller.automaticRestoreDeadline, deadline)
+    }
+
+    func testEditorSetActiveRetainsLocalFanCountWhenHelperSeesOneFan() async {
+        helper.fanReadings = Array(helper.fanReadings.prefix(1))
+        let controller = makeController()
+        controller.selectCoolingCurvePreset(.builtIn(.balanced), enableControl: true)
+        await settle(controller)
+        source.readings = helper.fanReadings
+        for _ in 0..<3 {
+            await tick(controller, modes: [3])
+        }
+        XCTAssertEqual(helper.fractionWrites.count, 1)
+        XCTAssertEqual(helper.restoreCount, 1)
+    }
+
+    func testReselectingTheActiveCurveWithoutEnablingDoesNotRearmRecovery() async {
+        let controller = makeController()
+        controller.setCoolingPreset(.builtIn(.balanced))
+        await settle(controller)
+        await tick(controller, modes: [3, 3])
+        await tick(controller, modes: [3, 3])
+        controller.selectCoolingCurvePreset(.builtIn(.balanced))
+        await settle(controller)
+        let writes = helper.fractionWrites.count
+        await tick(controller, modes: [3, 3])
+        await tick(controller, modes: [3, 3])
+        XCTAssertEqual(helper.fractionWrites.count, writes)
+        XCTAssertEqual(helper.restoreCount, 1)
+    }
+
     func testHelperSeesASecondFanThatWasMissingAtCurveActivation() async {
         source.readings = Array(source.readings.prefix(1))
         let controller = makeController()
