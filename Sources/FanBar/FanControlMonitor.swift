@@ -38,22 +38,11 @@ enum FanModeReadback {
 /// not rearm the monitor. Only sustained manual readback can do that.
 struct FanControlMonitor {
     enum Action { case normal, wait, reapply, handBack }
-    private var expectedCount: Int?
     private var firstLoss: Date?
     private var verifiedSince: Date?
     private var unverifiedSince: Date?
     private var attemptedRecovery = false
     private var lastSample: Date?
-
-    init(expectedCount: Int? = nil) {
-        self.expectedCount = expectedCount
-    }
-
-    /// Activation reads the local sensors before the helper replies. A
-    /// shorter read from either side must not hide a fan seen by the other.
-    mutating func includeHelperFanCount(_ count: Int) {
-        expectedCount = max(expectedCount ?? 0, count)
-    }
 
     /// An interrupted observation clears evidence, never the retry budget.
     mutating func interrupt() {
@@ -74,7 +63,7 @@ struct FanControlMonitor {
             interrupt()
         }
         lastSample = now
-        guard let modes, count > 0, modes.count == count, expectedCount == nil || expectedCount == count,
+        guard let modes, count > 0, modes.count == count,
               modes.allSatisfy({ $0 == 0 || $0 == 1 || $0 == 3 }) else {
             firstLoss = nil
             return waitForVerification(now)

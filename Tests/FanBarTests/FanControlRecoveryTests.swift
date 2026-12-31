@@ -433,6 +433,26 @@ extension FanControlRecoveryTests {
         XCTAssertEqual(helper.restoreCount, 1)
     }
 
+    func testEditorSetActiveCannotForgetAFanBetweenRefreshes() async {
+        helper.fanReadings = Array(helper.fanReadings.prefix(1))
+        let controller = makeController()
+        controller.setFixedRPM(2_400)
+        await settle(controller)
+        controller.setAutomaticRestoreDuration(.oneHour)
+        let deadline = controller.automaticRestoreDeadline
+        XCTAssertNotNil(deadline)
+        // The helper has replaced the displayed readings with its shorter list.
+        controller.selectCoolingCurvePreset(.builtIn(.balanced), enableControl: true)
+        await settle(controller)
+        XCTAssertEqual(controller.automaticRestoreDeadline, deadline)
+        source.readings = helper.fanReadings
+        for _ in 0..<3 {
+            await tick(controller, modes: [3])
+        }
+        XCTAssertEqual(helper.fractionWrites.count, 1)
+        XCTAssertEqual(helper.restoreCount, 1)
+    }
+
     func testReselectingTheActiveCurveWithoutEnablingDoesNotRearmRecovery() async {
         let controller = makeController()
         controller.setCoolingPreset(.builtIn(.balanced))

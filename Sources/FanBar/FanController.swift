@@ -178,7 +178,13 @@ final class FanController: ObservableObject {
     private var compatibilityControlTask: Task<Void, Never>?
     lazy var compatibilityDevice = CompatibilityDevice.current(helperVersion: helperBuildVersion)
 
-    @Published private(set) var fans: [FanReading] = []
+    // Physical fan count does not shrink between sessions. A shorter helper
+    // or local response can replace the display, never the expected topology.
+    private var knownFanCount = 0
+    @Published private(set) var fans: [FanReading] = [] {
+        didSet { knownFanCount = max(knownFanCount, fans.count) }
+    }
+
     @Published private(set) var mode: Mode = .automatic
     @Published private var messageText = LocalizedControlText { fanBarText("正在读取风扇…", "Reading fans…") }
     var message: String { messageText.text }
@@ -751,7 +757,7 @@ final class FanController: ObservableObject {
         // Set Active in the editor starts control without resetting the timer.
         // Repeating a fixed target after sleep or reconnect keeps the retry budget.
         if startsSession {
-            controlMonitor = FanControlMonitor(expectedCount: fans.count)
+            controlMonitor = FanControlMonitor()
         } else {
             controlMonitor.interrupt()
         }
@@ -968,8 +974,8 @@ final class FanController: ObservableObject {
         // Keep regulating a verified manual session even if approval changed.
         if !needsForcedCurveApply || helperState != .enabled,
            !helperClient.isConnectionLost, let reader = source as? FanModeReading {
-            let modes = reader.fanModes(count: fans.count)
-            switch controlMonitor.observe(modes, count: fans.count, now: systemPowerRuntime.now()) {
+            let modes = fans.count == knownFanCount ? reader.fanModes(count: knownFanCount) : nil
+            switch controlMonitor.observe(modes, count: knownFanCount, now: systemPowerRuntime.now()) {
             case .normal: break
             case .wait: return
             case .handBack:
@@ -1313,7 +1319,6 @@ final class FanController: ObservableObject {
                 completeControlSwitch(resetsAutomaticRestore: resetsAutomaticRestore, startsSession: resetsAutomaticRestore)
                 messageText = LocalizedControlText { fanBarFormat("固定目标：%d RPM", "Fixed target: %d RPM", rpm) }
                 if let readings = try? await helperClient.fans() {
-                    controlMonitor.includeHelperFanCount(readings.count)
                     fans = readings
                 }
                 clearModeActionFeedback()
@@ -2010,7 +2015,6 @@ final class FanController: ObservableObject {
                 completeControlSwitch(resetsAutomaticRestore: resetsAutomaticRestore, startsSession: startsSession)
                 updateCurveMessage()
                 if let readings = try? await helperClient.fans() {
-                    controlMonitor.includeHelperFanCount(readings.count)
                     fans = readings
                 }
                 clearModeActionFeedback()
