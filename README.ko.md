@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <a href="https://getfanbar.com/?utm_source=github&utm_medium=referral&utm_campaign=readme"><strong>getfanbar.com</strong></a> ·
+  <a href="https://getfanbar.com/ko?utm_source=github&utm_medium=referral&utm_campaign=readme"><strong>getfanbar.com</strong></a> ·
   <a href="https://getfanbar.com/is-fanbar-safe?utm_source=github&utm_medium=referral&utm_campaign=readme">FanBar는 안전한가요?</a> ·
   <a href="https://getfanbar.com/compare/macs-fan-control?utm_source=github&utm_medium=referral&utm_campaign=readme">FanBar와 Macs Fan Control 비교</a>
 </p>
