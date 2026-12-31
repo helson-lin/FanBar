@@ -323,7 +323,11 @@ final class FanControlRecoveryTests: XCTestCase {
         await tick(controller, modes: [3])
         XCTAssertEqual(helper.fixedWrites, [2_400, 2_400])
     }
+}
 
+// MARK: - Changes between observation and the queued correction
+
+extension FanControlRecoveryTests {
     func testApprovalStatusAloneDoesNotFreezeACurveOrAllowCorrectiveTakeover() async {
         let controller = makeController()
         controller.setCoolingPreset(.builtIn(.balanced))
@@ -346,6 +350,55 @@ final class FanControlRecoveryTests: XCTestCase {
         await tick(controller, modes: [3, 3])
         XCTAssertEqual(helper.restoreCount, 1)
         XCTAssertTrue(controller.isFanOwnerKnown)
+    }
+
+    func testRecoveryRechecksApprovalInsideTheStatusCacheInterval() async {
+        let controller = makeController()
+        controller.setFixedRPM(2_400)
+        await settle(controller)
+        controller.refreshServiceStatus()
+        await tick(controller, modes: [3, 3])
+        time.addTimeInterval(2)
+        controller.refresh()
+        // The helper remains connected, but approval changed before the queued write.
+        serviceStatus = .requiresApproval
+        await settle(controller)
+        XCTAssertEqual(controller.helperState, .requiresApproval)
+        XCTAssertEqual(helper.fixedWrites, [2_400])
+        XCTAssertEqual(helper.restoreCount, 0)
+        XCTAssertEqual(controller.mode, .automatic)
+        XCTAssertFalse(controller.isFanOwnerKnown)
+    }
+
+    func testRecoveryRechecksSupersededSampleBeforeWriting() async {
+        let controller = makeController()
+        controller.setCoolingPreset(.builtIn(.balanced))
+        await settle(controller)
+        await tick(controller, modes: [3, 3])
+        time.addTimeInterval(2)
+        controller.refresh()
+        source.error = SMCError.unavailable(-1)
+        controller.refresh()
+        await settle(controller)
+        XCTAssertEqual(helper.fractionWrites.count, 1)
+        source.error = nil
+        source.cpuCelsius = 82
+        await tick(controller, modes: [3, 3])
+        await tick(controller, modes: [3, 3])
+        XCTAssertEqual(helper.fractionWrites.count, 2)
+        XCTAssertEqual(helper.fractionWrites.last, controller.curveProfile.fraction(at: 82))
+    }
+
+    func testRecoveryRechecksDelayBeforeWriting() async {
+        let controller = makeController()
+        controller.setFixedRPM(2_400)
+        await settle(controller)
+        await tick(controller, modes: [3, 3])
+        time.addTimeInterval(2)
+        controller.refresh()
+        time.addTimeInterval(30)
+        await settle(controller)
+        XCTAssertEqual(helper.fixedWrites, [2_400])
     }
 
     func testHelperSeesASecondFanThatWasMissingAtCurveActivation() async {

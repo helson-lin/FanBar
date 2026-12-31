@@ -328,6 +328,7 @@ final class FanController: ObservableObject {
     private var sleepCoordinator = SystemPowerSleepCoordinator()
     var isPausedForSleep: Bool { sleepCoordinator.isPausedForSleep }
     private var controlMonitor = FanControlMonitor()
+    private var controlSampleID: UInt64 = 0
     private var reapplyTask: Task<Void, Never>?
     private var failedReapplies = 0
     /// Preserves a pending mode reapplication while a user switch or curve write is in flight.
@@ -875,6 +876,7 @@ final class FanController: ObservableObject {
     }
 
     func refresh() {
+        controlSampleID &+= 1
         // Start any due background monitoring after the normal thermal and fan refresh.
         defer { externalDriveTemperature.poll() }
         // While a service still needs setup or approval, keep polling every
@@ -982,11 +984,22 @@ final class FanController: ObservableObject {
     /// Serialize with ordinary curve steps and user switches. A correction has
     /// no wake retries, preference writes, timer resets or explicit switch effects.
     private func recoverFanControl(thermal: ThermalReading) {
+        let sampleID = controlSampleID
+        let observedAt = systemPowerRuntime.now()
         curveUpdateTask = Task { @MainActor [weak self] in
             guard let self else { return }
             defer { self.finishHardwareWrite() }
             guard !Task.isCancelled, self.canRefreshControl, !self.helperClient.isConnectionLost else { return }
-            guard self.helperState == .enabled,
+            // The normal registration check is cached for up to 30 seconds.
+            // Recheck at the write boundary, including changes while queued.
+            self.refreshHelperStatus()
+            guard self.canRefreshControl, !self.helperClient.isConnectionLost else { return }
+            let age = self.systemPowerRuntime.now().timeIntervalSince(observedAt)
+            guard sampleID == self.controlSampleID, (0...2).contains(age) else {
+                self.controlMonitor.discardUnsentRecovery()
+                return
+            }
+            guard self.helperState == .enabled, !self.isMigratingHelper,
                   [.nominal, .fair].contains(self.systemPowerRuntime.thermalState()) else {
                 self.restoreAutomatic(trigger: .controlLost)
                 return

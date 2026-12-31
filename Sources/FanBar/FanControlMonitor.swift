@@ -63,6 +63,12 @@ struct FanControlMonitor {
         lastSample = nil
     }
 
+    /// Only for a queued correction superseded before it sent any command.
+    mutating func discardUnsentRecovery() {
+        interrupt()
+        attemptedRecovery = false
+    }
+
     mutating func observe(_ modes: [UInt8]?, count: Int, now: Date) -> Action {
         if let lastSample, !(0...8).contains(now.timeIntervalSince(lastSample)) {
             interrupt()
