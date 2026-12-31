@@ -1,12 +1,12 @@
 ---
 import { ArrowUpRight, Bug, Heart, Mail } from "lucide-astro";
-import { authorName, authorSite, contactEmail, donate, framechoIcon, framechoUrl, github, githubIssues } from "@/lib/links";
+import { authorName, authorSite, contactEmail, donate, framechoIcon, framechoUrl, githubIssues, readmeUrl } from "@/lib/links";
 import { releasesPath } from "@/lib/releases";
 import type { Dictionary, Locale } from "@/lib/i18n";
 import { languageNames, locales } from "@/lib/i18n";
 import { HTML_LANG } from "@/lib/seo";
 import { statsCopy, statsPath } from "@/lib/statsCopy";
-import { comparisonPath, compatibilityPath, localizedPath, safetyPath } from "@/lib/routes";
+import { comparisonPath, compatibilityPath, guidePath, localizedPath, safetyPath } from "@/lib/routes";
 
 interface Props {
   locale: Locale;
@@ -22,7 +22,7 @@ const framechoHref = framechoUrl(locale, "footer");
   <div class="mx-auto max-w-5xl px-6 sm:px-8">
     <div class="flex items-center justify-between gap-6 py-6 sm:py-8">
       <div class="flex items-center gap-3">
-        <img src="/fanbar-icon-64.webp" alt="FanBar icon" width="28" height="28" loading="lazy" class="rounded-[8px]" />
+        <img src="/fanbar-icon-64.webp" alt="" width="28" height="28" loading="lazy" class="rounded-[8px]" />
         <span class="text-[15px] font-semibold tracking-[-0.01em]">FanBar</span>
       </div>
 
@@ -34,7 +34,7 @@ const framechoHref = framechoUrl(locale, "footer");
       >
         <img
           src="/fazier-featured.svg"
-          alt="Featured on Fazier"
+          alt={dict.a11y.featuredOnFazier}
           width="182"
           height="43"
           loading="lazy"
@@ -126,11 +126,14 @@ const framechoHref = framechoUrl(locale, "footer");
       </p>
 
       <nav aria-label={dict.a11y.footerNav} class="flex flex-wrap items-center gap-x-6">
-        <a href={github} target="_blank" rel="noopener noreferrer" data-track-event="view-source" data-track-location="footer" data-track-locale={locale} class="inline-flex min-h-11 items-center text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground">
-          {dict.footer.github}
+        <a href={readmeUrl(locale)} target="_blank" rel="noopener noreferrer" data-track-event="view-source" data-track-location="footer" data-track-locale={locale} class="inline-flex min-h-11 items-center text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground">
+          {dict.footer.github} README
         </a>
         <a href={releasesPath(locale === "zh" ? "zh" : "en")} data-track-event="view-release-notes" data-track-location="footer" data-track-locale={locale} class="inline-flex min-h-11 items-center text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground">
           {dict.footer.releases}
+        </a>
+        <a href={guidePath(locale)} class="inline-flex min-h-11 items-center text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground">
+          {dict.nav.guide}
         </a>
         <a href={comparisonPath(locale)} class="inline-flex min-h-11 items-center text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground">
           {dict.nav.compare}

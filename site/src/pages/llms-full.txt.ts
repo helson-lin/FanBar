@@ -5,6 +5,7 @@
 
 import type { APIRoute } from "astro";
 import { getCollection } from "astro:content";
+import { guideMarkdown } from "@/lib/guide";
 import { getReleases, releasePath } from "@/lib/releases";
 import { siteUrl } from "@/lib/seo";
 
@@ -80,6 +81,13 @@ export const GET: APIRoute = async () => {
     const title = first.replace(/^#\s+/, "");
     return section(title, url, rest.join("\n").trim());
   });
+
+  const [guideFirst, ...guideRest] = guideMarkdown("en").trim().split("\n");
+  pageSections.splice(
+    1,
+    0,
+    section(guideFirst.replace(/^#\s+/, ""), `${siteUrl}/guide`, guideRest.join("\n").trim()),
+  );
 
   const posts = (await getCollection("blog")).sort((a, b) => b.data.publishedOn.localeCompare(a.data.publishedOn));
   const postSections = posts.map((post) =>

@@ -89,7 +89,7 @@ export const comparisonRows: ComparisonRow[] = [
   },
   {
     criterion: "Languages",
-    fanbar: "English, Simplified Chinese, Traditional Chinese, Japanese, Russian, and French.",
+    fanbar: "English, Simplified Chinese, Traditional Chinese, Japanese, Russian, French, Korean, and German.",
     competitor: "Translated into most major languages.",
     source: competitorSources.overview,
     sourceLabel: "Language coverage",
@@ -169,7 +169,7 @@ export const comparisonRowsZh: ComparisonRow[] = [
   },
   {
     criterion: "语言",
-    fanbar: "英文、简体中文、繁体中文、日文、俄文与法文。",
+    fanbar: "英文、简体中文、繁体中文、日文、俄文、法文、韩文与德文。",
     competitor: "已翻译为多数主要语言。",
     source: competitorSources.overview,
     sourceLabel: "语言覆盖",

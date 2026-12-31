@@ -2,7 +2,7 @@
 import type { Dictionary, Locale } from "@/lib/i18n";
 import DownloadPicker from "./DownloadPicker.astro";
 import GitHubStar from "./GitHubStar.astro";
-import { comparisonPath, homePath } from "@/lib/routes";
+import { comparisonPath, guidePath, homePath } from "@/lib/routes";
 import { releasesPath } from "@/lib/releases";
 import LanguageMenu from "./LanguageMenu.astro";
 
@@ -13,10 +13,12 @@ interface Props {
 
 const { locale, dict } = Astro.props;
 const notesHref = releasesPath(locale === "zh" ? "zh" : "en");
+const currentPath = Astro.url.pathname.length > 1 ? Astro.url.pathname.replace(/\/$/, "") : Astro.url.pathname;
 const links = [
   { href: "#highlights", label: dict.nav.highlights },
   { href: "#how", label: dict.nav.howItWorks },
   { href: "#faq", label: dict.nav.faq },
+  { href: guidePath(locale), label: dict.nav.guide },
   { href: comparisonPath(locale), label: dict.nav.compare },
   { href: notesHref, label: dict.nav.releases },
 ];
@@ -31,7 +33,7 @@ const homeHref = homePath(locale);
     <a href={homeHref} class="flex shrink-0 items-center gap-2.5">
       <img
         src="/fanbar-icon-64.webp"
-        alt="FanBar icon"
+        alt=""
         width="26"
         height="26"
         class="rounded-[7px]"
@@ -42,12 +44,12 @@ const homeHref = homePath(locale);
     <div class="hidden min-w-0 flex-wrap items-center justify-center gap-x-4 gap-y-1 lg:flex xl:gap-x-6">
       {links.map((link) => (
         <a
-          href={link.href.startsWith("#") && Astro.url.pathname.replace(/\/$/, "") !== homeHref.replace(/\/$/, "") ? `${homeHref}${link.href}` : link.href}
-          aria-current={Astro.url.pathname === link.href ? "page" : undefined}
+          href={link.href.startsWith("#") && currentPath !== homeHref.replace(/\/$/, "") ? `${homeHref}${link.href}` : link.href}
+          aria-current={currentPath === link.href ? "page" : undefined}
           data-track-event={link.href === notesHref ? "view-release-notes" : undefined}
           data-track-location={link.href === notesHref ? "nav" : undefined}
           data-track-locale={link.href === notesHref ? locale : undefined}
-          class="whitespace-nowrap text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+          class="whitespace-nowrap text-sm font-medium text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:text-foreground"
         >
           {link.label}
         </a>
@@ -61,7 +63,7 @@ const homeHref = homePath(locale);
         locale={locale}
         location="nav"
         compact
-        class="inline-flex h-11 items-center rounded-[10px] bg-accent-fill px-[18px] text-sm font-medium text-accent-foreground transition-[color,background-color,border-color,scale] duration-150 ease-out hover:bg-accent-fill-hover active:scale-[0.98]"
+        class="inline-flex h-11 items-center rounded-[10px] bg-accent-fill px-[18px] max-[400px]:px-3 text-sm font-medium text-accent-foreground transition-[color,background-color,border-color,scale] duration-150 ease-out hover:bg-accent-fill-hover active:scale-[0.98]"
       >
         {dict.nav.download}
       </DownloadPicker>

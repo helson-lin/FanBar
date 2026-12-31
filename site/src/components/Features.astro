@@ -64,13 +64,27 @@ interface Story {
   highlights: HighlightKey[];
 }
 
+// The Korean settings captures have no outer shadow or transparent margins.
+const koreanSettings = locale === "ko";
 const stories: Story[] = [
-  // Popover: header, both fans, the mode switch and the start of the load grid.
+  // Popover: header, fan speeds, the mode switch and the start of the load grid.
   { shot: "popover", crop: { x0: 60, x1: 820, y0: 40, top: 0.06 }, highlights: ["live", "modes", "resources"] },
   // Cooling settings: the curve card, entering from the panel's top edge.
-  { shot: "cooling", crop: { x0: 100, x1: 1244, y0: 560, top: 0 }, highlights: ["curves", "source", "alerts"] },
+  {
+    shot: "cooling",
+    crop: koreanSettings
+      ? { x0: 0, x1: assets.cooling.width, y0: 456, top: 0 }
+      : { x0: 100, x1: 1244, y0: 560, top: 0 },
+    highlights: ["curves", "source", "alerts"],
+  },
   // Appearance settings: menu-bar preview, icon picker and display options.
-  { shot: "menubar", crop: { x0: 100, x1: 1244, y0: 60, top: 0.04 }, highlights: ["status", "icons", "widget"] },
+  {
+    shot: "menubar",
+    crop: koreanSettings
+      ? { x0: 0, x1: assets.menubar.width, y0: 0, top: 0.04 }
+      : { x0: 100, x1: 1244, y0: 60, top: 0.04 },
+    highlights: ["status", "icons", "widget"],
+  },
 ];
 const extras: HighlightKey[] = ["safe", "automation", "log", "language"];
 
@@ -164,7 +178,7 @@ function shotSizes(shot: ScreenshotKey, crop: Crop) {
                 height={asset.height}
                 loading="lazy"
                 decoding="async"
-                class="story-shot absolute max-w-none"
+                class:list={["story-shot absolute max-w-none", koreanSettings && story.shot !== "popover" && "rounded-xl"]}
                 style={cropStyle(story.shot, story.crop)}
               />
             </picture>

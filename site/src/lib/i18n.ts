@@ -1,11 +1,13 @@
 import type { HighlightKey, ScreenshotKey } from "./links";
+import { de } from "./locales/de";
 import { fr } from "./locales/fr";
 import { ja } from "./locales/ja";
+import { ko } from "./locales/ko";
 import { zhTw } from "./locales/zh-tw";
 
-export type Locale = "en" | "zh" | "zh-tw" | "ja" | "ru" | "fr";
+export type Locale = "en" | "zh" | "zh-tw" | "ja" | "ru" | "fr" | "ko" | "de";
 
-export const locales: Locale[] = ["en", "zh", "zh-tw", "ja", "ru", "fr"];
+export const locales: Locale[] = ["en", "zh", "zh-tw", "ja", "ru", "fr", "ko", "de"];
 export const defaultLocale: Locale = "en";
 
 /** Locales with the full page set (safety, comparison, compatibility, release notes). The others have the home page only. */
@@ -19,6 +21,8 @@ export const languageNames: Record<Locale, string> = {
   ja: "日本語",
   ru: "Русский",
   fr: "Français",
+  ko: "한국어",
+  de: "Deutsch",
 };
 
 export interface Dictionary {
@@ -34,6 +38,7 @@ export interface Dictionary {
     howItWorks: string;
     faq: string;
     compare: string;
+    guide: string;
     releases: string;
     compatibility: string;
     safety: string;
@@ -44,6 +49,7 @@ export interface Dictionary {
     mainNav: string;
     footerNav: string;
     facts: string;
+    featuredOnFazier: string;
     languageMenu: string;
     skipToContent: string;
     /** Labels for the hero scene's pause/play control (WCAG 2.2.2). */
@@ -61,6 +67,7 @@ export interface Dictionary {
     starCta: string;
   };
   stats: { value: string; label: string }[];
+  testimonials: { heading: string; note: string };
   highlights: {
     heading: string;
     items: Record<HighlightKey, { title: string; description: string }>;
@@ -81,6 +88,7 @@ export interface Dictionary {
   howItWorks: {
     heading: string;
     steps: { step: string; title: string; description: string }[];
+    guideCta: string;
     homebrew: { heading: string; description: string; note: string };
   };
   faq: {
@@ -153,6 +161,7 @@ const en: Dictionary = {
     howItWorks: "How it works",
     faq: "FAQ",
     compare: "Compare",
+    guide: "Guide",
     releases: "Release notes",
     compatibility: "Compatibility",
     safety: "Safety",
@@ -163,6 +172,7 @@ const en: Dictionary = {
     mainNav: "Main navigation",
     footerNav: "Footer navigation",
     facts: "FanBar facts",
+    featuredOnFazier: "Featured on Fazier",
     languageMenu: "Language",
     skipToContent: "Skip to content",
     pauseAnimation: "Pause animation",
@@ -185,6 +195,10 @@ const en: Dictionary = {
     { value: "GPL-3.0", label: "Free and open source, no account or ads" },
     { value: "100%", label: "Of releases notarized by Apple" },
   ],
+  testimonials: {
+    heading: "What Mac users say.",
+    note: "Verbatim quotes from GitHub, Reddit, Bilibili, and email.",
+  },
   highlights: {
     heading:
       "Everything you need to understand and tame your Mac's fans.",
@@ -250,9 +264,9 @@ const en: Dictionary = {
           "Targets stay within hardware limits; FanBar attempts to restore Automatic on quit, disconnect, or service failure.",
       },
       language: {
-        title: "Six interface languages",
+        title: "Eight interface languages",
         description:
-          "English, 简体中文, 繁體中文, 日本語, Русский, or Français — switch without a restart.",
+          "English, 简体中文, 繁體中文, 日本語, Русский, Français, 한국어, or Deutsch — switch without a restart.",
       },
     },
   },
@@ -290,6 +304,7 @@ const en: Dictionary = {
   },
   howItWorks: {
     heading: "From install to manual control in three steps.",
+    guideCta: "Read the configuration guide",
     homebrew: {
       heading: "Prefer Homebrew?",
       description: "Add the official tap to install the signed, notarized universal app for Apple Silicon and Intel.",
@@ -369,7 +384,7 @@ const en: Dictionary = {
       {
         question: "Which languages does FanBar support?",
         answer:
-          "English, Simplified Chinese, Traditional Chinese, Japanese, Russian, and French. Choose System or a specific language in Settings → General → Interface language, and the menu-bar popover, settings, onboarding, and status messages switch instantly without a restart.",
+          "English, Simplified Chinese, Traditional Chinese, Japanese, Russian, French, Korean, and German. Choose System or a specific language in Settings → General → Interface language, and the menu-bar popover, settings, onboarding, and status messages switch instantly without a restart.",
       },
     ],
   },
@@ -433,6 +448,7 @@ const zh: Dictionary = {
     howItWorks: "使用方式",
     faq: "常见问题",
     compare: "产品对比",
+    guide: "使用说明",
     releases: "更新日志",
     compatibility: "兼容性",
     safety: "安全性",
@@ -443,6 +459,7 @@ const zh: Dictionary = {
     mainNav: "主导航",
     footerNav: "页脚导航",
     facts: "FanBar 数据",
+    featuredOnFazier: "入选 Fazier 推荐",
     languageMenu: "语言",
     skipToContent: "跳到正文",
     pauseAnimation: "暂停动画",
@@ -465,6 +482,10 @@ const zh: Dictionary = {
     { value: "GPL-3.0", label: "免费开源，无需账号，没有广告" },
     { value: "100%", label: "版本均经 Apple 公证" },
   ],
+  testimonials: {
+    heading: "来自 Mac 用户的原话。",
+    note: "均出自 GitHub、Reddit、B 站与邮件反馈。",
+  },
   highlights: {
     heading: "理解并驾驭 Mac 风扇，所需的一切都在这里。",
     items: {
@@ -521,8 +542,8 @@ const zh: Dictionary = {
         description: "转速限制在硬件报告范围内；退出、断连或服务异常时，尽力恢复系统自动控制。",
       },
       language: {
-        title: "六种界面语言",
-        description: "English、简体中文、繁體中文、日本語、Русский 与 Français——无需重启即可切换。",
+        title: "八种界面语言",
+        description: "English、简体中文、繁體中文、日本語、Русский、Français、한국어 与 Deutsch——无需重启即可切换。",
       },
     },
   },
@@ -559,6 +580,7 @@ const zh: Dictionary = {
   },
   howItWorks: {
     heading: "从安装到手动控制，只需三步。",
+    guideCta: "查看使用说明与常见配置",
     homebrew: {
       heading: "习惯用 Homebrew？",
       description: "添加官方 tap，即可安装适用于 Apple Silicon 与 Intel 的签名、公证通用版。",
@@ -629,7 +651,7 @@ const zh: Dictionary = {
       {
         question: "FanBar 支持哪些语言？",
         answer:
-          "英文、简体中文、繁体中文、日文、俄文与法文。在「设置 → 通用 → 界面语言」中选择跟随系统或指定语言，菜单栏面板、设置窗口、引导流程与状态提示都会即时切换，无需重启。",
+          "英文、简体中文、繁体中文、日文、俄文、法文、韩文与德文。在「设置 → 通用 → 界面语言」中选择跟随系统或指定语言，菜单栏面板、设置窗口、引导流程与状态提示都会即时切换，无需重启。",
       },
     ],
   },
@@ -690,6 +712,7 @@ const ru: Dictionary = {
     howItWorks: "Как это работает",
     faq: "Вопросы",
     compare: "Сравнение",
+    guide: "Руководство",
     releases: "Обновления",
     compatibility: "Совместимость",
     safety: "Безопасность",
@@ -700,6 +723,7 @@ const ru: Dictionary = {
     mainNav: "Основная навигация",
     footerNav: "Навигация в подвале",
     facts: "Факты о FanBar",
+    featuredOnFazier: "FanBar на Fazier",
     languageMenu: "Язык",
     skipToContent: "Перейти к содержанию",
     pauseAnimation: "Остановить анимацию",
@@ -722,6 +746,10 @@ const ru: Dictionary = {
     { value: "GPL-3.0", label: "Бесплатно и открыто, без учётной записи и рекламы" },
     { value: "100%", label: "Версий с нотаризацией Apple" },
   ],
+  testimonials: {
+    heading: "Что говорят пользователи Mac.",
+    note: "Дословные отзывы с GitHub, Reddit, Bilibili и из писем.",
+  },
   highlights: {
     heading: "Всё, чтобы понять вентиляторы своего Mac и управлять ими.",
     items: {
@@ -775,8 +803,8 @@ const ru: Dictionary = {
         description: "Обороты ограничены аппаратным диапазоном; при выходе, разрыве связи или сбое FanBar пытается вернуть режим «Авто».",
       },
       language: {
-        title: "Шесть языков интерфейса",
-        description: "English, 简体中文, 繁體中文, 日本語, Русский и Français — переключение без перезапуска.",
+        title: "Восемь языков интерфейса",
+        description: "English, 简体中文, 繁體中文, 日本語, Русский, Français, 한국어 и Deutsch — переключение без перезапуска.",
       },
     },
   },
@@ -813,6 +841,7 @@ const ru: Dictionary = {
   },
   howItWorks: {
     heading: "От установки до ручного управления — три шага.",
+    guideCta: "Открыть руководство по настройке",
     homebrew: {
       heading: "Предпочитаете Homebrew?",
       description: "Добавьте официальный tap для установки подписанной универсальной сборки с нотаризацией для Apple Silicon и Intel.",
@@ -878,7 +907,7 @@ const ru: Dictionary = {
       {
         question: "Есть ли русский интерфейс?",
         answer:
-          "Да. FanBar доступен на русском, английском, упрощённом и традиционном китайском, японском и французском. Язык выбирается в «Настройки → Основные → Язык интерфейса» и меняется без перезапуска.",
+          "Да. FanBar доступен на русском, английском, упрощённом и традиционном китайском, японском, французском, корейском и немецком. Язык выбирается в «Настройки → Основные → Язык интерфейса» и меняется без перезапуска.",
       },
     ],
   },
@@ -920,8 +949,8 @@ const ru: Dictionary = {
   },
 };
 
-// Traditional Chinese, Japanese, and French live in ./locales.
-export const dictionaries: Record<Locale, Dictionary> = { en, zh, "zh-tw": zhTw, ja, ru, fr };
+// Traditional Chinese, Japanese, French, Korean, and German live in ./locales.
+export const dictionaries: Record<Locale, Dictionary> = { en, zh, "zh-tw": zhTw, ja, ru, fr, ko, de };
 
 export function getDictionary(locale: Locale): Dictionary {
   return dictionaries[locale] ?? dictionaries[defaultLocale];

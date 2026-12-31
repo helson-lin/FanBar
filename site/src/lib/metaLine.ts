@@ -5,5 +5,5 @@ const latinMeta = "font-mono text-xs uppercase tracking-[0.08em]";
 const plainMeta = "text-sm";
 
 export function metaLineClass(locale: string): string {
-  return locale.startsWith("zh") ? plainMeta : latinMeta;
+  return locale.startsWith("zh") || locale === "ja" || locale === "ko" ? plainMeta : latinMeta;
 }

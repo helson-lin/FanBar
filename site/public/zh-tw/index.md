@@ -4,7 +4,7 @@
 
 FanBar 是免費開源（GPL-3.0）的 macOS 選單列 App，可顯示 CPU、GPU、SSD 與電池溫度和風扇轉速，並可設定固定轉速或「溫度 → 轉速」曲線。支援 macOS 11 Big Sur 及更新版本，以及能透過 AppleSMC 提供風扇資料的 Apple 晶片與 Intel Mac。
 
-介面語言：English、简体中文、繁體中文、日本語、Русский、Français。可在「設定 → 一般 → 介面語言」中切換，無需重新啟動。
+介面語言：English、简体中文、繁體中文、日本語、Русский、Français、한국어、Deutsch。可在「設定 → 一般 → 介面語言」中切換，無需重新啟動。
 
 ## 功能
 

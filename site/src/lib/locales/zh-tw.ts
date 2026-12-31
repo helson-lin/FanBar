@@ -25,6 +25,7 @@ export const zhTw: Dictionary = {
     howItWorks: "使用方式",
     faq: "常見問題",
     compare: "產品比較",
+    guide: "使用說明",
     releases: "更新紀錄",
     compatibility: "相容性",
     safety: "安全性",
@@ -35,6 +36,7 @@ export const zhTw: Dictionary = {
     mainNav: "主要導覽",
     footerNav: "頁尾導覽",
     facts: "FanBar 資訊",
+    featuredOnFazier: "入選 Fazier 推薦",
     languageMenu: "語言",
     skipToContent: "跳至主要內容",
     pauseAnimation: "暫停動畫",
@@ -57,6 +59,10 @@ export const zhTw: Dictionary = {
     { value: "GPL-3.0", label: "免費開源，無需帳號，沒有廣告" },
     { value: "100%", label: "版本皆經 Apple 公證" },
   ],
+  testimonials: {
+    heading: "來自 Mac 用戶的原話。",
+    note: "均出自 GitHub、Reddit、Bilibili 與郵件回饋。",
+  },
   highlights: {
     heading: "了解並掌控 Mac 風扇，所需的一切都在這裡。",
     items: {
@@ -110,8 +116,8 @@ export const zhTw: Dictionary = {
         description: "轉速限制在硬體回報範圍內；結束、斷線或服務異常時，盡力恢復系統自動控制。",
       },
       language: {
-        title: "六種介面語言",
-        description: "English、简体中文、繁體中文、日本語、Русский 與 Français——無需重新啟動即可切換。",
+        title: "八種介面語言",
+        description: "English、简体中文、繁體中文、日本語、Русский、Français、한국어 與 Deutsch——無需重新啟動即可切換。",
       },
     },
   },
@@ -148,6 +154,7 @@ export const zhTw: Dictionary = {
   },
   howItWorks: {
     heading: "從安裝到手動控制，只要三步。",
+    guideCta: "查看使用說明與常見設定",
     homebrew: {
       heading: "習慣使用 Homebrew？",
       description: "加入官方 tap，即可安裝適用於 Apple 晶片與 Intel、已簽署並經公證的通用版。",
@@ -218,7 +225,7 @@ export const zhTw: Dictionary = {
       {
         question: "FanBar 支援哪些語言？",
         answer:
-          "英文、簡體中文、繁體中文、日文、俄文與法文。在「設定 → 一般 → 介面語言」中選擇跟隨系統或指定語言，選單列面板、設定視窗、引導流程與狀態提示都會立即切換，無需重新啟動。",
+          "英文、簡體中文、繁體中文、日文、俄文、法文、韓文與德文。在「設定 → 一般 → 介面語言」中選擇跟隨系統或指定語言，選單列面板、設定視窗、引導流程與狀態提示都會立即切換，無需重新啟動。",
       },
     ],
   },

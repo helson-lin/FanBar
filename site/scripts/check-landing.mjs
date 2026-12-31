@@ -1,6 +1,6 @@
 // Run after `npm run build`. Checks the actual generated download links.
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
 
 const { releases } = JSON.parse(await readFile(new URL("../src/data/releases.json", import.meta.url), "utf8"));
 const latest = [...releases].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))[0];
@@ -14,11 +14,81 @@ const assets = Object.fromEntries(latest.assets.map((asset) => [
   asset,
 ]));
 
-for (const [locale, path] of [["en", "index.html"], ["zh", "zh/index.html"], ["zh-tw", "zh-tw/index.html"], ["ja", "ja/index.html"], ["ru", "ru/index.html"], ["fr", "fr/index.html"]]) {
+const sitemap = await readFile(new URL("../dist/sitemap.xml", import.meta.url), "utf8");
+const product = JSON.parse(await readFile(new URL("../dist/api/product.json", import.meta.url), "utf8"));
+const newLocales = {
+  ko: { language: "Korean", og: "ko_KR", title: /[가-힣]/, chipLabel: "Mac 칩 선택" },
+  de: { language: "German", og: "de_DE", title: /Lüfter/, chipLabel: "Mac-Chip wählen" },
+};
+for (const [locale, { language }] of Object.entries(newLocales)) {
+  const url = `https://getfanbar.com/${locale}`;
+  assert(sitemap.includes(`<loc>${url}</loc>`));
+  assert.equal(product.localizedPages[locale], url);
+  assert(product.languages.includes(language));
+  const markdown = await readFile(new URL(`../dist/${locale}/index.md`, import.meta.url), "utf8");
+  assert(markdown.includes(`/README.${locale}.md`));
+}
+
+const locales = ["en", "zh", "zh-tw", "ja", "ru", "fr", "ko", "de"];
+const guidePath = (locale) => locale === "en" ? "/guide" : `/${locale}/guide`;
+
+async function checkGuide(locale, anchors) {
+  const path = guidePath(locale);
+  assert(anchors.filter((link) => link.href === path).length >= 3, `${locale}: guide missing from navigation, quick start or footer`);
+  const url = `https://getfanbar.com${path}`;
+  assert(sitemap.includes(`<loc>${url}</loc>`));
+  const html = await readFile(new URL(`../dist${path}/index.html`, import.meta.url), "utf8");
+  const markdown = await readFile(new URL(`../dist${path}.md`, import.meta.url), "utf8");
+  assert(html.includes(`rel="canonical" href="${url}"`));
+  assert(html.includes(`type="text/markdown" href="${url}.md"`));
+  for (const target of locales) {
+    assert(html.includes(`href="${guidePath(target)}" hreflang=`), `${locale}: guide menu lost ${target}`);
+  }
+  for (const id of ["general", "display", "cooling", "alerts", "troubleshooting"]) {
+    assert(html.includes(`href="#${id}"`) && html.includes(`id="${id}"`), `${locale}: missing guide section ${id}`);
+  }
+  const questions = [...markdown.matchAll(/^### (.+)$/gm)].map((match) => match[1]);
+  assert.equal(questions.length, 12);
+  for (const question of questions) assert(html.includes(question), `${locale}: missing ${question}`);
+  for (const term of ["0 RPM", "CSV", "15", "30"]) assert(markdown.includes(term));
+  if (locale === "zh") {
+    for (const term of ["登录时启动", "手动模式持续", "显示在菜单", "温度过高时通知我", "本机能力与兼容性"]) assert(markdown.includes(term));
+  }
+}
+
+for (const locale of locales) {
+  const path = locale === "en" ? "index.html" : `${locale}/index.html`;
   const html = await readFile(new URL(`../dist/${path}`, import.meta.url), "utf8");
   const anchors = [...html.matchAll(/<a\b[^>]*>/g)].map(([tag]) => Object.fromEntries(
     [...tag.matchAll(/([\w-]+)="([^"]*)"/g)].map(([, name, value]) => [name, value]),
   ));
+  await checkGuide(locale, anchors);
+  for (const target of Object.keys(newLocales)) {
+    const languageLink = anchors.find((link) => link["data-track-language"] === target && link["data-track-location"] === "nav");
+    assert.equal(languageLink?.href, `/${target}`, `${locale}: missing ${target} home link`);
+    assert.equal(languageLink.hreflang, target);
+    assert.equal(languageLink["aria-current"], locale === target ? "true" : undefined);
+    assert(html.includes(`hreflang="${target}" href="https://getfanbar.com/${target}"`));
+  }
+  const localized = newLocales[locale];
+  if (localized) {
+    assert(html.includes(`<html lang="${locale}"`));
+    assert(html.includes(`rel="canonical" href="https://getfanbar.com/${locale}"`));
+    assert(html.includes(`property="og:locale" content="${localized.og}"`));
+    assert.match(html.match(/<h1\b[^>]*>(.*?)<\/h1>/s)?.[1] ?? "", localized.title);
+    assert(html.includes(`aria-label="${localized.chipLabel}"`));
+    const readme = anchors.find((link) => link["data-track-event"] === "view-source" && link["data-track-location"] === "footer");
+    assert.equal(readme?.href, `https://github.com/helson-lin/FanBar/blob/main/README.${locale}.md`);
+  }
+  if (locale === "ko") {
+    const captures = new Set(html.match(/\/screenshots\/[\w-]+-ko-[\w-]+\.(?:webp|avif)/g));
+    for (const src of captures) await access(new URL(`../dist${src}`, import.meta.url));
+    for (const theme of ["light", "dark"]) {
+      for (const shot of ["menu", "settings-cooling", "settings-appearance"]) {
+        assert(html.includes(`/screenshots/fanbar-${shot}-${theme}-ko-`), `Missing Korean ${shot} in ${theme}`);
+      }
+    }
+  }
   const downloads = anchors.filter((anchor) => anchor["data-track-event"] === "download-dmg");
   assert.equal(downloads.length, 12, `${locale}: expected three download pickers`);
   for (const location of ["nav", "hero", "final-cta"]) {
@@ -35,6 +105,11 @@ for (const [locale, path] of [["en", "index.html"], ["zh", "zh/index.html"], ["z
   }
   for (const name of ["view-source", "view-release-notes", "change-language", "star-github"]) {
     assert(anchors.some((anchor) => anchor["data-track-event"] === name), `${locale}: missing ${name}`);
+  }
+  const starLinks = [...html.matchAll(/<a\b[^>]*data-track-event="star-github"[^>]*>(.*?)<\/a>/gs)];
+  assert.equal(starLinks.length, 3);
+  for (const [, content] of starLinks) {
+    assert.match(content, /<svg viewBox="0 0 16 16"[^>]*aria-hidden="true">\s*<path d="M8 0C3\.58/);
   }
   for (const location of ["nav", "hero", "final-cta"]) {
     const star = anchors.find((anchor) => anchor["data-track-event"] === "star-github" && anchor["data-track-location"] === location);

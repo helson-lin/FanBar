@@ -118,6 +118,26 @@ html {
   scroll-padding-top: 5.5rem;
 }
 
+/* Use a Hangul-capable system face for headings and keep Korean words together. */
+html:lang(ko) {
+  word-break: keep-all;
+}
+
+html:lang(ko) :is(p, li, h2, h3) {
+  overflow-wrap: anywhere;
+}
+
+html:lang(ko) :is(h1, h2, h3).font-display {
+  font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  font-weight: 700;
+  line-height: 1.25;
+  word-break: keep-all;
+}
+
+html:lang(ko) h1 {
+  font-size: clamp(1.8rem, 8.5vw, 3.4rem);
+}
+
 /* The self-hosted fonts are Latin subsets, and Calistoga has no Cyrillic at
    all. Use Cyrillic-capable system stacks for whole Russian pages so one
    heading never mixes two typefaces. */
@@ -128,7 +148,6 @@ html:lang(ru) {
 }
 
 body {
-  min-width: 320px;
   background: var(--background);
   color: var(--foreground);
 }

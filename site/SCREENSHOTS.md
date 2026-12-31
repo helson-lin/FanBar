@@ -1,11 +1,12 @@
 # Landing page screenshots
 
-The hero and interface gallery use the real macOS captures of FanBar 0.6.3 from
-upstream `main` at commit [`3e7d3a7`](https://github.com/helson-lin/FanBar/tree/3e7d3a7525b429a30b957d7f690a245e8e61f651/docs/screenshots).
-The popover is the two-fan MacBook Pro capture with Balanced active, so both fan
-meters show live speeds; Cooling and Appearance come from the Mac mini set. Every
-locale (English, Simplified and Traditional Chinese, Japanese, Russian, French)
-uses its own native-language captures.
+The hero and gallery use native-language captures from [`204133d`](https://github.com/helson-lin/FanBar/tree/204133d27293716bdd78baf12f3cf03c81c441c6/docs/screenshots).
+The original six locales retain the unchanged FanBar 0.6.3 captures from
+`3e7d3a7`. Korean uses the single-fan popover with its native window shadow
+and the Korean Cooling and Menu Bar settings. Those settings captures have
+no outer margins, so the gallery uses their full width. The German page shares
+the English captures shown in the German README. Its screenshot copy identifies
+the interface shown.
 
 Run `npm run assets:optimize` from `site/` to regenerate the published WebP images
 and responsive AVIF/WebP hero variants. `src/data/screenshots.json` records the

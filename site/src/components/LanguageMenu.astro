@@ -22,7 +22,7 @@ const { locale, dict } = Astro.props;
     <ChevronDown class="language-menu-chevron hidden h-3.5 w-3.5 transition-transform duration-150 sm:block lg:hidden xl:block" aria-hidden="true" />
   </summary>
 
-  <ul class="absolute right-0 z-50 mt-2 min-w-44 rounded-xl border border-border bg-card p-1.5 shadow-lg">
+  <ul class="absolute right-0 z-50 mt-2 min-w-44 max-[400px]:right-1/2 max-[400px]:translate-x-1/2 rounded-xl border border-border bg-card p-1.5 shadow-lg">
     {locales.map((target) => (
       <li>
         <a

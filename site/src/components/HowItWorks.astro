@@ -1,14 +1,16 @@
 ---
-import { Terminal } from "lucide-astro";
+import { ArrowRight, Terminal } from "lucide-astro";
 import SectionHeading from "./SectionHeading.astro";
 import { homebrewInstallCommands } from "@/lib/downloads";
-import type { Dictionary } from "@/lib/i18n";
+import type { Dictionary, Locale } from "@/lib/i18n";
+import { guidePath } from "@/lib/routes";
 
 interface Props {
+  locale: Locale;
   dict: Dictionary;
 }
 
-const { dict } = Astro.props;
+const { locale, dict } = Astro.props;
 ---
 
 <section id="how" class="mx-auto max-w-6xl px-6 py-24 sm:px-8 md:py-32">
@@ -27,7 +29,12 @@ const { dict } = Astro.props;
     ))}
   </ol>
 
-  <div class="reveal mt-16 grid gap-6 rounded-2xl border border-border bg-card p-6 sm:p-8 md:grid-cols-[0.75fr_1.25fr] md:gap-x-10">
+  <a href={guidePath(locale)} class="group mt-8 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-accent">
+    <span class="underline decoration-accent/30 underline-offset-4 group-hover:decoration-accent">{dict.howItWorks.guideCta}</span>
+    <ArrowRight class="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+  </a>
+
+  <div class="reveal mt-10 grid gap-6 rounded-2xl border border-border bg-card p-6 sm:p-8 md:grid-cols-[0.75fr_1.25fr] md:gap-x-10">
     <div>
       <Terminal class="h-[18px] w-[18px] text-accent" stroke-width={1.8} aria-hidden="true" />
       <h3 class="mt-3 text-[17px] font-semibold tracking-[-0.01em]">{dict.howItWorks.homebrew.heading}</h3>

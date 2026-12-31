@@ -22,6 +22,8 @@ const dateLocales: Record<Locale, string> = {
   ja: "ja-JP",
   ru: "ru-RU",
   fr: "fr-FR",
+  ko: "ko-KR",
+  de: "de-DE",
 };
 
 export function formatReleaseDate(iso: string, locale: Locale): string {

@@ -26,6 +26,7 @@ export const ja: Dictionary = {
     howItWorks: "使い方",
     faq: "よくある質問",
     compare: "比較",
+    guide: "ガイド",
     releases: "リリースノート",
     compatibility: "互換性",
     safety: "安全性",
@@ -36,6 +37,7 @@ export const ja: Dictionary = {
     mainNav: "メインナビゲーション",
     footerNav: "フッターナビゲーション",
     facts: "FanBar の概要",
+    featuredOnFazier: "Fazier で紹介されました",
     languageMenu: "言語",
     skipToContent: "本文へスキップ",
     pauseAnimation: "アニメーションを一時停止",
@@ -58,6 +60,10 @@ export const ja: Dictionary = {
     { value: "GPL-3.0", label: "無料・オープンソース、アカウントも広告もなし" },
     { value: "100%", label: "全リリースが Apple の公証済み" },
   ],
+  testimonials: {
+    heading: "Mac ユーザーの声。",
+    note: "GitHub、Reddit、Bilibili、メールからの原文引用。",
+  },
   highlights: {
     heading: "Mac のファンを理解し、思いどおりに整えるために。",
     items: {
@@ -111,8 +117,8 @@ export const ja: Dictionary = {
         description: "回転数をハードウェアの範囲内に制限。終了、切断、サービス障害時には自動制御への復帰を試みます。",
       },
       language: {
-        title: "6 つの表示言語",
-        description: "English、简体中文、繁體中文、日本語、Русский、Français を再起動なしで切り替えられます。",
+        title: "8 つの表示言語",
+        description: "English、简体中文、繁體中文、日本語、Русский、Français、한국어、Deutsch を再起動なしで切り替えられます。",
       },
     },
   },
@@ -149,6 +155,7 @@ export const ja: Dictionary = {
   },
   howItWorks: {
     heading: "インストールから手動制御まで、3 ステップ。",
+    guideCta: "基本設定と使い方ガイドを見る",
     homebrew: {
       heading: "Homebrew を使う場合",
       description: "公式 tap を追加すると、Apple シリコンと Intel に対応する署名・公証済みのユニバーサル版をインストールできます。",
@@ -219,7 +226,7 @@ export const ja: Dictionary = {
       {
         question: "どの言語に対応していますか？",
         answer:
-          "英語、簡体字中国語、繁体字中国語、日本語、ロシア語、フランス語です。「設定 → 一般 → 表示言語」でシステムに合わせるか言語を指定でき、メニューバーパネル、設定、初回ガイド、状態メッセージが再起動なしですぐに切り替わります。",
+          "英語、簡体字中国語、繁体字中国語、日本語、ロシア語、フランス語、韓国語、ドイツ語です。「設定 → 一般 → 表示言語」でシステムに合わせるか言語を指定でき、メニューバーパネル、設定、初回ガイド、状態メッセージが再起動なしですぐに切り替わります。",
       },
     ],
   },

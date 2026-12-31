@@ -1,0 +1,178 @@
+---
+import { ArrowRight, Bug, Mail, SlidersHorizontal } from "lucide-astro";
+import Footer from "@/components/Footer.astro";
+import Nav from "@/components/Nav.astro";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import {
+  guideAlternates,
+  guideMarkdownUrl,
+  guideMeta,
+  guides,
+  guideStructuredData,
+  guideUrl,
+  sections,
+} from "@/lib/guide";
+import { getDictionary, type Locale } from "@/lib/i18n";
+import { contactEmail, githubIssues } from "@/lib/links";
+import { metaLineClass } from "@/lib/metaLine";
+import { compatibilityPath, homePath, safetyPath } from "@/lib/routes";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const dict = getDictionary(locale);
+const guide = guides[locale];
+const meta = guideMeta[locale];
+---
+
+<BaseLayout
+  locale={locale}
+  dict={dict}
+  seo={{
+    title: meta.title,
+    description: meta.description,
+    ogDescription: meta.ogDescription,
+    canonical: guideUrl(locale),
+    markdownUrl: guideMarkdownUrl(locale),
+    alternates: guideAlternates(),
+    keywords: meta.keywords,
+    structuredData: guideStructuredData(locale),
+    preloadHero: false,
+    ogType: "article",
+  }}
+>
+  <Nav locale={locale} dict={dict} />
+
+  <main id="main">
+    <article>
+      <header class="mx-auto max-w-5xl px-6 pt-14 pb-12 sm:px-8 md:pt-20 md:pb-16">
+        <nav aria-label="Breadcrumb" class="text-sm text-muted-foreground">
+          <ol class="flex flex-wrap items-center gap-2">
+            <li><a href={homePath(locale)} class="transition-colors hover:text-foreground">FanBar</a></li>
+            <li aria-hidden="true">/</li>
+            <li aria-current="page" class="text-foreground">{meta.breadcrumb}</li>
+          </ol>
+        </nav>
+
+        <div class="mt-8 max-w-3xl">
+          <h1 class="font-display text-[2.45rem] leading-[1.12] tracking-[-0.02em] sm:text-5xl">
+            {meta.heading}
+          </h1>
+          <p class="mt-5 text-[17px] leading-relaxed text-muted-foreground sm:text-lg">
+            {guide.intro}
+          </p>
+
+          <div class:list={["mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-muted-foreground", metaLineClass(locale)]}>
+            <span>{meta.versionNote}</span>
+            <a href={safetyPath(locale)} class="inline-flex min-h-9 items-center underline decoration-border underline-offset-4 transition-colors hover:text-foreground">
+              {dict.nav.safety}
+            </a>
+            <a href={compatibilityPath(locale)} class="inline-flex min-h-9 items-center underline decoration-border underline-offset-4 transition-colors hover:text-foreground">
+              {dict.nav.compatibility}
+            </a>
+          </div>
+        </div>
+      </header>
+
+      <div class="mx-auto max-w-5xl px-6 pb-20 sm:px-8 md:pb-24 lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-12">
+        <aside class="mb-10 lg:mb-0">
+          <nav
+            aria-label={guide.contents}
+            class="rounded-2xl border border-border bg-card p-4 lg:sticky lg:top-24 lg:self-start"
+          >
+            <p class="px-2.5 pb-2 text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">
+              {guide.contents}
+            </p>
+            <ul class="space-y-0.5">
+              {sections.map((section) => (
+                <li>
+                  <a
+                    href={`#${section.id}`}
+                    class="flex min-h-11 items-center justify-between gap-3 rounded-lg px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  >
+                    <span>{guide.headings[section.id]}</span>
+                    <span class="font-mono text-xs text-muted-foreground/80">{section.topics.length}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </aside>
+
+        <div class="min-w-0 space-y-14">
+          {sections.map((section) => (
+            <section id={section.id} class="scroll-mt-24">
+              <h2 class="font-display text-2xl tracking-[-0.01em] sm:text-3xl">
+                {guide.headings[section.id]}
+              </h2>
+
+              <div class="mt-5 space-y-4">
+                {section.topics.map((topic) => {
+                  const [question, path, answer] = guide.answers[topic];
+                  return (
+                    <article
+                      id={topic}
+                      class="scroll-mt-24 rounded-2xl border border-border bg-card p-5 sm:p-6"
+                    >
+                      <h3 class="text-[16px] font-semibold leading-snug tracking-[-0.01em] text-foreground sm:text-[17px]">
+                        {question}
+                      </h3>
+                      <p class="mt-3 inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-lg border border-border bg-muted/70 px-2.5 py-1 text-xs font-medium text-foreground/90">
+                        <SlidersHorizontal class="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
+                        <span class="break-words">{path}</span>
+                      </p>
+                      <p class="mt-3.5 text-[14.5px] leading-relaxed text-muted-foreground sm:text-[15px]">
+                        {answer}
+                      </p>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
+
+          <section class="rounded-2xl border border-border bg-card p-6 sm:p-7">
+            <h2 class="text-lg font-semibold tracking-[-0.01em]">{meta.helpHeading}</h2>
+            <p class="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">{meta.helpBody}</p>
+            <div class="mt-5 flex flex-wrap items-center gap-3">
+              <a
+                href={compatibilityPath(locale)}
+                class="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] border border-border bg-background px-4 text-sm font-medium text-foreground transition-colors hover:border-accent/40 hover:text-accent"
+              >
+                {dict.nav.compatibility}
+                <ArrowRight class="h-4 w-4" aria-hidden="true" />
+              </a>
+              <a
+                href={safetyPath(locale)}
+                class="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] border border-border bg-background px-4 text-sm font-medium text-foreground transition-colors hover:border-accent/40 hover:text-accent"
+              >
+                {dict.nav.safety}
+                <ArrowRight class="h-4 w-4" aria-hidden="true" />
+              </a>
+              <a
+                href={githubIssues}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex min-h-11 items-center gap-2 rounded-[10px] border border-border bg-background px-4 text-sm font-medium text-muted-foreground transition-colors hover:border-accent/40 hover:text-foreground"
+              >
+                <Bug class="h-4 w-4" aria-hidden="true" />
+                {meta.reportLabel}
+              </a>
+              <a
+                href={`mailto:${contactEmail}`}
+                class="inline-flex min-h-11 items-center gap-2 rounded-[10px] px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
+                <Mail class="h-4 w-4 text-accent" aria-hidden="true" />
+                {meta.emailLabel}
+              </a>
+            </div>
+          </section>
+        </div>
+      </div>
+    </article>
+  </main>
+
+  <Footer locale={locale} dict={dict} />
+</BaseLayout>
