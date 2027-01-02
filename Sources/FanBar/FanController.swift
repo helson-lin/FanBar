@@ -708,6 +708,7 @@ final class FanController: ObservableObject {
 
     private func confirmUnconfirmedHandBack(for sessionID: UInt64) {
         guard needsUnconfirmedHandBack(for: sessionID) else { return }
+        if compatibilityControlNeedsRestore { clearCompatibilityRestoreWarning() }
         unconfirmedHandBack = nil
         messageText = LocalizedControlText { fanBarText("由 macOS 自动管理", "Managed automatically by macOS") }
         removeDeliveredHandBackNotification(HandBackNotification.endedIdentifier)
@@ -864,7 +865,12 @@ final class FanController: ObservableObject {
     }
 
     private func reapplyCurrentMode() {
-        guard !releaseIfOverdue() else { return }
+        guard mode != .automatic, !releaseIfOverdue() else { return }
+        refreshHelperRegistration()
+        guard helperState == .enabled else {
+            restoreAutomatic(trigger: .controlLost)
+            return
+        }
         switch mode {
         case .automatic:
             break
@@ -1082,7 +1088,8 @@ final class FanController: ObservableObject {
                         return
                     }
                     let fraction = self.curveProfile.fraction(at: temperature)
-                    // This target already incorporates any edit that was waiting for a sensor.
+                    // The target includes all edits so far. Preserve edits arriving during the await.
+                    self.pendingCurveHardwareApply = false
                     if self.forcedCurveWrite == .edit { self.forcedCurveWrite = nil }
                     try await self.helperClient.setCoolingFraction(fraction)
                     self.curveTemperatureCelsius = temperature
@@ -1232,8 +1239,10 @@ final class FanController: ObservableObject {
                 controlTemperature(from: reading, profile: curveProfile).map { curveProfile.fraction(at: $0) }
             }
             let result = await CompatibilityControlTest.run(client: helperClient, curveFraction: fraction)
-            compatibilityControlNeedsRestore = !result.restored
-            if result.didConfirmRestore {
+            if !result.restored {
+                compatibilityControlNeedsRestore = true
+                endUnconfirmedSession(trigger: .controlLost, issue: .unconfirmed)
+            } else if result.didConfirmRestore {
                 confirmUnconfirmedHandBack(for: unconfirmedHandBackSessionID)
             }
             if !Task.isCancelled {
@@ -2134,8 +2143,9 @@ final class FanController: ObservableObject {
 
         // Consume once, even on refusal. A failure cannot silence the monitor
         // or clear a newer re-establishment request received during the write.
+        let reestablishing = forcedCurveWrite == .reestablish
         forcedCurveWrite = nil
-        startCurveHardwareWrite(fraction)
+        startCurveHardwareWrite(fraction, reestablishing: reestablishing)
     }
 
     private func recordMissingCurveTemperature() {
@@ -2158,22 +2168,37 @@ final class FanController: ObservableObject {
         resumePendingReapplyIfNeeded()
     }
 
-    private func startCurveHardwareWrite(_ fraction: Float) {
+    // A switch can start before the queued task runs or while the helper is replying.
+    // In either case the old step must not write, change session state or arm a retry.
+    private func curveStepIsCurrent() -> Bool {
+        !Task.isCancelled && mode == .temperatureCurve && prepareControlRefresh()
+    }
+
+    private func startCurveHardwareWrite(_ fraction: Float, reestablishing: Bool) {
         curveUpdateTask = Task { @MainActor [weak self] in
             guard let self else { return }
             defer { self.finishHardwareWrite() }
-            guard !self.isShuttingDown, !self.isPausedForSleep, !Task.isCancelled,
-                  !self.releaseIfOverdue() else { return }
+            guard self.curveStepIsCurrent() else { return }
+            // Only a scheduled reapply may reconnect. A normal step belongs to the live session.
+            if reestablishing {
+                self.refreshHelperRegistration()
+                guard self.helperState == .enabled else {
+                    self.restoreAutomatic(trigger: .controlLost)
+                    return
+                }
+            } else if self.helperClient.isConnectionLost {
+                return
+            }
             do {
                 try await self.helperClient.setCoolingFraction(fraction)
-                guard self.mode == .temperatureCurve else { return }
+                guard self.curveStepIsCurrent() else { return }
                 self.controlMonitor.clearLossEvidence()
                 self.curveLockoutBreaker.reset()
                 self.curveOutputFraction = fraction
                 self.updateCurveMessage()
             } catch {
                 // A transient failure (sleep, helper restart) is not compatibility evidence.
-                guard self.mode == .temperatureCurve else { return }
+                guard self.curveStepIsCurrent() else { return }
                 // A failed write leaves the fans with macOS (the helper rolls back), so
                 // the old output is no base for the next step's rate limit.
                 self.curveOutputFraction = nil
@@ -2240,8 +2265,8 @@ final class FanController: ObservableObject {
     }
 
     private func latestThermalReading() -> ThermalReading? {
-        if let latest = temperatureHistory.last { return latest }
-        return localClient?.thermalReading()
+        // Chart history omits empty samples and may even predate this launch.
+        compatibilityObservation?.thermal
     }
 
     private func updateCurveMessage() {
@@ -2463,13 +2488,17 @@ final class FanController: ObservableObject {
         if !releaseOnly, helperState == .enabled, let readings = try? await helperClient.fans() {
             fans = readings
         }
+        clearCompatibilityRestoreWarning()
+        clearModeActionFeedback()
+        announceHandBack(of: resumable, trigger: trigger, duration: sessionDuration)
+        switchFeedback = .ended(successfully: true)
+    }
+
+    private func clearCompatibilityRestoreWarning() {
         compatibilityControlNeedsRestore = false
         if compatibilityControlMessage != nil {
             compatibilityControlText = LocalizedControlText { fanBarText("已恢复 macOS 自动控制", "macOS automatic control restored") }
         }
-        clearModeActionFeedback()
-        announceHandBack(of: resumable, trigger: trigger, duration: sessionDuration)
-        switchFeedback = .ended(successfully: true)
     }
 
     private func restoreAutomatic(trigger: RestoreTrigger) {

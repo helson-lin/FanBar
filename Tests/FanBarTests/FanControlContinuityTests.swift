@@ -7,9 +7,9 @@ final class FanControlContinuityTests: XCTestCase {
     private var savedDefaults: [String: Any] = [:]
     private var savedDuration: Any?
     private var now = Date()
-    private var service = FanBarServiceStatus.enabled
-    private let helper = FakeFanControlClient()
-    private let source = FakeFanReadingSource(cpuCelsius: 58)
+    var service = FanBarServiceStatus.enabled
+    let helper = FakeFanControlClient()
+    let source = FakeFanReadingSource(cpuCelsius: 58)
 
     override func setUp() async throws {
         savedDefaults = StartupPresetTestFixture.saveAndClearStandardDefaults()
@@ -22,7 +22,7 @@ final class FanControlContinuityTests: XCTestCase {
         StartupPresetTestFixture.restoreStandardDefaults(savedDefaults)
     }
 
-    private func makeController(
+    func makeController(
         widget: FanController.WidgetSnapshotDestination = .disabled,
         restoreAfter: TimeInterval? = nil
     ) -> FanController {
@@ -42,7 +42,7 @@ final class FanControlContinuityTests: XCTestCase {
         )
     }
 
-    private func waitUntil(_ condition: () -> Bool, line: UInt = #line) async {
+    func waitUntil(_ condition: @escaping () -> Bool, line: UInt = #line) async {
         let limit = Date().addingTimeInterval(1)
         while !condition(), Date() < limit {
             await Task.yield()
@@ -50,17 +50,17 @@ final class FanControlContinuityTests: XCTestCase {
         XCTAssertTrue(condition(), line: line)
     }
 
-    private func settle(_ controller: FanController) async {
+    func settle(_ controller: FanController) async {
         await waitUntil { !controller.isBusy && !controller.isCurveWritePending }
     }
 
-    private func sample(_ controller: FanController, _ modes: [UInt8], after delay: Double = 2) {
+    func sample(_ controller: FanController, _ modes: [UInt8], after delay: Double = 2) {
         now.addTimeInterval(delay)
         source.modes = modes
         controller.refresh()
     }
 
-    private func startCurve(_ controller: FanController) async {
+    func startCurve(_ controller: FanController) async {
         controller.setCoolingPreset(.builtIn(.balanced))
         await settle(controller)
         XCTAssertEqual(helper.fractionWrites.count, 1)

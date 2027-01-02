@@ -12,7 +12,12 @@ final class FakeFanControlClient: FanControlClient, @unchecked Sendable {
         set { lock.withLock { _onConnectionReset = newValue } }
     }
 
-    nonisolated let isConnectionLost = false
+    private nonisolated(unsafe) var connectionLost = false
+    nonisolated var isConnectionLost: Bool {
+        get { lock.withLock { connectionLost } }
+        set { lock.withLock { connectionLost = newValue } }
+    }
+
     var fanReadings: [FanReading] = FakeFanReadingSource().readings
     var fixedWrites: [Int] = []
     var fractionWrites: [Float] = []
