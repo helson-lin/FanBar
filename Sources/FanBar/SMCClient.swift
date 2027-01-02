@@ -116,7 +116,7 @@ extension FanReadingSource {
     }
 }
 
-final class SMCClient: FanReadingSource {
+final class SMCClient: FanReadingSource, FanModeReading {
     private let cpuCandidates: [String]
     private var cpuTemperatureKeys: [String]?
     private var gpuTemperatureKeys: [String]?
@@ -410,6 +410,13 @@ final class SMCClient: FanReadingSource {
             dataType: stage == 2 ? String(format: "%08x", raw.data_type) : nil,
             dataSize: stage == 2 ? Int(raw.data_size) : nil,
             rawBytes: code == 0 ? bytes.map { String(format: "%02x", $0) }.joined() : nil, recognized: recognized)
+    }
+
+    func fanModes(count: Int) -> [UInt8]? {
+        FanModeReadback.modes(count: count) { name in
+            let raw = try read(name)
+            return withUnsafeBytes(of: raw.bytes) { Array($0.prefix(Int(raw.data_size))) }
+        }
     }
 
     func fans() throws -> [FanReading] {

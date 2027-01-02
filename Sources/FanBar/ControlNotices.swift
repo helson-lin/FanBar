@@ -2,6 +2,32 @@ import FanBarShared
 import Foundation
 import UserNotifications
 
+/// A restore request is not evidence that macOS has taken control.
+struct UnconfirmedHandBack {
+    enum Issue {
+        case unconfirmed, serviceUnavailable
+
+        @MainActor var title: LocalizedControlText {
+            switch self {
+            case .unconfirmed:
+                LocalizedControlText { fanBarText("风扇控制权未确认", "Fan control unconfirmed") }
+            case .serviceUnavailable:
+                FanController.unreachableServiceTitle
+            }
+        }
+
+        var cliMessage: String {
+            switch self {
+            case .unconfirmed: "Fan control unconfirmed. Retry restoring automatic control."
+            case .serviceUnavailable: "Cannot reach the control service. Fan control unconfirmed."
+            }
+        }
+    }
+
+    var lastAttempt: Date
+    let issue: Issue
+}
+
 /// A manual mode FanBar can turn back on after handing the fans to macOS.
 enum ResumableMode: Equatable {
     case preset(CoolingPresetID)
@@ -16,6 +42,7 @@ enum HandBackReason: Equatable {
     case smcRejectingWrites
     /// The helper exited and could not be reached again.
     case serviceStopped
+    case controlLost
 }
 
 /// Something FanBar did, or is about to do, on its own. The panel shows it
@@ -100,9 +127,18 @@ enum ControlNoticeText {
                 "The SMC is refusing fan writes for now; %@ handed back to macOS and FanBar will keep retrying",
                 modeName(mode, controller: controller)
             )
+        case .handedBack(_, .controlLost, _, _):
+            return fanBarText("风扇控制失败", "Fan control failed")
         case .handedBack(let mode, .serviceStopped, _, _):
             return serviceStoppedMessage(mode, controller: controller)
         }
+    }
+
+    private static var controlLostMessage: String {
+        fanBarText(
+            "FanBar 不再控制风扇。打开面板可以重试。",
+            "FanBar no longer controls the fans. Open the panel to try again."
+        )
     }
 
     private static func serviceStoppedMessage(_ mode: ResumableMode, controller: FanController) -> String {
@@ -111,6 +147,14 @@ enum ControlNoticeText {
             "The control service stopped; %@ ended",
             modeName(mode, controller: controller)
         )
+    }
+
+    static func unconfirmedNotification(_ issue: UnconfirmedHandBack.Issue) -> UNMutableNotificationContent {
+        let content = UNMutableNotificationContent()
+        content.threadIdentifier = HandBackNotification.threadIdentifier
+        content.title = issue.title.text
+        content.body = fanBarText("没能交回 macOS", "Couldn't hand back to macOS")
+        return content
     }
 
     static func notificationContent(
@@ -165,10 +209,10 @@ enum ControlNoticeText {
             content.categoryIdentifier = HandBackNotification.smcRejectingWritesCategory
         case .handedBack(let mode, .serviceStopped, _, _):
             content.title = serviceStoppedMessage(mode, controller: controller)
-            content.body = fanBarText(
-                "FanBar 不再控制风扇。打开面板可以重试。",
-                "FanBar no longer controls the fans. Open the panel to try again."
-            )
+            content.body = UnconfirmedHandBack.Issue.unconfirmed.title.text
+            content.categoryIdentifier = HandBackNotification.serviceStoppedCategory
+        case .handedBack(_, .controlLost, _, _):
+            content.title = controlLostMessage
             content.categoryIdentifier = HandBackNotification.serviceStoppedCategory
         }
         return content

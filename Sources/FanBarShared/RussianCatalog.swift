@@ -637,6 +637,7 @@ enum RussianCatalog {
         "Can't read the %@ temperature, so %@ can't start": "Не удаётся прочитать температуру %@, поэтому режим «%@» не запускается",
         "The fans didn't respond; %@ didn't start": "Вентиляторы не ответили; режим «%@» не запущен",
         "Couldn't hand back to macOS": "Не удалось вернуть управление macOS",
+        "Fan control unconfirmed": "Управление не подтверждено",
         "Can't reach the control service": "Служба управления недоступна",
         "macOS is still controlling the fans": "Вентиляторами по-прежнему управляет macOS",
         "Fans are still held at %@ RPM": "Вентиляторы по-прежнему на %@ об/мин",

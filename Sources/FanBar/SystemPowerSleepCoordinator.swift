@@ -8,6 +8,12 @@ protocol FanControlClient: CompatibilityControlClient, AnyObject {
     nonisolated var onConnectionReset: (@Sendable () -> Void)? { get set }
     nonisolated var isConnectionLost: Bool { get }
     nonisolated func setExpectedFanCount(_ count: Int)
+    // A request tied to the current session must not create a connection after a reset.
+    func fans(allowReconnect: Bool) async throws -> [FanReading]
+    func setAllFans(rpm: Int, allowReconnect: Bool) async throws
+    func setCoolingFraction(_ fraction: Float, allowReconnect: Bool) async throws
+    /// A safety release after registration changes must never open a new connection.
+    func restoreAutomaticIfConnected() async throws
 }
 
 extension HelperClient: FanControlClient {}
@@ -20,6 +26,7 @@ struct SystemPowerRuntime {
     var startObserver: (@escaping @MainActor @Sendable (SystemPowerEvent) -> Void) -> AnyObject?
     var now: () -> Date
     var reapplyDelay: TimeInterval
+    var thermalState: () -> ProcessInfo.ThermalState = { ProcessInfo.processInfo.thermalState }
 
     static var live: Self {
         Self(

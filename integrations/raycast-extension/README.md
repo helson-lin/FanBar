@@ -14,6 +14,8 @@ Install it from the Raycast Store: <https://www.raycast.com/JarinHe/fanbar>.
 | Automatic | Hands the fans back to macOS and shows the result as a HUD. |
 | FanBar Menu Bar | CPU temperature in the menu bar, refreshed every minute, with fans, temperatures, preset switching (⌥ to hold) and Automatic in its menu. |
 
+When FanBar cannot confirm who controls the fans, the status command returns an error. Check the FanBar panel or use Automatic to retry the hand-back.
+
 ## Requirements
 
 The extension drives the `fanbar` command-line tool that ships inside

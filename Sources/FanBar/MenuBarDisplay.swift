@@ -99,7 +99,10 @@ struct MenuBarStatusLabel: View {
         return FanBarNumberFormatter.grouped(average)
     }
 
-    private var accessibilityText: String {
+    var accessibilityText: String {
+        if let issue = controller.fanControlIssue {
+            return fanBarFormat("FanBar，%@", "FanBar, %@", issue.title.text)
+        }
         guard let statusText else {
             return fanBarFormat(
                 "FanBar，%@模式",

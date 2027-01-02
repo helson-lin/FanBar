@@ -233,6 +233,10 @@ struct FanBarWidgetView: View {
             return strings.text("widget.mode.smart")
         case .fixed:
             return strings.text("widget.mode.manual")
+        case .unconfirmed:
+            return strings.text("widget.mode.unconfirmed")
+        case .serviceUnavailable:
+            return strings.text("widget.mode.serviceUnavailable")
         }
     }
 

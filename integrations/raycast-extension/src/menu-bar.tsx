@@ -24,9 +24,10 @@ async function load() {
 export default function MenuBar() {
   const { data, error, isLoading, revalidate } = usePromise(load, [], { onError: () => undefined });
 
-  const status = data?.status;
+  const status = error ? undefined : data?.status;
   const cpu = status?.cpuCelsius;
   const failure = error ? asFanBarError(error) : undefined;
+  const warning = failure?.failure === "refused" ? failure.message : failure?.title;
   const title =
     cpu !== undefined
       ? formatTemperature(cpu, status?.temperatureUnit)
@@ -57,7 +58,7 @@ export default function MenuBar() {
       {failure && (
         <MenuBarExtra.Section>
           <MenuBarExtra.Item
-            title={failure.failure === "unreachable" ? "FanBar is not running" : failure.title}
+            title={failure.failure === "unreachable" ? "FanBar is not running" : warning || failure.title}
             icon={Icon.Warning}
           />
           {failure.failure === "missing" ? (

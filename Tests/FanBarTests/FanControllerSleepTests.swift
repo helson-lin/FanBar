@@ -12,38 +12,76 @@ final class FakeFanControlClient: FanControlClient, @unchecked Sendable {
         set { lock.withLock { _onConnectionReset = newValue } }
     }
 
-    nonisolated let isConnectionLost = false
+    private nonisolated(unsafe) var connectionLost = false
+    nonisolated var isConnectionLost: Bool {
+        get { lock.withLock { connectionLost } }
+        set { lock.withLock { connectionLost = newValue } }
+    }
+
     var fanReadings: [FanReading] = FakeFanReadingSource().readings
     var fixedWrites: [Int] = []
     var fractionWrites: [Float] = []
     var restoreCount = 0
     var writeError: Error?
+    var manualWriteError: Error?
+    var beforeFixedWrite: (() -> Void)?
+    var fanReadCount = 0
+    var fractionAttempts = 0
+    var restoreAttempts = 0
+    var connectedRestoreCount = 0
+    var beforeRestore: (@MainActor () async -> Void)?
     var beforeFractionWrite: (() async -> Void)?
 
     nonisolated func setExpectedFanCount(_ count: Int) {}
 
     @MainActor
     func fans() async throws -> [FanReading] {
-        fanReadings
+        fanReadCount += 1
+        return fanReadings
     }
 
     @MainActor
     func setAllFans(rpm: Int) async throws {
-        if let writeError { throw writeError }
+        beforeFixedWrite?()
+        if let error = manualWriteError ?? writeError { throw error }
         fixedWrites.append(rpm)
     }
 
     @MainActor
     func setCoolingFraction(_ fraction: Float) async throws {
+        fractionAttempts += 1
         if let beforeFractionWrite {
             await beforeFractionWrite()
         }
-        if let writeError { throw writeError }
+        if let error = manualWriteError ?? writeError { throw error }
         fractionWrites.append(fraction)
     }
 
     @MainActor
+    func fans(allowReconnect: Bool) async throws -> [FanReading] {
+        try await fans()
+    }
+
+    @MainActor
+    func setAllFans(rpm: Int, allowReconnect: Bool) async throws {
+        try await setAllFans(rpm: rpm)
+    }
+
+    @MainActor
+    func setCoolingFraction(_ fraction: Float, allowReconnect: Bool) async throws {
+        try await setCoolingFraction(fraction)
+    }
+
+    @MainActor
+    func restoreAutomaticIfConnected() async throws {
+        connectedRestoreCount += 1
+        try await restoreAutomatic()
+    }
+
+    @MainActor
     func restoreAutomatic() async throws {
+        restoreAttempts += 1
+        await beforeRestore?()
         if let writeError { throw writeError }
         restoreCount += 1
     }

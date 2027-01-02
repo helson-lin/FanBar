@@ -232,6 +232,8 @@ fanbar mode fixed 3000 --hold  # garder jusqu’à modification
 fanbar mode auto               # rendre les ventilateurs à macOS
 ```
 
+Si FanBar ne peut pas confirmer qui contrôle les ventilateurs, `status` et `temps` renvoient le code 1. Consultez le panneau ou réessayez avec `fanbar mode auto`.
+
 Sans `--hold`, macOS reprend la main après le délai de retour automatique défini dans les réglages. Ajoutez `--json` pour une sortie lisible par une machine. Si FanBar n’est pas lancé, la commande l’ouvre en arrière-plan ; changer de mode nécessite le service de contrôle approuvé.
 
 Pour Raycast, installez l’[extension FanBar](https://www.raycast.com/JarinHe/fanbar) depuis le Raycast Store. Elle change de préréglage (personnalisés compris), fixe un régime, revient en automatique, affiche l’état des ventilateurs et peut garder la température CPU dans la barre des menus. Elle nécessite l’outil `fanbar` ci-dessus.

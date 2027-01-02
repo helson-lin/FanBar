@@ -238,6 +238,8 @@ fanbar mode fixed 3000 --hold  # Beibehalten, bis Sie es ändern
 fanbar mode auto               # Lüfter an macOS zurückgeben
 ```
 
+Kann FanBar nicht bestätigen, wer die Lüfter steuert, enden `status` und `temps` mit Code 1. Prüfe das Menü oder versuche die Rückgabe mit `fanbar mode auto` erneut.
+
 Ohne `--hold` kehrt die macOS-Steuerung nach dem in den Einstellungen festgelegten Timer zurück. `--json` liefert maschinenlesbare Ausgaben. Falls FanBar nicht läuft, startet der Befehl die App im Hintergrund; für Moduswechsel ist der freigegebene Steuerdienst erforderlich.
 
 Für Raycast können Sie die [FanBar-Erweiterung](https://www.raycast.com/JarinHe/fanbar) aus dem Raycast Store installieren. Sie wechselt Profile (auch eigene), setzt feste Drehzahlen, kehrt zu Automatisch zurück, zeigt den Lüfterstatus und kann die CPU-Temperatur in der Menüleiste anzeigen. Sie setzt das obige `fanbar`-Werkzeug voraus.

@@ -100,6 +100,8 @@ final class ControlNoticeRenderingTests: XCTestCase {
                                                            duration: .thirtyMinutes, at: Date())),
             ReviewState(name: "sensor", notice: .handedBack(mode: .preset(.builtIn(.balanced)), reason: .missingTemperature(.cpu),
                                                             duration: .thirtyMinutes, at: Date())),
+            ReviewState(name: "lost", notice: .handedBack(mode: .preset(.builtIn(.balanced)), reason: .controlLost,
+                                                          duration: .never, at: Date())),
             ReviewState(name: "risk", feedback: Self.risk),
             ReviewState(name: "switch", feedback: FanController.ModeActionFeedback(
                 kind: .failure,

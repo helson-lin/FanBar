@@ -53,6 +53,8 @@ public struct FanBarWidgetSnapshot: Codable, Equatable, Sendable {
         case automatic
         case temperatureCurve
         case fixed
+        case unconfirmed
+        case serviceUnavailable
     }
 
     public static let appGroupIdentifier = "64S5F787T9.local.fanbar.app"

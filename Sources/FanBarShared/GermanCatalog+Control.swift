@@ -185,6 +185,7 @@ extension GermanCatalog {
         "The fans didn't respond; %@ didn't start":
             "Die Lüfter haben nicht reagiert; %@ wurde nicht gestartet",
         "Couldn't hand back to macOS": "Rückgabe an macOS fehlgeschlagen",
+        "Fan control unconfirmed": "Steuerung unbestätigt",
         "Can't reach the control service": "Steuerdienst nicht erreichbar",
         "macOS is still controlling the fans": "macOS steuert weiterhin die Lüfter",
         "Fans are still held at %@ RPM": "Lüfter bleiben bei %@ U/min",

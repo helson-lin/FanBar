@@ -194,6 +194,61 @@ final class HelperConnectionLossTests: XCTestCase {
         XCTAssertEqual(helper.fixedWrites, [3_000])
     }
 
+    func testReleaseOnlyUsesAnExistingAnsweredConnection() async throws {
+        let helper = FakeHelper()
+        let client = makeClient(helper)
+        do {
+            try await client.restoreAutomaticIfConnected()
+            XCTFail("No authorized connection yet")
+        } catch {
+            XCTAssertTrue((error as? HelperClientError)?.isConnectionFailure == true)
+        }
+        XCTAssertEqual(helper.connections, 0)
+        try await client.setAllFans(rpm: 2_400)
+        try await client.restoreAutomaticIfConnected()
+        XCTAssertEqual(helper.handBacks, 1)
+        XCTAssertEqual(helper.connections, 1)
+        helper.exit()
+        await wait("the connection was closed") { client.isConnectionLost }
+        do {
+            try await client.restoreAutomaticIfConnected()
+            XCTFail("A release must not create another connection")
+        } catch {
+            XCTAssertTrue((error as? HelperClientError)?.isConnectionFailure == true)
+        }
+        XCTAssertEqual(helper.connections, 1)
+        XCTAssertEqual(helper.handBacks, 1)
+    }
+
+    func testSessionBoundCommandsDoNotReconnectAfterInvalidation() async throws {
+        let helper = FakeHelper()
+        let client = makeClient(helper)
+        let session = CompatibilityControlSession(client: client, knownFanCount: { 1 }, isApproved: { true })
+        _ = try await session.fans()
+        try await session.setAllFans(rpm: 2400)
+        try await session.setCoolingFraction(0.6)
+        XCTAssertEqual(helper.fixedWrites, [2400])
+        XCTAssertEqual(helper.curveWrites, [0.6])
+        helper.exit()
+        await wait("connection invalidated") { client.isConnectionLost }
+
+        let readings = try? await session.fans()
+        XCTAssertNil(readings)
+        do {
+            try await session.setAllFans(rpm: 2500)
+            XCTFail("Fixed write reconnected")
+        } catch {
+            XCTAssertTrue((error as? HelperClientError)?.isConnectionFailure == true)
+        }
+        do {
+            try await session.setCoolingFraction(0.7)
+            XCTFail("Curve write reconnected")
+        } catch {
+            XCTAssertTrue((error as? HelperClientError)?.isConnectionFailure == true)
+        }
+        XCTAssertEqual(helper.connections, 1)
+    }
+
     // MARK: Controller
 
     func testFixedSpeedIsWrittenAgainAfterTheHelperExits() async {
@@ -223,6 +278,31 @@ final class HelperConnectionLossTests: XCTestCase {
 
         XCTAssertEqual(helper.curveWrites.last, helper.curveWrites.first)
         XCTAssertEqual(controller.mode, .temperatureCurve)
+    }
+
+    func testCurveReestablishesAfterOneRefusedReconnection() async {
+        let helper = FakeHelper()
+        let controller = makeController(helper)
+        controller.setCoolingPreset(.builtIn(.balanced))
+        await wait("curve active") { !controller.isBusy }
+        helper.refusals = 1
+        helper.exit()
+        await wait("second reconnect succeeded") { helper.curveWrites.count == 2 }
+        XCTAssertEqual(helper.connections, 3)
+        XCTAssertEqual(controller.mode, .temperatureCurve)
+    }
+
+    func testUnreachableHelperEndsCurveAfterBoundedRetries() async {
+        let helper = FakeHelper()
+        let controller = makeController(helper)
+        controller.setCoolingPreset(.builtIn(.balanced))
+        await wait("curve active") { !controller.isBusy }
+        helper.refusals = .max
+        helper.exit()
+        await wait("curve ended and release attempted") { controller.mode == .automatic && helper.connections == 5 }
+        XCTAssertFalse(controller.isFanOwnerKnown)
+        XCTAssertEqual(helper.curveWrites.count, 1)
+        XCTAssertNil(controller.automaticRestoreDeadline)
     }
 
     func testUnreachableHelperEndsTheFixedSessionWithANotice() async {

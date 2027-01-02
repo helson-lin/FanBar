@@ -178,7 +178,18 @@ final class FanController: ObservableObject {
     private var compatibilityControlTask: Task<Void, Never>?
     lazy var compatibilityDevice = CompatibilityDevice.current(helperVersion: helperBuildVersion)
 
-    @Published private(set) var fans: [FanReading] = []
+    // Physical fan count does not shrink between sessions. A shorter helper
+    // or local response can replace the display, never the expected topology.
+    private var knownFanCount = 0
+    @Published private(set) var fans: [FanReading] = [] {
+        didSet {
+            guard fans.count > knownFanCount else { return }
+            knownFanCount = fans.count
+            // Earlier samples did not cover every fan. Keep the retry budget.
+            controlMonitor.interrupt()
+        }
+    }
+
     @Published private(set) var mode: Mode = .automatic
     @Published private var messageText = LocalizedControlText { fanBarText("正在读取风扇…", "Reading fans…") }
     var message: String { messageText.text }
@@ -298,6 +309,7 @@ final class FanController: ObservableObject {
     private let helperService = FanBarServiceManager()
     private let loginItemService = FanBarLoginItemManager()
     private var refreshTimer: Timer?
+    private var isShuttingDown = false
     /// Optional CSV log fed by the same readings as the menu; see docs/design/temperature-logging.md.
     let temperatureLog = TemperatureLogRecorder()
     private var diagnosticSamples: [DiagnosticSample] = []
@@ -313,6 +325,7 @@ final class FanController: ObservableObject {
     /// Asked once per launch, when a timed manual mode first starts.
     private var requestedHandBackNotificationPermission = false
     private var curveUpdateTask: Task<Void, Never>?
+    var isCurveWritePending: Bool { curveUpdateTask != nil }
     /// A hand-back sent outside a mode switch; writes wait for it as they wait for a curve step.
     private var handBackTask: Task<Void, Never>?
     /// When a profile edit arrives while a hardware write is in flight, re-apply once it finishes.
@@ -327,18 +340,26 @@ final class FanController: ObservableObject {
     private var externalDriveTemperatureObservation: AnyCancellable?
     private var sleepCoordinator = SystemPowerSleepCoordinator()
     var isPausedForSleep: Bool { sleepCoordinator.isPausedForSleep }
+    private var controlMonitor = FanControlMonitor()
+    private var controlSampleID: UInt64 = 0
     private var reapplyTask: Task<Void, Never>?
     private var failedReapplies = 0
     /// Preserves a pending mode reapplication while a user switch or curve write is in flight.
     private var needsPendingReapply = false
-    /// Keeps a forced curve write pending across missing temperature samples until one succeeds.
-    private var needsForcedCurveApply = false
-    /// When FanBar last asked a lost helper to hand the fans back; nil once a helper has
-    /// confirmed it. Until then nobody knows who drives the fans.
-    @Published private var unconfirmedHandBackAt: Date?
+    /// A profile edit may need a fresh temperature. Only a wake or helper
+    /// reset needs to re-establish control before normal readback resumes.
+    private enum ForcedCurveWrite { case edit, reestablish }
+    private var forcedCurveWrite: ForcedCurveWrite?
+    @Published private var unconfirmedHandBack: UnconfirmedHandBack? {
+        didSet {
+            if oldValue?.issue != fanControlIssue { refreshDisplayPreferences() }
+        }
+    }
+
+    var fanControlIssue: UnconfirmedHandBack.Issue? { unconfirmedHandBack?.issue }
     private var unconfirmedHandBackSessionID: UInt64 = 0
     private var unconfirmedHandBackInFlight = false
-    var isFanOwnerKnown: Bool { unconfirmedHandBackAt == nil }
+    var isFanOwnerKnown: Bool { unconfirmedHandBack == nil }
     private static let maximumFailedReapplies = 3
     private var helperMigrationAttempted = false
     private var isMigratingHelper = false
@@ -581,7 +602,7 @@ final class FanController: ObservableObject {
     /// after language, temperature-unit or system-locale changes.
     func refreshDisplayPreferences() {
         objectWillChange.send()
-        if isAvailable, let thermal = temperatureHistory.last {
+        if isAvailable, let thermal = compatibilityObservation?.thermal ?? temperatureHistory.last {
             publishWidgetSnapshot(thermal: thermal)
         } else if !isAvailable {
             publishUnavailableWidgetSnapshot()
@@ -589,8 +610,10 @@ final class FanController: ObservableObject {
     }
 
     func handleSystemPowerEvent(_ event: SystemPowerEvent) {
+        guard !isShuttingDown else { return }
         externalDriveTemperature.handlePower(event)
         if case .willSleep = event {
+            controlMonitor.interrupt()
             resetMemoryPressureMonitorForSleep()
         }
         let effect = sleepCoordinator.handle(
@@ -641,16 +664,21 @@ final class FanController: ObservableObject {
     }
 
     private func handleHelperConnectionReset() {
+        guard !isShuttingDown else { return }
+        controlMonitor.interrupt()
         failedReapplies = 0
         if mode == .temperatureCurve {
-            needsForcedCurveApply = true
+            forcedCurveWrite = .reestablish
         }
         refreshServiceStatus()
         scheduleReapplyCurrentMode(after: min(1, systemPowerRuntime.reapplyDelay))
     }
 
-    /// The helper is gone and may not come back: stop claiming control of the fans.
-    private func endSessionAfterServiceLoss(trigger: RestoreTrigger = .serviceStopped) {
+    /// Stop issuing manual targets. Retry only the release until the helper confirms it.
+    private func endUnconfirmedSession(
+        trigger: RestoreTrigger = .serviceStopped,
+        issue: UnconfirmedHandBack.Issue = .serviceUnavailable
+    ) {
         let resumable = currentResumableMode
         let sessionDuration = automaticRestoreDuration
         failedReapplies = 0
@@ -661,20 +689,29 @@ final class FanController: ObservableObject {
         clearTemperatureCurveState()
         clearAutomaticRestore()
         clearModeActionFeedback()
-        messageText = Self.unreachableServiceTitle
-        announceHandBack(of: resumable, trigger: trigger, duration: sessionDuration)
         unconfirmedHandBackSessionID += 1
-        unconfirmedHandBackAt = .distantPast
+        let attempted = issue == .unconfirmed ? systemPowerRuntime.now() : Date.distantPast
+        unconfirmedHandBack = UnconfirmedHandBack(lastAttempt: attempted, issue: issue)
+        messageText = issue.title
+        if trigger == .controlLost {
+            controlNotice = nil
+            postUnconfirmedNotification(issue)
+        } else {
+            announceHandBack(of: resumable, trigger: trigger, duration: sessionDuration)
+        }
         requestUnconfirmedHandBack()
     }
 
     private func needsUnconfirmedHandBack(for sessionID: UInt64) -> Bool {
-        unconfirmedHandBackAt != nil && unconfirmedHandBackSessionID == sessionID
+        unconfirmedHandBack != nil && unconfirmedHandBackSessionID == sessionID
     }
 
     private func confirmUnconfirmedHandBack(for sessionID: UInt64) {
-        guard unconfirmedHandBackSessionID == sessionID else { return }
-        unconfirmedHandBackAt = nil
+        guard needsUnconfirmedHandBack(for: sessionID) else { return }
+        if compatibilityControlNeedsRestore { clearCompatibilityRestoreWarning() }
+        unconfirmedHandBack = nil
+        messageText = LocalizedControlText { fanBarText("由 macOS 自动管理", "Managed automatically by macOS") }
+        removeDeliveredHandBackNotification(HandBackNotification.endedIdentifier)
         if modeActionFeedback?.unconfirmedHandBackSessionID == sessionID {
             clearModeActionFeedback()
         }
@@ -684,7 +721,7 @@ final class FanController: ObservableObject {
     /// Keeps at most one restore in flight and paces retries with the service-status check.
     private func requestUnconfirmedHandBack() {
         let now = systemPowerRuntime.now()
-        guard let last = unconfirmedHandBackAt,
+        guard !isShuttingDown, let last = unconfirmedHandBack?.lastAttempt,
               !unconfirmedHandBackInFlight,
               now.timeIntervalSince(last) >= Self.settledServiceStatusInterval,
               helperState == .enabled, mode == .automatic, !isPausedForSleep else { return }
@@ -699,17 +736,33 @@ final class FanController: ObservableObject {
             guard let self else { return }
             defer { self.unconfirmedHandBackInFlight = false }
             guard self.needsUnconfirmedHandBack(for: sessionID),
-                  self.helperState == .enabled,
+                  !self.isShuttingDown,
                   self.mode == .automatic,
                   !self.isBusy,
                   !self.isPausedForSleep else { return }
-            self.unconfirmedHandBackAt = self.systemPowerRuntime.now()
-            guard (try? await helperClient.restoreAutomatic()) != nil else { return }
-            self.confirmUnconfirmedHandBack(for: sessionID)
+            self.refreshHelperRegistration()
+            guard self.helperState == .enabled else { return }
+            self.unconfirmedHandBack?.lastAttempt = self.systemPowerRuntime.now()
+            do {
+                try await helperClient.restoreAutomatic()
+                try await self.verifyCompatibilityReleaseIfNeeded()
+                self.confirmUnconfirmedHandBack(for: sessionID)
+            } catch {
+                guard self.needsUnconfirmedHandBack(for: sessionID) else { return }
+                let issue = self.handBackIssue(for: error)
+                if self.fanControlIssue != issue, self.controlNotice == nil {
+                    self.postUnconfirmedNotification(issue)
+                }
+                self.unconfirmedHandBack = UnconfirmedHandBack(lastAttempt: self.systemPowerRuntime.now(), issue: issue)
+                self.messageText = issue.title
+                if self.modeActionFeedback?.unconfirmedHandBackSessionID == sessionID {
+                    self.reportRestoreFailure(error)
+                }
+            }
         }
     }
 
-    /// A repeated fixed speed failed. While no helper can be reached, launchd may still be
+    /// A repeated manual target failed. While no helper can be reached, launchd may still be
     /// starting it, so try again a few times. A new helper that refuses the speed has left the
     /// fans with macOS. Returns false for a failure that leaves the session as it was.
     private func handleFailedRepeat(_ error: Error, serviceWasLost: Bool) -> Bool {
@@ -724,20 +777,39 @@ final class FanController: ObservableObject {
         if isUnreachable, failedReapplies < Self.maximumFailedReapplies {
             scheduleReapplyCurrentMode(after: systemPowerRuntime.reapplyDelay)
         } else {
-            endSessionAfterServiceLoss()
+            endUnconfirmedSession()
         }
         return true
     }
 
-    /// The service went away before it could hand back. Keeping the session would repeat the
-    /// old mode over this request, so end it and repeat only the hand-back.
-    private func endSessionAfterFailedRestore(_ error: Error, trigger: RestoreTrigger, serviceWasLost: Bool) {
-        guard mode != .automatic, serviceWasLost || helperSettingsActionNeeded(for: error) else { return }
-        endSessionAfterServiceLoss(trigger: trigger == .user ? .user : .serviceStopped)
+    private func handBackIssue(for error: Error) -> UnconfirmedHandBack.Issue {
+        helperSettingsActionNeeded(for: error) || helperClient.isConnectionLost ? .serviceUnavailable : .unconfirmed
     }
 
-    private func completeControlSwitch(resetsAutomaticRestore: Bool) {
-        unconfirmedHandBackAt = nil
+    private func endSessionAfterFailedRestore(_ error: Error, trigger: RestoreTrigger) {
+        // A sleeping helper explicitly rejects all switches until full wake.
+        if trigger == .user, isPausedForSleep, (error as? HelperClientError)?.failure?.code == .systemSleeping { return }
+        guard mode != .automatic || !isFanOwnerKnown else { return }
+        let issue = handBackIssue(for: error)
+        // Timer and missing-sensor notices describe successful releases.
+        // On refusal, end the session and retry only the hand-back.
+        let reason: RestoreTrigger = switch trigger {
+        case .user, .controlLost: trigger
+        default: issue == .serviceUnavailable ? .serviceStopped : .controlLost
+        }
+        endUnconfirmedSession(trigger: reason, issue: issue)
+    }
+
+    private func completeControlSwitch(resetsAutomaticRestore: Bool, startsSession: Bool) {
+        // Set Active in the editor starts control without resetting the timer.
+        // Repeating a fixed target after sleep or reconnect keeps the retry budget.
+        if startsSession {
+            controlMonitor = FanControlMonitor()
+        } else {
+            controlMonitor.interrupt()
+        }
+        if !isFanOwnerKnown { removeDeliveredHandBackNotification(HandBackNotification.endedIdentifier) }
+        unconfirmedHandBack = nil
         needsPendingReapply = false
         reapplyTask?.cancel()
         reapplyTask = nil
@@ -758,6 +830,7 @@ final class FanController: ObservableObject {
     }
 
     private func scheduleReapplyCurrentMode(after delay: TimeInterval) {
+        guard !isShuttingDown else { return }
         reapplyTask?.cancel()
         reapplyTask = nil
         guard mode != .automatic, !isPausedForSleep else {
@@ -782,9 +855,9 @@ final class FanController: ObservableObject {
     }
 
     private func resumePendingReapplyIfNeeded() {
-        guard !isBusy, curveUpdateTask == nil, !isPausedForSleep, mode != .automatic else { return }
+        guard !isShuttingDown, !isBusy, curveUpdateTask == nil, !isPausedForSleep, mode != .automatic else { return }
         if helperClient.isConnectionLost, helperState != .enabled {
-            endSessionAfterServiceLoss()
+            endUnconfirmedSession()
             return
         }
         guard needsPendingReapply, reapplyTask == nil else { return }
@@ -793,11 +866,17 @@ final class FanController: ObservableObject {
     }
 
     private func reapplyCurrentMode() {
+        guard mode != .automatic, !releaseIfOverdue() else { return }
+        refreshHelperRegistration()
+        guard helperState == .enabled else {
+            restoreAutomatic(trigger: .controlLost)
+            return
+        }
         switch mode {
         case .automatic:
             break
         case .temperatureCurve:
-            needsForcedCurveApply = true
+            forcedCurveWrite = .reestablish
             if let reading = latestThermalReading() {
                 updateTemperatureCurve(using: reading, force: true)
             }
@@ -860,6 +939,8 @@ final class FanController: ObservableObject {
     }
 
     func refresh() {
+        guard !isShuttingDown else { return }
+        controlSampleID &+= 1
         // Start any due background monitoring after the normal thermal and fan refresh.
         defer { externalDriveTemperature.poll() }
         // While a service still needs setup or approval, keep polling every
@@ -876,6 +957,7 @@ final class FanController: ObservableObject {
             do {
                 localClient = try makeReadingSource()
             } catch {
+                recordMissingFanSample()
                 menuBarThermalResources.record(thermal: nil, fans: [])
                 recordDiagnosticSample(error: error)
                 compatibilityObservation = CompatibilityObservation(
@@ -887,6 +969,7 @@ final class FanController: ObservableObject {
             }
         }
         guard let localClient else { return }
+        let observedAt = systemPowerRuntime.now()
         let thermal = localClient.thermalReading()
         appendTemperature(thermal)
         do {
@@ -900,15 +983,12 @@ final class FanController: ObservableObject {
             helperClient.setExpectedFanCount(fans.count)
             evaluateThermalAlerts(using: thermal)
             publishWidgetSnapshot(thermal: thermal)
-            if mode == .temperatureCurve, !isPausedForSleep {
-                updateTemperatureCurve(using: thermal)
-            }
+            refreshControl(source: localClient, thermal: thermal, observedAt: observedAt)
             isAvailable = true
             if mode == .automatic {
                 // Permission state has its own actionable row; keep the header focused on fan mode.
-                messageText = isFanOwnerKnown
-                    ? LocalizedControlText { fanBarText("由 macOS 自动管理", "Managed automatically by macOS") }
-                    : Self.unreachableServiceTitle
+                messageText = fanControlIssue?.title
+                    ?? LocalizedControlText { fanBarText("由 macOS 自动管理", "Managed automatically by macOS") }
             }
             applyStartupPresetIfNeeded()
         } catch {
@@ -919,11 +999,110 @@ final class FanController: ObservableObject {
             compatibilityObservation = CompatibilityObservation(
                 sampledAt: thermal.sampledAt, thermal: thermal, fanCount: nil, connectionFailed: false
             )
+            recordMissingFanSample()
             // The IOKit connection can go stale across sleep; reopen next tick.
             self.localClient = nil
             isAvailable = false
             publishUnavailableWidgetSnapshot()
             messageText = LocalizedControlText { error.localizedDescription }
+        }
+    }
+
+    /// The displayed deadline can be reached before the sleeping timer task
+    /// wakes up, for example after a forward wall-clock change.
+    private func releaseIfOverdue() -> Bool {
+        guard !isShuttingDown, mode != .automatic, !isBusy, !isPausedForSleep,
+              let deadline = automaticRestoreDeadline, deadline <= systemPowerRuntime.now() else { return false }
+        restoreAutomaticAfterTimer()
+        return true
+    }
+
+    private func prepareControlRefresh() -> Bool {
+        !isShuttingDown && mode != .automatic && !isBusy && !isPausedForSleep
+            && !releaseIfOverdue() && !needsPendingReapply && reapplyTask == nil
+    }
+
+    private func recordMissingFanSample() {
+        guard prepareControlRefresh(), !isCurveWritePending, !helperClient.isConnectionLost else { return }
+        if controlMonitor.observe(nil, count: 0, now: systemPowerRuntime.now()) == .handBack {
+            restoreAutomatic(trigger: .controlLost)
+        }
+    }
+
+    private func refreshControl(source: FanReadingSource, thermal: ThermalReading, observedAt: Date) {
+        guard prepareControlRefresh(), !isCurveWritePending else { return }
+        // The helper reconnect path may still need a forced write when
+        // temperatures return. Let that write establish the connection first.
+        // Registration status alone does not invalidate a live connection.
+        // Keep regulating a verified manual session even if approval changed.
+        if forcedCurveWrite != .reestablish || helperState != .enabled,
+           !helperClient.isConnectionLost, let reader = source as? FanModeReading {
+            let modes = fans.count == knownFanCount ? reader.fanModes(count: knownFanCount) : nil
+            switch controlMonitor.observe(modes, count: knownFanCount, now: systemPowerRuntime.now()) {
+            case .normal: break
+            case .wait: return
+            case .handBack:
+                restoreAutomatic(trigger: .controlLost)
+                return
+            case .reapply:
+                recoverFanControl(thermal: thermal, observedAt: observedAt)
+                return
+            }
+        }
+        if mode == .temperatureCurve { updateTemperatureCurve(using: thermal) }
+    }
+
+    /// Serialize with ordinary curve steps and user switches. A correction has
+    /// no wake retries, preference writes, timer resets or explicit switch effects.
+    private func recoverFanControl(thermal: ThermalReading, observedAt: Date) {
+        let sampleID = controlSampleID
+        curveUpdateTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            defer { self.finishHardwareWrite() }
+            guard !Task.isCancelled, self.prepareControlRefresh(), !self.helperClient.isConnectionLost else { return }
+            // The normal registration check is cached for up to 30 seconds.
+            // Recheck at the write boundary, including changes while queued.
+            self.refreshHelperStatus()
+            guard self.prepareControlRefresh(), !self.helperClient.isConnectionLost else { return }
+            // Stale telemetry rules out a manual correction, never a safety release.
+            guard self.helperState == .enabled, !self.isMigratingHelper,
+                  [.nominal, .fair].contains(self.systemPowerRuntime.thermalState()) else {
+                self.restoreAutomatic(trigger: .controlLost)
+                return
+            }
+            let now = self.systemPowerRuntime.now()
+            guard sampleID == self.controlSampleID, (0...2).contains(now.timeIntervalSince(observedAt)) else {
+                if self.controlMonitor.discardUnsentRecovery(at: now) == .handBack {
+                    self.restoreAutomatic(trigger: .controlLost)
+                }
+                return
+            }
+            do {
+                switch self.mode {
+                case .automatic: return
+                case .fixed(let rpm):
+                    try await self.helperClient.setAllFans(rpm: rpm, allowReconnect: false)
+                case .temperatureCurve:
+                    guard let temperature = self.controlTemperature(from: thermal),
+                          self.curveProfile.fraction(at: temperature) > 0 else {
+                        self.restoreAutomatic(trigger: .controlLost)
+                        return
+                    }
+                    let fraction = self.curveProfile.fraction(at: temperature)
+                    // The target includes all edits so far. Preserve edits arriving during the await.
+                    self.pendingCurveHardwareApply = false
+                    if self.forcedCurveWrite == .edit { self.forcedCurveWrite = nil }
+                    try await self.helperClient.setCoolingFraction(fraction, allowReconnect: false)
+                    self.curveTemperatureCelsius = temperature
+                    self.curveMissingTemperatureSamples = 0
+                    self.curveOutputFraction = fraction
+                    self.curveLockoutBreaker.reset()
+                    self.updateCurveMessage()
+                }
+            } catch {
+                guard !self.isBusy, !self.isPausedForSleep, self.mode != .automatic else { return }
+                self.restoreAutomatic(trigger: .controlLost)
+            }
         }
     }
 
@@ -1046,7 +1225,7 @@ final class FanController: ObservableObject {
 
     /// Tests start only from system control, so restoration has one unambiguous target.
     func testCompatibilityControl() {
-        guard !isBusy, helperState == .enabled, mode == .automatic else { return }
+        guard !isShuttingDown, !isBusy, helperState == .enabled, mode == .automatic else { return }
         // The test drives the fans itself; neither a lockout retry nor a pending
         // startup preset may take over afterwards.
         smcLockoutRetrier.cancel()
@@ -1056,12 +1235,24 @@ final class FanController: ObservableObject {
         compatibilityControlText = LocalizedControlText { fanBarText("正在测试控制能力并恢复系统控制…", "Testing control and restoring system control…") }
         compatibilityControlTask = Task {
             await finishPendingCurveUpdate()
+            guard !isShuttingDown else { return }
             let fraction = latestThermalReading().flatMap { reading in
                 controlTemperature(from: reading, profile: curveProfile).map { curveProfile.fraction(at: $0) }
             }
-            let result = await CompatibilityControlTest.run(client: helperClient, curveFraction: fraction)
-            compatibilityControlNeedsRestore = !result.restored
-            if result.didConfirmRestore {
+            let session = CompatibilityControlSession(
+                client: helperClient,
+                knownFanCount: { self.knownFanCount },
+                isApproved: {
+                    self.refreshHelperRegistration()
+                    return self.helperState == .enabled
+                }
+            )
+            let result = await CompatibilityControlTest.run(client: session, curveFraction: fraction)
+            knownFanCount = max(knownFanCount, session.expectedCount)
+            if !result.restored {
+                compatibilityControlNeedsRestore = true
+                endUnconfirmedSession(trigger: .controlLost, issue: .unconfirmed)
+            } else if result.didConfirmRestore {
                 confirmUnconfirmedHandBack(for: unconfirmedHandBackSessionID)
             }
             if !Task.isCancelled {
@@ -1183,7 +1374,7 @@ final class FanController: ObservableObject {
     }
 
     private func applyFixedRPM(_ rpm: Int, resetsAutomaticRestore: Bool) {
-        guard helperState == .enabled, !isBusy else {
+        guard !isShuttingDown, helperState == .enabled, !isBusy else {
             rejectSwitchBeforeRequest()
             return
         }
@@ -1194,6 +1385,7 @@ final class FanController: ObservableObject {
         beginModeAction(progress)
         Task {
             await finishPendingCurveUpdate()
+            guard !isShuttingDown else { return }
             let serviceWasLost = helperClient.isConnectionLost
             do {
                 let rememberedRPM = try await FixedRPMPreference.apply(rpm, to: fixedRPMDefaults) { target in
@@ -1205,7 +1397,7 @@ final class FanController: ObservableObject {
                 // Remember the accepted target, including values that match a preset.
                 customFixedRPM = rememberedRPM
                 clearTemperatureCurveState()
-                completeControlSwitch(resetsAutomaticRestore: resetsAutomaticRestore)
+                completeControlSwitch(resetsAutomaticRestore: resetsAutomaticRestore, startsSession: resetsAutomaticRestore)
                 messageText = LocalizedControlText { fanBarFormat("固定目标：%d RPM", "Fixed target: %d RPM", rpm) }
                 if let readings = try? await helperClient.fans() {
                     fans = readings
@@ -1397,6 +1589,17 @@ final class FanController: ObservableObject {
         }
     }
 
+    private func postUnconfirmedNotification(_ issue: UnconfirmedHandBack.Issue) {
+        removeDeliveredHandBackNotification(HandBackNotification.endedIdentifier)
+        guard !isPanelVisible, handBackRemindersEnabled, let notificationCenter else { return }
+        let request = UNNotificationRequest(
+            identifier: HandBackNotification.endedIdentifier,
+            content: ControlNoticeText.unconfirmedNotification(issue),
+            trigger: nil
+        )
+        notificationCenter.add(request, withCompletionHandler: nil)
+    }
+
     private func removeDeliveredHandBackNotification(_ identifier: String) {
         notificationCenter?.removeDeliveredNotifications(withIdentifiers: [identifier])
         notificationCenter?.removePendingNotificationRequests(withIdentifiers: [identifier])
@@ -1532,7 +1735,8 @@ final class FanController: ObservableObject {
             enableTemperatureCurve(
                 preset: preset,
                 profile: targetProfile,
-                resetsAutomaticRestore: resetsAutomaticRestore
+                resetsAutomaticRestore: resetsAutomaticRestore,
+                startsSession: enableControl || preset != curveCoolingPreset
             )
         } else {
             completeCurveActivation(
@@ -1862,9 +2066,10 @@ final class FanController: ObservableObject {
     private func enableTemperatureCurve(
         preset: CoolingPresetID,
         profile: FanCurveProfile,
-        resetsAutomaticRestore: Bool = true
+        resetsAutomaticRestore: Bool,
+        startsSession: Bool
     ) {
-        guard helperState == .enabled, !isBusy else {
+        guard !isShuttingDown, helperState == .enabled, !isBusy else {
             rejectSwitchBeforeRequest()
             return
         }
@@ -1887,6 +2092,7 @@ final class FanController: ObservableObject {
         Task {
             do {
                 await finishPendingCurveUpdate()
+                guard !isShuttingDown else { return }
                 try await helperClient.setCoolingFraction(fraction)
                 curveControlFailure = nil
                 curveControlEvidence = .requestSucceeded
@@ -1898,8 +2104,8 @@ final class FanController: ObservableObject {
                 mode = .temperatureCurve
                 curveTemperatureCelsius = temperature
                 curveOutputFraction = fraction
-                needsForcedCurveApply = false
-                completeControlSwitch(resetsAutomaticRestore: resetsAutomaticRestore)
+                forcedCurveWrite = nil
+                completeControlSwitch(resetsAutomaticRestore: resetsAutomaticRestore, startsSession: startsSession)
                 updateCurveMessage()
                 if let readings = try? await helperClient.fans() {
                     fans = readings
@@ -1919,11 +2125,11 @@ final class FanController: ObservableObject {
     }
 
     private func updateTemperatureCurve(using reading: ThermalReading, force: Bool = false) {
-        if force, mode == .temperatureCurve {
-            needsForcedCurveApply = true
+        if force, mode == .temperatureCurve, forcedCurveWrite == nil {
+            forcedCurveWrite = .edit
         }
         guard mode == .temperatureCurve,
-              !isBusy,
+              !isShuttingDown, !isBusy,
               !isPausedForSleep,
               curveUpdateTask == nil else { return }
         guard let temperature = controlTemperature(from: reading) else {
@@ -1932,7 +2138,7 @@ final class FanController: ObservableObject {
         }
         curveMissingTemperatureSamples = 0
 
-        let shouldForce = force || needsForcedCurveApply
+        let shouldForce = forcedCurveWrite != nil
         let fraction = targetCurveFraction(for: temperature, force: shouldForce)
         curveTemperatureCelsius = temperature
         guard FanCurveControlTarget.shouldApply(
@@ -1945,7 +2151,11 @@ final class FanController: ObservableObject {
             return
         }
 
-        startCurveHardwareWrite(fraction)
+        // Consume once, even on refusal. A failure cannot silence the monitor
+        // or clear a newer re-establishment request received during the write.
+        let reestablishing = forcedCurveWrite == .reestablish
+        forcedCurveWrite = nil
+        startCurveHardwareWrite(fraction, reestablishing: reestablishing)
     }
 
     private func recordMissingCurveTemperature() {
@@ -1959,27 +2169,47 @@ final class FanController: ObservableObject {
         restoreAutomatic(trigger: .missingTemperature(curveProfile.sensor))
     }
 
-    private func startCurveHardwareWrite(_ fraction: Float) {
+    private func finishHardwareWrite() {
+        curveUpdateTask = nil
+        if pendingCurveHardwareApply {
+            pendingCurveHardwareApply = false
+            scheduleCurveHardwareApply()
+        }
+        resumePendingReapplyIfNeeded()
+    }
+
+    // A switch can start before the queued task runs or while the helper is replying.
+    // In either case the old step must not write, change session state or arm a retry.
+    private func curveStepIsCurrent() -> Bool {
+        !Task.isCancelled && mode == .temperatureCurve && prepareControlRefresh()
+    }
+
+    private func startCurveHardwareWrite(_ fraction: Float, reestablishing: Bool) {
         curveUpdateTask = Task { @MainActor [weak self] in
             guard let self else { return }
-            defer {
-                self.curveUpdateTask = nil
-                if self.pendingCurveHardwareApply {
-                    self.pendingCurveHardwareApply = false
-                    self.scheduleCurveHardwareApply()
+            defer { self.finishHardwareWrite() }
+            guard self.curveStepIsCurrent() else { return }
+            // Only a scheduled reapply may reconnect. A normal step belongs to the live session.
+            if reestablishing {
+                self.refreshHelperRegistration()
+                guard self.helperState == .enabled else {
+                    self.restoreAutomatic(trigger: .controlLost)
+                    return
                 }
-                self.resumePendingReapplyIfNeeded()
             }
+            let serviceWasLost = self.helperClient.isConnectionLost
             do {
-                try await self.helperClient.setCoolingFraction(fraction)
-                guard self.mode == .temperatureCurve else { return }
+                try await self.helperClient.setCoolingFraction(fraction, allowReconnect: reestablishing)
+                guard self.curveStepIsCurrent() else { return }
+                self.failedReapplies = 0
+                self.controlMonitor.clearLossEvidence()
                 self.curveLockoutBreaker.reset()
                 self.curveOutputFraction = fraction
-                self.needsForcedCurveApply = false
                 self.updateCurveMessage()
             } catch {
                 // A transient failure (sleep, helper restart) is not compatibility evidence.
-                guard self.mode == .temperatureCurve else { return }
+                guard self.curveStepIsCurrent() else { return }
+                if reestablishing, self.handleFailedRepeat(error, serviceWasLost: serviceWasLost) { return }
                 // A failed write leaves the fans with macOS (the helper rolls back), so
                 // the old output is no base for the next step's rate limit.
                 self.curveOutputFraction = nil
@@ -2046,8 +2276,8 @@ final class FanController: ObservableObject {
     }
 
     private func latestThermalReading() -> ThermalReading? {
-        if let latest = temperatureHistory.last { return latest }
-        return localClient?.thermalReading()
+        // Chart history omits empty samples and may even predate this launch.
+        compatibilityObservation?.thermal
     }
 
     private func updateCurveMessage() {
@@ -2078,7 +2308,7 @@ final class FanController: ObservableObject {
         curveTemperatureCelsius = nil
         curveOutputFraction = nil
         curveMissingTemperatureSamples = 0
-        needsForcedCurveApply = false
+        forcedCurveWrite = nil
         curveLockoutBreaker.reset()
     }
 
@@ -2102,7 +2332,7 @@ final class FanController: ObservableObject {
     }
 
     var canAttemptSMCLockoutRecovery: Bool {
-        mode == .automatic
+        !isShuttingDown && mode == .automatic
             && helperState == .enabled
             && !isBusy
             && curveUpdateTask == nil
@@ -2118,6 +2348,7 @@ final class FanController: ObservableObject {
         retrier.perform = { [weak self, helperClient] write in
             // Never let the retry overtake the hand-back it follows.
             await self?.handBackTask?.value
+            guard self?.isShuttingDown == false else { throw CancellationError() }
             switch write {
             case .fixedRPM(let rpm): try await helperClient.setAllFans(rpm: rpm)
             case .coolingFraction(let fraction): try await helperClient.setCoolingFraction(fraction)
@@ -2178,6 +2409,7 @@ final class FanController: ObservableObject {
         case missingTemperature(FanCurveSensor)
         case smcRejectingWrites
         case serviceStopped
+        case controlLost
 
         var handBackReason: HandBackReason? {
             switch self {
@@ -2186,6 +2418,7 @@ final class FanController: ObservableObject {
             case .missingTemperature(let sensor): .missingTemperature(sensor)
             case .smcRejectingWrites: .smcRejectingWrites
             case .serviceStopped: .serviceStopped
+            case .controlLost: .controlLost
             }
         }
     }
@@ -2199,32 +2432,115 @@ final class FanController: ObservableObject {
         }
     }
 
-    // Restoring is one transaction: announce, request, then report the outcome.
-    // swiftlint:disable:next function_body_length
+    private func reportRestoreFailure(_ error: Error) {
+        let failure = LocalizedControlText {
+            fanBarFormat("恢复失败：%@", "Restore failed: %@", error.localizedDescription)
+        }
+        messageText = failure
+        if compatibilityControlMessage != nil { compatibilityControlText = failure }
+        let isConnection = handBackIssue(for: error) == .serviceUnavailable
+        let feedbackSessionID = unconfirmedHandBack == nil ? nil : unconfirmedHandBackSessionID
+        modeActionFeedback = ModeActionFeedback(
+            kind: .failure,
+            localizedMessage: failure,
+            title: isConnection
+                ? Self.unreachableServiceTitle
+                : LocalizedControlText { fanBarText("没能交回 macOS", "Couldn't hand back to macOS") },
+            safety: safetyLine(),
+            isRisk: true,
+            recovery: isConnection ? .openHelperSettings : .retry(.restore),
+            detail: error.localizedDescription,
+            unconfirmedHandBackSessionID: feedbackSessionID
+        )
+    }
+
+    /// The caller can release through a live connection even when the
+    /// registration status no longer permits opening a new one.
+    private func shouldRequestRestore(_ trigger: RestoreTrigger) -> Bool {
+        guard helperState != .enabled else { return true }
+        if mode == .automatic, isFanOwnerKnown {
+            clearTemperatureCurveState()
+            clearAutomaticRestore()
+            completeAutomaticRestoreSwitch(trigger: trigger)
+            messageText = LocalizedControlText { [state = helperState] in state.title }
+            controlNotice = nil
+            return false
+        }
+        guard !helperClient.isConnectionLost else {
+            endUnconfirmedSession(trigger: trigger == .user ? .user : .serviceStopped)
+            completeAutomaticRestoreSwitch(trigger: trigger)
+            return false
+        }
+        return true
+    }
+
+    private func completeHandBack(
+        trigger: RestoreTrigger,
+        resumable: ResumableMode?,
+        sessionDuration: AutomaticRestoreDuration,
+        releaseOnly: Bool
+    ) async {
+        mode = .automatic
+        if !isFanOwnerKnown { removeDeliveredHandBackNotification(HandBackNotification.endedIdentifier) }
+        unconfirmedHandBack = nil
+        needsPendingReapply = false
+        reapplyTask?.cancel()
+        reapplyTask = nil
+        failedReapplies = 0
+        clearTemperatureCurveState()
+        clearAutomaticRestore()
+        completeAutomaticRestoreSwitch(trigger: trigger)
+        messageText = LocalizedControlText {
+            trigger == .timer
+                ? fanBarText("定时结束，已恢复 macOS 自动控制", "Timer ended; macOS automatic control restored")
+                : fanBarText("已恢复 macOS 自动控制", "macOS automatic control restored")
+        }
+        refreshHelperRegistration()
+        if !releaseOnly, !compatibilityControlNeedsRestore, helperState == .enabled, let readings = try? await helperClient.fans() {
+            fans = readings
+        }
+        clearCompatibilityRestoreWarning()
+        clearModeActionFeedback()
+        announceHandBack(of: resumable, trigger: trigger, duration: sessionDuration)
+        switchFeedback = .ended(successfully: true)
+    }
+
+    private func verifyCompatibilityReleaseIfNeeded() async throws {
+        guard compatibilityControlNeedsRestore else { return }
+        let readings = try await helperClient.fans(allowReconnect: false)
+        guard CompatibilityControlSession.confirmsAutomatic(readings, expectedCount: knownFanCount) else {
+            throw HelperClientError(message: UnconfirmedHandBack.Issue.unconfirmed.title.text)
+        }
+        fans = readings
+    }
+
+    private func clearCompatibilityRestoreWarning() {
+        compatibilityControlNeedsRestore = false
+        if compatibilityControlMessage != nil {
+            compatibilityControlText = LocalizedControlText { fanBarText("已恢复 macOS 自动控制", "macOS automatic control restored") }
+        }
+    }
+
     private func restoreAutomatic(trigger: RestoreTrigger) {
         let triggeredByTimer = trigger == .timer
+        guard !isShuttingDown else { return }
         guard !isBusy else {
             if triggeredByTimer {
                 scheduleAutomaticRestoreRetry(after: 1)
             }
             return
         }
+        // The periodic status cache can outlive approval. Keep the more
+        // restrictive route if registration changes while work is queued.
+        refreshHelperRegistration()
+        guard shouldRequestRestore(trigger) else { return }
+        let releaseOnly = helperState != .enabled
         // Captured before the session is cleared, so the notice can offer the same mode back.
         let resumable = currentResumableMode
         let sessionDuration = automaticRestoreDuration
-        guard helperState == .enabled else {
-            if helperClient.isConnectionLost, mode != .automatic {
-                endSessionAfterServiceLoss(trigger: trigger == .user ? .user : .serviceStopped)
-                completeAutomaticRestoreSwitch(trigger: trigger)
-                return
-            }
-            mode = .automatic
-            clearTemperatureCurveState()
-            clearAutomaticRestore()
-            completeAutomaticRestoreSwitch(trigger: trigger)
-            messageText = LocalizedControlText { [state = helperState] in state.title }
-            announceHandBack(of: resumable, trigger: trigger, duration: sessionDuration)
-            return
+        if trigger != .user {
+            controlNotice = nil
+            unconfirmedHandBack = UnconfirmedHandBack(lastAttempt: systemPowerRuntime.now(), issue: .unconfirmed)
         }
         // Automatic was explicitly requested: cancel any queued reapply of the old manual mode
         // so a failed restore (e.g. SMC refusal after wake) never replays the prior speed.
@@ -2238,58 +2554,23 @@ final class FanController: ObservableObject {
         beginModeAction(progress)
         Task {
             await finishPendingCurveUpdate()
-            let serviceWasLost = helperClient.isConnectionLost
+            guard !isShuttingDown else { return }
+            refreshHelperRegistration()
+            let existingConnectionOnly = releaseOnly || helperState != .enabled
             do {
-                try await helperClient.restoreAutomatic()
-                mode = .automatic
-                unconfirmedHandBackAt = nil
-                needsPendingReapply = false
-                reapplyTask?.cancel()
-                reapplyTask = nil
-                failedReapplies = 0
-                clearTemperatureCurveState()
-                clearAutomaticRestore()
-                completeAutomaticRestoreSwitch(trigger: trigger)
-                messageText = LocalizedControlText {
-                    triggeredByTimer
-                        ? fanBarText("定时结束，已恢复 macOS 自动控制", "Timer ended; macOS automatic control restored")
-                        : fanBarText("已恢复 macOS 自动控制", "macOS automatic control restored")
+                if existingConnectionOnly {
+                    try await helperClient.restoreAutomaticIfConnected()
+                } else {
+                    try await helperClient.restoreAutomatic()
                 }
-                if let readings = try? await helperClient.fans() {
-                    fans = readings
-                }
-                compatibilityControlNeedsRestore = false
-                if compatibilityControlMessage != nil {
-                    compatibilityControlText = LocalizedControlText { fanBarText("已恢复 macOS 自动控制", "macOS automatic control restored") }
-                }
-                clearModeActionFeedback()
-                announceHandBack(of: resumable, trigger: trigger, duration: sessionDuration)
-                switchFeedback = .ended(successfully: true)
-            } catch {
-                endSessionAfterFailedRestore(error, trigger: trigger, serviceWasLost: serviceWasLost)
-                let failure = LocalizedControlText {
-                    fanBarFormat("恢复失败：%@", "Restore failed: %@", error.localizedDescription)
-                }
-                messageText = failure
-                if compatibilityControlMessage != nil { compatibilityControlText = failure }
-                let isConnection = helperSettingsActionNeeded(for: error)
-                let feedbackSessionID = unconfirmedHandBackAt == nil ? nil : unconfirmedHandBackSessionID
-                modeActionFeedback = ModeActionFeedback(
-                    kind: .failure,
-                    localizedMessage: failure,
-                    title: isConnection
-                        ? Self.unreachableServiceTitle
-                        : LocalizedControlText { fanBarText("没能交回 macOS", "Couldn't hand back to macOS") },
-                    safety: safetyLine(),
-                    isRisk: true,
-                    recovery: isConnection ? .openHelperSettings : .retry(.restore),
-                    detail: error.localizedDescription,
-                    unconfirmedHandBackSessionID: feedbackSessionID
+                try await verifyCompatibilityReleaseIfNeeded()
+                await completeHandBack(
+                    trigger: trigger, resumable: resumable, sessionDuration: sessionDuration, releaseOnly: existingConnectionOnly
                 )
+            } catch {
+                endSessionAfterFailedRestore(error, trigger: trigger)
+                reportRestoreFailure(error)
                 switchFeedback = .ended(successfully: false)
-                if triggeredByTimer, mode != .automatic {
-                    scheduleAutomaticRestoreRetry(after: 5)
-                }
             }
             isBusy = false
             resumePendingReapplyIfNeeded()
@@ -2567,17 +2848,45 @@ final class FanController: ObservableObject {
     }
 
     func quit() {
-        // Our exit closes the XPC connection and the helper restores automatic
-        // control itself, so a slow unlock reply must not hold Quit open.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-            NSApplication.shared.terminate(nil)
+        quit { NSApplication.shared.terminate(nil) }
+    }
+
+    func quit(timeout: UInt64 = 2_000_000_000, terminate: @escaping @MainActor @Sendable () -> Void) {
+        guard !isShuttingDown else { return }
+        isShuttingDown = true
+        refreshTimer?.invalidate()
+        refreshTimer = nil
+        startupPresetCoordinator.cancel()
+        pauseAutomaticRestoreTasks()
+        reapplyTask?.cancel()
+        needsPendingReapply = false
+        pendingCurveHardwareApply = false
+        smcLockoutRetrier.cancel()
+        compatibilityControlTask?.cancel()
+        curveUpdateTask?.cancel()
+
+        // Disconnect still releases the fans if the helper does not reply in time.
+        var completion: (@MainActor () -> Void)? = terminate
+        let finish = { @MainActor in
+            let action = completion
+            completion = nil
+            action?()
+        }
+        let fallback = Task {
+            try await Task.sleep(nanoseconds: timeout)
+            finish()
         }
         Task {
             await finishPendingCurveUpdate()
+            await compatibilityControlTask?.value
+            refreshHelperRegistration()
             if helperState == .enabled {
                 try? await helperClient.restoreAutomatic()
+            } else if mode != .automatic || !isFanOwnerKnown {
+                try? await helperClient.restoreAutomaticIfConnected()
             }
-            NSApplication.shared.terminate(nil)
+            fallback.cancel()
+            finish()
         }
     }
 
@@ -2589,11 +2898,10 @@ final class FanController: ObservableObject {
         return helperService.status
     }
 
-    private func refreshHelperStatus() {
+    private func refreshHelperRegistration() {
         switch currentHelperStatus() {
         case .enabled:
             helperState = .enabled
-            migrateHelperIfNeeded()
         case .requiresApproval:
             helperState = .requiresApproval
         case .notRegistered:
@@ -2601,9 +2909,14 @@ final class FanController: ObservableObject {
         case .unavailable:
             helperState = .unavailable
         }
+    }
+
+    private func refreshHelperStatus() {
+        refreshHelperRegistration()
+        if helperState == .enabled { migrateHelperIfNeeded() }
         // The status alone says nothing about a helper that still answers.
         if helperClient.isConnectionLost, helperState != .enabled, mode != .automatic, !isBusy, !isPausedForSleep {
-            endSessionAfterServiceLoss()
+            endUnconfirmedSession()
         }
     }
 
@@ -2715,6 +3028,9 @@ final class FanController: ObservableObject {
     /// Shared by `publishWidgetSnapshot` and `publishUnavailableWidgetSnapshot`
     /// so the fan-mode -> widget-mode mapping only lives in one place.
     private func widgetSnapshotMode(for mode: Mode) -> FanBarWidgetSnapshot.Mode {
+        if let fanControlIssue {
+            return fanControlIssue == .serviceUnavailable ? .serviceUnavailable : .unconfirmed
+        }
         switch mode {
         case .automatic:
             return .automatic
@@ -2788,11 +3104,12 @@ final class FanController: ObservableObject {
         let isAvailabilityTransition = previous?.isAvailable != snapshot.isAvailable
         let isDisplayPreferenceChange = previous?.language != snapshot.language
             || previous?.temperatureUnit != snapshot.temperatureUnit
+        let modeChanged = previous?.mode != snapshot.mode
         let contentUnchanged = previous?.hasSameDisplayContent(as: snapshot) ?? false
 
         guard isAvailabilityTransition || isDisplayPreferenceChange || !contentUnchanged else { return }
 
-        if !isAvailabilityTransition,
+        if !isAvailabilityTransition, !modeChanged,
             !isDisplayPreferenceChange,
             let lastPublish = lastWidgetSnapshotPublishDate,
             Date().timeIntervalSince(lastPublish) < Self.widgetSnapshotMinimumWriteInterval {
@@ -2818,7 +3135,7 @@ final class FanController: ObservableObject {
             let shouldReloadImmediately = previous == nil
                 || isAvailabilityTransition
                 || isDisplayPreferenceChange
-                || previous?.mode != snapshot.mode
+                || modeChanged
             requestWidgetTimelineReloadIfNeeded(force: shouldReloadImmediately)
         }
     }

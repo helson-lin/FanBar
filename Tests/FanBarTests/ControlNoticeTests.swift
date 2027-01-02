@@ -163,7 +163,7 @@ final class ControlNoticeTests: XCTestCase {
         )
         let content = ControlNoticeText.notificationContent(for: notice, controller: controller)
         XCTAssertEqual(content.title, "The control service stopped; Manual ended")
-        XCTAssertEqual(content.body, "FanBar no longer controls the fans. Open the panel to try again.")
+        XCTAssertEqual(content.body, "Fan control unconfirmed")
 
         let category = try XCTUnwrap(HandBackNotification.categories(sessionDuration: .never)
             .first { $0.identifier == content.categoryIdentifier })

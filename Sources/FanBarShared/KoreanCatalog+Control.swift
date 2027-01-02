@@ -140,6 +140,7 @@ extension KoreanCatalog {
         "Can't read the %@ temperature, so %@ can't start": "%@ 온도를 읽을 수 없어 %@ 모드를 시작할 수 없습니다",
         "The fans didn't respond; %@ didn't start": "팬이 응답하지 않아 %@ 모드를 시작하지 못했습니다",
         "Couldn't hand back to macOS": "macOS에 제어권을 반환하지 못했습니다",
+        "Fan control unconfirmed": "팬 제어 미확인",
         "Can't reach the control service": "제어 서비스에 연결할 수 없습니다",
         "macOS is still controlling the fans": "macOS가 계속 팬을 제어하고 있습니다",
         "Fans are still held at %@ RPM": "팬 속도가 %@ RPM으로 계속 유지됩니다",
