@@ -174,11 +174,15 @@ final class HelperClient: @unchecked Sendable {
     }
 
     func fans() async throws -> [FanReading] {
+        try await fans(allowReconnect: true)
+    }
+
+    func fans(allowReconnect: Bool) async throws -> [FanReading] {
         try await trace(.fanRead) {
-            let count = try await fanCount()
+            let count = try await fanCount(allowReconnect: allowReconnect)
             var readings: [FanReading] = []
             for index in 0..<count {
-                let reading = try await fan(index)
+                let reading = try await fan(index, allowReconnect: allowReconnect)
                 readings.append(reading)
                 RuntimeDiagnostics.shared.record(.control, .readback, .succeeded, value: Double(reading.currentRPM),
                     fanIndex: index, manual: reading.isManual)
@@ -188,8 +192,12 @@ final class HelperClient: @unchecked Sendable {
     }
 
     func setAllFans(rpm: Int) async throws {
+        try await setAllFans(rpm: rpm, allowReconnect: true)
+    }
+
+    func setAllFans(rpm: Int, allowReconnect: Bool) async throws {
         try await trace(.fixedRPM, value: Double(rpm)) {
-            try await callVoid { proxy, reply in proxy.setAllFans(rpm: Float(rpm), reply: reply) }
+            try await callVoid(allowReconnect: allowReconnect) { proxy, reply in proxy.setAllFans(rpm: Float(rpm), reply: reply) }
         }
     }
 
@@ -200,8 +208,12 @@ final class HelperClient: @unchecked Sendable {
     }
 
     func setCoolingFraction(_ fraction: Float) async throws {
+        try await setCoolingFraction(fraction, allowReconnect: true)
+    }
+
+    func setCoolingFraction(_ fraction: Float, allowReconnect: Bool) async throws {
         try await trace(.curve, value: Double(fraction)) {
-            try await callVoid { proxy, reply in proxy.setCoolingFraction(fraction, reply: reply) }
+            try await callVoid(allowReconnect: allowReconnect) { proxy, reply in proxy.setCoolingFraction(fraction, reply: reply) }
         }
     }
 
@@ -223,12 +235,12 @@ final class HelperClient: @unchecked Sendable {
         }
     }
 
-    private func fanCount() async throws -> Int {
+    private func fanCount(allowReconnect: Bool) async throws -> Int {
         try await withCheckedThrowingContinuation {
             (continuation: CheckedContinuation<Int, Error>) in
             let gate = ReplyGate()
             scheduleTimeout(for: gate, continuation: continuation)
-            guard let proxy = proxy(error: { error in
+            guard let proxy = proxy(allowReconnect: allowReconnect, error: { error in
                 gate.once { continuation.resume(throwing: error) }
             }) else {
                 gate.once {
@@ -254,12 +266,12 @@ final class HelperClient: @unchecked Sendable {
         }
     }
 
-    private func fan(_ index: Int) async throws -> FanReading {
+    private func fan(_ index: Int, allowReconnect: Bool) async throws -> FanReading {
         try await withCheckedThrowingContinuation {
             (continuation: CheckedContinuation<FanReading, Error>) in
             let gate = ReplyGate()
             scheduleTimeout(for: gate, continuation: continuation)
-            guard let proxy = proxy(error: { error in
+            guard let proxy = proxy(allowReconnect: allowReconnect, error: { error in
                 gate.once { continuation.resume(throwing: error) }
             }) else {
                 gate.once {

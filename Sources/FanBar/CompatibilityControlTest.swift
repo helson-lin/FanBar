@@ -60,12 +60,14 @@ enum CompatibilityControlTest {
     // swiftlint:disable:next cyclomatic_complexity function_body_length
     static func run(client: any CompatibilityControlClient, curveFraction: Float?) async -> CompatibilityControlTestResult {
         var result = CompatibilityControlTestResult()
+        var expectedCount = 0
         for isCurve in [false, true] {
             if Task.isCancelled || (isCurve && curveFraction == nil) { break }
             var failure: CompatibilityControlFailure?
             do {
                 let readings = try await client.fans()
                 guard !readings.isEmpty else { break }
+                expectedCount = max(expectedCount, readings.count)
                 // The fixed command needs a range shared by every fan. Raise speed
                 // for the short test rather than deliberately reducing cooling.
                 let lower = readings.map(\.minimumRPM).max() ?? 0
@@ -111,7 +113,7 @@ enum CompatibilityControlTest {
                             await Task { try? await Task.sleep(nanoseconds: 200_000_000) }.value
                         }
                         let feedback = try await client.fans()
-                        if !feedback.isEmpty, feedback.allSatisfy({ !$0.isManual }) {
+                        if CompatibilityControlSession.confirmsAutomatic(feedback, expectedCount: expectedCount) {
                             result.restored = true
                             result.didConfirmRestore = true
                             result.clearRestoreError()

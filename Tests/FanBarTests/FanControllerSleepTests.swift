@@ -58,6 +58,21 @@ final class FakeFanControlClient: FanControlClient, @unchecked Sendable {
     }
 
     @MainActor
+    func fans(allowReconnect: Bool) async throws -> [FanReading] {
+        try await fans()
+    }
+
+    @MainActor
+    func setAllFans(rpm: Int, allowReconnect: Bool) async throws {
+        try await setAllFans(rpm: rpm)
+    }
+
+    @MainActor
+    func setCoolingFraction(_ fraction: Float, allowReconnect: Bool) async throws {
+        try await setCoolingFraction(fraction)
+    }
+
+    @MainActor
     func restoreAutomaticIfConnected() async throws {
         connectedRestoreCount += 1
         try await restoreAutomatic()

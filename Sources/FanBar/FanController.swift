@@ -745,6 +745,7 @@ final class FanController: ObservableObject {
             self.unconfirmedHandBack?.lastAttempt = self.systemPowerRuntime.now()
             do {
                 try await helperClient.restoreAutomatic()
+                try await self.verifyCompatibilityReleaseIfNeeded()
                 self.confirmUnconfirmedHandBack(for: sessionID)
             } catch {
                 guard self.needsUnconfirmedHandBack(for: sessionID) else { return }
@@ -761,7 +762,7 @@ final class FanController: ObservableObject {
         }
     }
 
-    /// A repeated fixed speed failed. While no helper can be reached, launchd may still be
+    /// A repeated manual target failed. While no helper can be reached, launchd may still be
     /// starting it, so try again a few times. A new helper that refuses the speed has left the
     /// fans with macOS. Returns false for a failure that leaves the session as it was.
     private func handleFailedRepeat(_ error: Error, serviceWasLost: Bool) -> Bool {
@@ -1080,7 +1081,7 @@ final class FanController: ObservableObject {
                 switch self.mode {
                 case .automatic: return
                 case .fixed(let rpm):
-                    try await self.helperClient.setAllFans(rpm: rpm)
+                    try await self.helperClient.setAllFans(rpm: rpm, allowReconnect: false)
                 case .temperatureCurve:
                     guard let temperature = self.controlTemperature(from: thermal),
                           self.curveProfile.fraction(at: temperature) > 0 else {
@@ -1091,7 +1092,7 @@ final class FanController: ObservableObject {
                     // The target includes all edits so far. Preserve edits arriving during the await.
                     self.pendingCurveHardwareApply = false
                     if self.forcedCurveWrite == .edit { self.forcedCurveWrite = nil }
-                    try await self.helperClient.setCoolingFraction(fraction)
+                    try await self.helperClient.setCoolingFraction(fraction, allowReconnect: false)
                     self.curveTemperatureCelsius = temperature
                     self.curveMissingTemperatureSamples = 0
                     self.curveOutputFraction = fraction
@@ -1238,7 +1239,12 @@ final class FanController: ObservableObject {
             let fraction = latestThermalReading().flatMap { reading in
                 controlTemperature(from: reading, profile: curveProfile).map { curveProfile.fraction(at: $0) }
             }
-            let result = await CompatibilityControlTest.run(client: helperClient, curveFraction: fraction)
+            let session = CompatibilityControlSession(client: helperClient, expectedCount: knownFanCount) {
+                self.refreshHelperRegistration()
+                return self.helperState == .enabled
+            }
+            let result = await CompatibilityControlTest.run(client: session, curveFraction: fraction)
+            knownFanCount = max(knownFanCount, session.expectedCount)
             if !result.restored {
                 compatibilityControlNeedsRestore = true
                 endUnconfirmedSession(trigger: .controlLost, issue: .unconfirmed)
@@ -2186,12 +2192,12 @@ final class FanController: ObservableObject {
                     self.restoreAutomatic(trigger: .controlLost)
                     return
                 }
-            } else if self.helperClient.isConnectionLost {
-                return
             }
+            let serviceWasLost = self.helperClient.isConnectionLost
             do {
-                try await self.helperClient.setCoolingFraction(fraction)
+                try await self.helperClient.setCoolingFraction(fraction, allowReconnect: reestablishing)
                 guard self.curveStepIsCurrent() else { return }
+                self.failedReapplies = 0
                 self.controlMonitor.clearLossEvidence()
                 self.curveLockoutBreaker.reset()
                 self.curveOutputFraction = fraction
@@ -2199,6 +2205,7 @@ final class FanController: ObservableObject {
             } catch {
                 // A transient failure (sleep, helper restart) is not compatibility evidence.
                 guard self.curveStepIsCurrent() else { return }
+                if reestablishing, self.handleFailedRepeat(error, serviceWasLost: serviceWasLost) { return }
                 // A failed write leaves the fans with macOS (the helper rolls back), so
                 // the old output is no base for the next step's rate limit.
                 self.curveOutputFraction = nil
@@ -2485,13 +2492,22 @@ final class FanController: ObservableObject {
                 : fanBarText("已恢复 macOS 自动控制", "macOS automatic control restored")
         }
         refreshHelperRegistration()
-        if !releaseOnly, helperState == .enabled, let readings = try? await helperClient.fans() {
+        if !releaseOnly, !compatibilityControlNeedsRestore, helperState == .enabled, let readings = try? await helperClient.fans() {
             fans = readings
         }
         clearCompatibilityRestoreWarning()
         clearModeActionFeedback()
         announceHandBack(of: resumable, trigger: trigger, duration: sessionDuration)
         switchFeedback = .ended(successfully: true)
+    }
+
+    private func verifyCompatibilityReleaseIfNeeded() async throws {
+        guard compatibilityControlNeedsRestore else { return }
+        let readings = try await helperClient.fans(allowReconnect: false)
+        guard CompatibilityControlSession.confirmsAutomatic(readings, expectedCount: knownFanCount) else {
+            throw HelperClientError(message: UnconfirmedHandBack.Issue.unconfirmed.title.text)
+        }
+        fans = readings
     }
 
     private func clearCompatibilityRestoreWarning() {
@@ -2543,6 +2559,7 @@ final class FanController: ObservableObject {
                 } else {
                     try await helperClient.restoreAutomatic()
                 }
+                try await verifyCompatibilityReleaseIfNeeded()
                 await completeHandBack(
                     trigger: trigger, resumable: resumable, sessionDuration: sessionDuration, releaseOnly: existingConnectionOnly
                 )

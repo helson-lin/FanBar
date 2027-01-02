@@ -170,4 +170,36 @@ extension FanControlContinuityTests {
         XCTAssertFalse(controller.compatibilityControlNeedsRestore)
         XCTAssertTrue(controller.isFanOwnerKnown)
     }
+
+    func testCompatibilityRetriesRejectPartialOrManualReadback() async {
+        let controller = await failedCompatibilityRelease()
+        let automatic = helper.fanReadings
+        helper.fanReadings = [FanReading(index: 0, minimumRPM: 1200, currentRPM: 1800, maximumRPM: 6000, isManual: true),
+                              automatic[1]]
+        sample(controller, [1, 1], after: 31)
+        await waitUntil { self.helper.restoreCount == 1 }
+        XCTAssertFalse(controller.isFanOwnerKnown)
+        XCTAssertTrue(controller.compatibilityControlNeedsRestore)
+        service = .requiresApproval
+        helper.fanReadings = [automatic[0]]
+        let partial = await CLICommandHandler.handle(.init(action: .automatic), controller: controller)
+        XCTAssertFalse(partial.ok)
+        XCTAssertTrue(controller.compatibilityControlNeedsRestore)
+        helper.fanReadings = automatic
+        let complete = await CLICommandHandler.handle(.init(action: .automatic), controller: controller)
+        XCTAssertTrue(complete.ok)
+        XCTAssertFalse(controller.compatibilityControlNeedsRestore)
+    }
+
+    func testApprovalRevokedDuringCompatibilityTestRestrictsBothReleases() async {
+        let controller = makeController()
+        controller.testCompatibilityControl()
+        await waitUntil { !self.helper.fixedWrites.isEmpty }
+        service = .requiresApproval
+        helper.writeError = SMCError.unavailable(-1)
+        controller.cancelCompatibilityControlTest()
+        await settle(controller)
+        XCTAssertEqual(helper.connectedRestoreCount, 2)
+        XCTAssertFalse(controller.isFanOwnerKnown)
+    }
 }
