@@ -5,13 +5,14 @@ import Foundation
 @MainActor
 final class CompatibilityControlSession: CompatibilityControlClient {
     private let client: any FanControlClient
+    private let knownFanCount: () -> Int
     private let isApproved: () -> Bool
     private var initialProbe = true
-    private(set) var expectedCount: Int
+    private(set) var expectedCount = 0
 
-    init(client: any FanControlClient, expectedCount: Int, isApproved: @escaping () -> Bool) {
+    init(client: any FanControlClient, knownFanCount: @escaping () -> Int, isApproved: @escaping () -> Bool) {
         self.client = client
-        self.expectedCount = expectedCount
+        self.knownFanCount = knownFanCount
         self.isApproved = isApproved
     }
 
@@ -19,7 +20,8 @@ final class CompatibilityControlSession: CompatibilityControlClient {
         let mayConnect = initialProbe && isApproved()
         initialProbe = false
         let readings = try await client.fans(allowReconnect: mayConnect)
-        expectedCount = max(expectedCount, readings.count)
+        // A local refresh can discover another fan while the helper is replying.
+        expectedCount = max(expectedCount, knownFanCount(), readings.count)
         guard readings.count == expectedCount else {
             throw HelperClientError(message: UnconfirmedHandBack.Issue.unconfirmed.title.text)
         }

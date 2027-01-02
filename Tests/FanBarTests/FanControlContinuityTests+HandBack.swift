@@ -202,4 +202,25 @@ extension FanControlContinuityTests {
         XCTAssertEqual(helper.connectedRestoreCount, 2)
         XCTAssertFalse(controller.isFanOwnerKnown)
     }
+
+    func testCompatibilityReleaseIncludesFanDiscoveredDuringTest() async {
+        let bothFans = source.readings
+        source.readings = [bothFans[0]]
+        helper.fanReadings = source.readings
+        let controller = makeController()
+        controller.testCompatibilityControl()
+        await waitUntil { !self.helper.fixedWrites.isEmpty }
+        source.readings = bothFans
+        controller.refresh()
+        controller.cancelCompatibilityControlTest()
+        await settle(controller)
+        XCTAssertEqual(helper.restoreAttempts, 2)
+        XCTAssertTrue(controller.compatibilityControlNeedsRestore)
+        XCTAssertFalse(controller.isFanOwnerKnown)
+        helper.fanReadings = bothFans
+        controller.setAutomatic()
+        await settle(controller)
+        XCTAssertTrue(controller.isFanOwnerKnown)
+        XCTAssertFalse(controller.compatibilityControlNeedsRestore)
+    }
 }

@@ -1239,10 +1239,14 @@ final class FanController: ObservableObject {
             let fraction = latestThermalReading().flatMap { reading in
                 controlTemperature(from: reading, profile: curveProfile).map { curveProfile.fraction(at: $0) }
             }
-            let session = CompatibilityControlSession(client: helperClient, expectedCount: knownFanCount) {
-                self.refreshHelperRegistration()
-                return self.helperState == .enabled
-            }
+            let session = CompatibilityControlSession(
+                client: helperClient,
+                knownFanCount: { self.knownFanCount },
+                isApproved: {
+                    self.refreshHelperRegistration()
+                    return self.helperState == .enabled
+                }
+            )
             let result = await CompatibilityControlTest.run(client: session, curveFraction: fraction)
             knownFanCount = max(knownFanCount, session.expectedCount)
             if !result.restored {

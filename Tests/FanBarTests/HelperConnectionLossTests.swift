@@ -223,7 +223,7 @@ final class HelperConnectionLossTests: XCTestCase {
     func testSessionBoundCommandsDoNotReconnectAfterInvalidation() async throws {
         let helper = FakeHelper()
         let client = makeClient(helper)
-        let session = CompatibilityControlSession(client: client, expectedCount: 1) { true }
+        let session = CompatibilityControlSession(client: client, knownFanCount: { 1 }, isApproved: { true })
         _ = try await session.fans()
         try await session.setAllFans(rpm: 2400)
         try await session.setCoolingFraction(0.6)
